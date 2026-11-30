@@ -38,7 +38,7 @@ function buildFullTour() {
   tour.addStep({
     id: "welcome",
     title: "Volunteer Account Oversight",
-    text: "This quick tour walks you through managing a volunteer's profile — activating them, setting their role and crew, updating their contact info, and saving your changes.",
+    text: "This quick tour walks you through managing a volunteer's profile — activating them, setting their crews, updating their contact info, and saving your changes.",
     buttons: startButtons(tour),
   });
 
@@ -71,8 +71,8 @@ function buildFullTour() {
 
   tour.addStep({
     id: "assignment",
-    title: "Role and crew",
-    text: "Open <strong>Assignment &amp; Role</strong> to set the volunteer's app role (Registered or Keyman for overseers) and which parking crews they're assigned to. Crew assignments affect scheduling and reports.",
+    title: "Positions and crews",
+    text: "Open <strong>Assignment &amp; Positions</strong> to set which parking crews the volunteer is on (crews affect scheduling and reports). Their positions are listed here too; change those on the <strong>Positions</strong> page's People tab.",
     attachTo: {
       element: 'button[data-bs-target="#collapseAssignment"]',
       on: "bottom",

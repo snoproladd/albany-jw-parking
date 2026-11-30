@@ -3,6 +3,137 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.0.0] — 2026-12-XX
+
+Multi-department release. Departments share one site and one database, kept
+apart by SQL Server row-level security; positions with a permission catalogue
+replace the old role ladder and Permission Matrix; one convention time zone
+drives every time on the site. Rehearsed end to end on a copy of production
+before release (see "Upgrading").
+
+### Upgrading
+- **Run the migrations in this order, with the site stopped** (the 2.x code
+  stops working once the first one moves the role column): phase 2
+  `department_membership`, `volunteer_notes`, `department_scope_columns`,
+  `department_switch_role`, `department_switch_active_decently`,
+  `department_switch_notes`, `lessons_learned_department`,
+  `department_hardening`, `department_rls` (row-level security created off),
+  `department_short_names`, `department_default_strict`; then `positions`,
+  `position_grants`, `position_edit_log`; then `scripts/seedPositions.js` and
+  `scripts/verifyPositions.js` (dbo and `--demo`; verify must report no
+  differences); then `capacity_alert_positions`, `default_positions_backfill`,
+  `message_deliveries`, `campaign_sends`, `rsvp_changes`,
+  `alert_delivery_tracking`, `capacity_alert_last_sent` (already applied in
+  2.89.2; skips), `convention_time_zone`, `shift_alert_fire_time_local`,
+  `drop_roles` (one-way), and `department_rls_enable` last.
+- **Make the convention admins:** `node scripts/grantConventionAdmin.js <email>`
+  (otherwise nobody gets the next-year rollover prompt).
+- **App Service settings:** `APP_BASE_URL=https://albanyjwparking.org` (texts
+  sent on a timer need it for delivery callbacks and links); Key Vault
+  `GoogleServerApiKey` (Geocoding and Time Zone APIs, for "Set to convention
+  city").
+- Admin sessions in sqlcmd / SSMS need
+  `EXEC sp_set_session_context N'scope', N'system';` to see rows.
+
+### Added — departments
+- **Departments** (`dbo.departments`): Parking (1) and Volunteer Services (2).
+  A person can belong to several; membership, the active flag and Decently
+  status are per department (`dbo.department_members`). Intake notes moved to
+  `dbo.volunteer_notes`.
+- **Row-level security**: every department table carries `department_id`, and
+  SQL Server filters and blocks rows by the request's department
+  (`SESSION_CONTEXT`). Signed-out pages act as Parking.
+- **Department switcher** in the header for people in more than one
+  department; **convention admins** sit above departments (convention days,
+  sessions and the year rollover are theirs).
+- **Volunteer Services** runs Decently for every department: export and import
+  per department (importing someone makes them a member); **People &
+  Departments** lists everyone and their memberships.
+
+### Added — positions and permissions
+- **Permission catalogue** (`src/config/permissions.js`): 74 keys in 15
+  areas; every route is gated by one (`requirePermission`) or declared public
+  / any-signed-in. `scripts/auditRoutes.js --strict` checks it (CI).
+- **Positions** per department (Volunteer, Desk, Keyman, Overseer, Assistant
+  Admin, Admin, Sign Placement, Parking Counter, and any you add), each holding
+  a set of permissions. **Positions page**: by position, by permission (who
+  holds a key, with the lowest position highlighted) and **People**
+  (individual grants and tier-down). Nobody can grant a permission they don't
+  hold. A change applies on the person's next page load.
+- **Yearly reset** in the rollover: positions and the oversight structure are
+  snapshotted and reset (department admins keep theirs), with "Copy from last
+  year".
+- The 403 page names the missing permission.
+
+### Added — messaging
+- **Delivery tracking** (`dbo.message_deliveries`, Twilio status callback
+  `/webhook/sms/status`) for schedule publishes, campaigns, shift reminders,
+  capacity alerts and meet-up alerts: Delivered / Pending / Not delivered with
+  the reason. Shown on the publish modal, the Invitation Tracker's sends, the
+  Shift Alerts log, Capacity Alerts' recent sends, the meet-up editor and the
+  Campaign Center results card (live for two minutes after a send).
+- **Campaign Center in five steps** (what, event, who, message with preview
+  and SMS segments, review), with a Respond-by date.
+- **Invitation Tracker grouped by message**: one card per campaign and its
+  follow-ups, each send listed with the exact message and who got it; People
+  list with Set answer, per-person **Remind**, Revoke and Reinstate.
+- **Answering invitations:** the RSVP page takes a first answer any time
+  (late after Respond-by) and changes until Respond-by or the event; texted
+  replies 1/2/3 answer the newest invitation, and a waiting one is re-sent.
+  Any change alerts the department's incoming-text recipients.
+- **Meet-up points:** the change notice links to a details page with a photo
+  preview; the editor previews photos and follows delivery; "Add / View / edit
+  meet-up point" in the scheduler's right-click menu; the Rendezvous Points
+  page lists every crew shift of a day, with or without a point.
+
+### Added — convention time zone
+- **Convention venue & time zone** on System Variables (per convention year):
+  "Set to convention city" from the venue's city, state and ZIP, or pick a US
+  zone. Shift reminders, "today", rollovers and texted times all follow it,
+  daylight saving included.
+- Sessions and shifts are entered and shown in convention time; moments (sent
+  at, created at) show in the viewer's own zone with its abbreviation; texts,
+  emails and PDFs use the convention zone, labelled.
+- **Shift Alerts fire times** are stored as convention clock time
+  (`fire_time_local`).
+
+### Changed
+- **Capacity alerts** notify chosen positions instead of a minimum role, and
+  only people who have agreed to texts; the rule editor shows who has texts
+  off.
+- **Schedule publishing** runs in the background (one per department), texts
+  only people who have agreed to texts, uploads to the department's own
+  SharePoint folder, and test runs change nothing real.
+- Scheduler pool, Crew Matrix, Campaign Center and Contact Directory use
+  positions (badge, filter, "Sort: Responsibility") instead of roles.
+- "Oversight Tools" is now **Tools**; the Magic Links page can create links.
+- Registration "finished" comes from `registration_status`, so self-registered
+  volunteers get the default position.
+
+### Removed
+- **Roles** (`drop_roles.sql`): `department_members.role`, the Permission
+  Matrix (`role_permissions`, `roles`), `capacity_alert_rules.recipient_role`,
+  the `extra_signs_placement` / `extra_parking_count` flags (now the Sign
+  Placement and Parking Counter positions) and the positions' `legacy_*`
+  columns. The Permission Matrix and Role Management pages are gone (use the
+  Positions page).
+
+### Fixed
+- Fire times of 8 PM or later fired a day early; winter dates were an hour
+  off (fixed Eastern summer offset).
+- Several "today"s were taken in UTC (counts went to the next day in the
+  evening) or in the server's zone.
+- `lessons_learned_department.sql`: the column change and the new key were in
+  one batch (refused by SQL Server); found in the rehearsal.
+
+### Security
+- Archived, deleted and compromised accounts can't sign in, and their sessions
+  end on the next request; deleting someone revokes their magic links.
+- Rate limits on `/api/volunteers/exists` and failed sign-ins.
+- Published schedule PDFs get unguessable names.
+- CSRF checks on the System Variables and location write routes.
+- No inline styles left in Shift Alerts or the attendance pages.
+
 ## [2.89.2] — 2026-11-25
 
 Database fix only: one missing column. No code, route or dependency changes.

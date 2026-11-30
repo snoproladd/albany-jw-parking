@@ -32,7 +32,7 @@ function buildOversightToolsTour() {
     steps.push({
         id: 'ot-welcome',
         title: 'Tools',
-        text: 'This is your central hub. Every administrative tool is grouped here by function — communications, volunteer management, scheduling, attendance, and more. What you see depends on your role.',
+        text: 'This is your central hub. Every administrative tool is grouped here by function — communications, volunteer management, scheduling, attendance, and more. What you see depends on your positions and permissions.',
         buttons: null,
     });
 

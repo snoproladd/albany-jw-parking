@@ -32,8 +32,10 @@ Google Maps interface with directional traffic arrows and printable field maps,
 and log live parking counts from a phone-first tally page that fires threshold
 alerts when a garage approaches capacity.
 
-**Everyone** is scoped by an eight-tier role hierarchy with a runtime-editable
-permission matrix, so access rules can be adjusted without a deploy.
+**Everyone** gets access through positions in their department (Volunteer,
+Desk, Keyman, Overseer, Admin and any the department adds), each holding a set
+of permissions that department admins can change without a deploy. Several
+departments share the site, kept apart by SQL Server row-level security.
 
 ### Feature Detail
 
@@ -110,15 +112,15 @@ rewrites it. `getBrand()` reads the same `AsyncLocalStorage` flag as the
 database layer, so server code (SMS, email, AI prompts) brands itself without
 access to the request.
 
-**Role hierarchy with runtime overrides.**
-
-```
-NON_REGISTERED → COUNTER → REGISTERED → DESK → KEYMAN → OVERSEER → ASSISTANT_ADMIN → ADMIN
-```
-
-Defaults live in `src/config/roles.js`; an ADMIN-only permission matrix editor
-writes deltas to the database. Individual permissions can also be delegated to
-a single volunteer without a role promotion.
+**Departments, positions and permissions (3.0).** Every route is gated by a
+key from one permission catalogue (`src/config/permissions.js`, checked by
+`scripts/auditRoutes.js --strict` in CI). Each department defines positions
+that hold those keys, and a person's access is the union of their positions'
+permissions plus any individual grants, edited on the Positions page. Nobody
+can grant a permission they don't hold. Department data is separated in the
+database itself: every department table carries `department_id`, and a
+row-level security policy filters and blocks rows by the department in the
+request's `SESSION_CONTEXT`. Convention admins sit above departments.
 
 **Convention-year rollover in one transaction.** The active year lives in
 `convention_years`. Starting the next year is a single T-SQL batch

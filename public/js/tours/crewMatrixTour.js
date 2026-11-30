@@ -45,8 +45,8 @@ function buildCrewMatrixTour() {
 
     steps.push({
         id: 'cm-role-filter',
-        title: 'Role filter',
-        text: 'Filter by volunteer role to focus on a specific group — for example, show only Keymans to assign them to all relevant crews at once.',
+        title: 'Position filter',
+        text: 'Filter by position to focus on a specific group — for example, show only Keymen to assign them to all relevant crews at once, or <strong>No position</strong> to find people who have none yet.',
         attachTo: { element: '#crewRoleFilter', on: 'bottom' },
         buttons: null,
     });

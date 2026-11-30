@@ -141,7 +141,7 @@ function buildLessonsLearnedTour() {
         steps.push({
             id: "ll-actions",
             title: "Card actions",
-            text: "Buttons appear based on your role and the lesson's current status: <strong>Edit</strong> (submitter or overseer), <strong>Approve</strong> moves it to Accepted, <strong>Publish</strong> moves it to Published and regenerates the year's PDF, and <strong>Archive</strong>/<strong>Unarchive</strong> pulls it out of or back into the active flow.",
+            text: "Buttons appear based on your permissions and the lesson's current status: <strong>Edit</strong> (submitter or overseer), <strong>Approve</strong> moves it to Accepted, <strong>Publish</strong> moves it to Published and regenerates the year's PDF, and <strong>Archive</strong>/<strong>Unarchive</strong> pulls it out of or back into the active flow.",
             attachTo: { element: ".ll-card-actions", on: "bottom" },
             buttons: null,
         });
