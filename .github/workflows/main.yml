@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: '24.x'
 
+      - name: Audit routes (strict)
+        run: node scripts/auditRoutes.js --strict
+
       - name: Set TAG_SUFFIX
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then

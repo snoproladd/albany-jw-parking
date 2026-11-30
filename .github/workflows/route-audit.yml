@@ -2,14 +2,11 @@
 # permission (requirePermission) or declared publicRoute() / signedInRoute().
 # Runs scripts/auditRoutes.js --strict, which exits 1 when any route is not,
 # so a push or pull request that adds an ungated route shows a red check.
-#
-# Only multi-department for now: testing and main still run 2.x, whose routes
-# use the old role keys and would fail --strict. At the 3.0 cutover, add
-# testing and main to the push branches (and the same step to main.yml before
-# the Docker build) so an ungated route can't deploy.
+# main.yml runs the same check before the Docker build, so an ungated route
+# can't deploy.
 #
 # The script reads source files as text and imports only
-# src/config/permissions.js and src/config/roles.js, so no npm install is needed.
+# src/config/permissions.js, so no npm install is needed.
 
 name: Route access audit
 
@@ -17,6 +14,8 @@ on:
   push:
     branches:
       - multi-department
+      - testing
+      - main
   pull_request:
     branches:
       - testing
