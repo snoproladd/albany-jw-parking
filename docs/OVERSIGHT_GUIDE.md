@@ -4,32 +4,44 @@
 This guide covers everything an oversight user needs to manage volunteers,
 send invitations, track RSVPs, log attendance, and administer the platform.
 
+**Version 3.0.** The labels on each section, such as *(Overseer+)*, name the
+default positions that can use it. What you can do comes from your positions'
+permissions, which your department can change (see
+[Access: departments, positions and permissions](#access-departments-positions-and-permissions)).
+
 ---
 
 ## Table of Contents
 
 1. [Getting Started](#1-getting-started)
+   - [Access: departments, positions and permissions](#access-departments-positions-and-permissions)
    - [The Demo Site](#the-demo-site)
    - [Site Map](#site-map)
    - [Maps](#maps)
    - [Schedules](#schedules)
    - [Signs](#signs)
-     - [Sign Library](#sign-library-registered)
+     - [Sign Library](#sign-library-volunteer)
      - [Sign Builder](#sign-builder-overseer)
-     - [Sign Map](#sign-map-registered--to-view-overseer-to-edit)
+     - [Sign Map](#sign-map-volunteer-to-view-overseer-to-edit)
 2. [My Account](#2-my-account)
 3. [Volunteer Management](#3-volunteer-management)
    - [Notes Report](#notes-report-overseer)
    - [Inbound SMS Messages](#inbound-sms-messages-overseer)
-   - [SMS Management](#sms-management-assistant_admin)
+   - [Positions](#positions-assistant-admin)
+   - [People & Departments](#people--departments-volunteer-services-convention-admins)
+   - [SMS Management](#sms-management-assistant-admin)
    - [Contact Directory](#contact-directory-keyman)
 4. [Communications](#4-communications)
+   - [Campaign Center](#campaign-center-overseer)
+   - [Invitation Tracker](#invitation-tracker-overseer)
+   - [Answering invitations](#answering-invitations)
+   - [Shift Alerts](#shift-alerts-overseer)
 5. [Scheduling](#5-scheduling)
    - [Locations](#locations-overseer)
-   - [Capacity Alerts](#capacity-alerts-assistant_admin)
+   - [Capacity Alerts](#capacity-alerts-assistant-admin)
    - [Schedule Analysis](#schedule-analysis-overseer)
    - [Schedule Analysis Rules](#schedule-analysis-rules-admin)
-5b. [Parking Counter](#5b-parking-counter-logparkingcount)
+5b. [Parking Counter](#5b-parking-counter-countslog)
 5c. [Lessons Learned](#5c-lessons-learned-keyman)
    - [Submit & Review](#submit--review-keyman)
    - [Lessons Learned Resources](#lessons-learned-resources-overseer)
@@ -38,13 +50,12 @@ send invitations, track RSVPs, log attendance, and administer the platform.
    - [Garage Capacity](#garage-capacity-overseer)
    - [Master Conflict Grid](#master-conflict-grid-overseer)
 8. [Decently Sync](#8-decently-sync)
-9. [Administration](#9-administration-admin-only)
-   - [Convention Years](#convention-years-assistant_admin)
-   - [Permission Matrix](#permission-matrix)
+9. [Administration](#9-administration)
+   - [Convention Years](#convention-years-convention-admins)
    - [Oversight Structure](#oversight-structure-admin)
-   - [System Variables](#system-variables-assistant_admin)
+   - [System Variables](#system-variables-assistant-admin)
    - [Magic Links](#magic-links-admin)
-10. [Role Reference](#10-role-reference)
+10. [Positions Reference](#10-positions-reference)
 
 ---
 
@@ -54,12 +65,44 @@ send invitations, track RSVPs, log attendance, and administer the platform.
 
 Navigate to the site and enter your email and password. If you have forgotten
 your password, contact an admin — they can send a reset link via email or SMS.
+Archived and deleted accounts can't sign in.
 
-### Home Dashboard *(OVERSEER+)*
+### Access: departments, positions and permissions
+
+**Departments.** Several departments share the site (today Parking and
+Volunteer Services). Each department's volunteers, schedules, notes, campaigns
+and settings are kept apart in the database itself, so a page only ever shows
+the department you're working in. If you belong to more than one department,
+the **department switcher** in the header changes which one you're in.
+Convention days, sessions and the convention year are shared by everyone.
+
+**Positions.** Your access comes from your positions in the department you're
+in: Volunteer, Desk, Keyman, Overseer, Assistant Admin, Admin, Sign Placement,
+Parking Counter, and any your department adds. Each position holds a set of
+permissions (such as `scheduler.use` or `campaigns.send`), and a person can
+also be given individual permissions on top. The labels in this guide name the
+default positions; your department may have moved a permission elsewhere. The
+[Positions page](#positions-assistant-admin) shows exactly who holds what.
+
+- When a page is refused, the error page names the permission you're missing.
+- A change to your positions or permissions applies on your next page load;
+  you don't need to sign out.
+- **Convention admins** sit above departments: they manage convention days and
+  sessions, start the next convention year and can work in any department.
+- **Volunteer Services** staff run Decently for every department and can see
+  everyone on the People & Departments page.
+
+**Times.** Shift and session times are always the convention's own clock time
+(the convention time zone, set on System Variables). Moments such as "sent at"
+or "created" show in your own time zone, with its abbreviation (e.g. 9:42 AM
+EST); texts, emails and PDFs use the convention time zone, labelled.
+
+### Home Dashboard *(Overseer+)*
 
 After logging in you land on the home page, which shows your upcoming shifts
-for the next convention day and the oversight structure. If your role is
-OVERSEER or above, three additional cards appear below those:
+for the next convention day and the oversight structure. If your positions
+include the oversight tools (Overseer and above by default), three additional
+cards appear below those:
 
 - **Notes Report** — shows the total number of active intake notes, how many
   you personally have not yet read, open action items, and (when non-zero)
@@ -78,15 +121,14 @@ OVERSEER or above, three additional cards appear below those:
   header to move between charts; each slide loads on first view and is cached
   for the rest of the session. Tap **Open** to go to the full Reports page.
 
-### Operations Hub
+### Tools
 
-After logging in, click **Operations** in the navigation bar (visible to
-all registered volunteers — REGISTERED and above) to open the Operations
-dropdown. Categories are collapsible —
-click a category header to expand or collapse its tools. Click **All Tools**
-at the top to go to the full hub page, which groups every available tool by
-category with descriptions. Which tools appear depends on your role — higher
-roles see more options.
+After logging in, click **Tools** in the navigation bar to open the Tools
+dropdown (it appears once you can use at least one tool). Categories are
+collapsible — click a category header to expand or collapse its tools. Click
+**All Tools** at the top to go to the full Tools page, which groups every
+tool you can use by category with descriptions. Which tools appear depends on
+your positions and permissions.
 
 ### Guided Tours
 
@@ -140,7 +182,7 @@ can reach real people or real files:
 ### Site Map
 
 A full index of every page on the platform is available at `/sitemap` (also
-linked in the footer and as a card at the bottom of the Operations hub).
+linked in the footer and as a card at the bottom of the Tools page).
 Pages are filtered to your current access level — you will only see entries
 you can actually navigate to. Use the search box at the top to filter by page
 name, description, or path. The sitemap is useful for orientation and as a
@@ -151,7 +193,7 @@ it sits in the navigation.
 
 **Path:** Resources → Maps (navigation bar), or `/maps`
 
-Available to all registered volunteers (REGISTERED and above). The Maps page
+Available to every volunteer (the Volunteer position and above). The Maps page
 lists convention-related map files, grouped by category (e.g. Parking Maps,
 Pedestrian Maps, Sign Placement Maps).
 
@@ -164,7 +206,7 @@ querying SharePoint live. This means volunteers never see or click a
 SharePoint link, and the page keeps working even if SharePoint/Graph is
 temporarily unavailable.
 
-accessAdminConsole users (ASSISTANT_ADMIN+) see a **Sync Now** button above
+People with `maps.sync` (Assistant Admin+) see a **Sync Now** button above
 the file list, which triggers an immediate sync instead of waiting for the
 next scheduled pass — useful right after uploading a new file.
 
@@ -190,7 +232,7 @@ for the JSON format. Changes appear on the Maps page after the next sync
 
 **Path:** Resources → Schedules (navigation bar), or `/schedules`
 
-Available to all registered volunteers (REGISTERED and above). The Schedules
+Available to every volunteer (the Volunteer position and above). The Schedules
 page lists published convention day shift schedule PDFs sourced from OneDrive,
 grouped by subfolder (typically one subfolder per convention day or event).
 
@@ -212,7 +254,7 @@ on next load.
 
 **Path:** Signs → Sign Library (`/signs`), Sign Builder (`/signs/builder`),
 or Sign Map (`/signs/map`); also linked from the Resources dropdown, the
-Oversight dropdown, and the Operations hub.
+Tools dropdown, and the Tools page.
 
 The Sign system tracks the placards placed around the convention area —
 things like **PARKING →**, **LOT FULL**, and **OVERFLOW ↗**. Signs are
@@ -234,16 +276,16 @@ multiple signs (stacked or, for a-frames, on separate front/back faces).
 
 #### Who can do what
 
-| Role             | Sign Library  | Sign Builder    | Sign Map                |
+| Position         | Sign Library  | Sign Builder    | Sign Map                |
 |------------------|---------------|-----------------|-------------------------|
-| REGISTERED       | View only     | —               | View only               |
-| KEYMAN           | View only     | —               | View only               |
-| OVERSEER+        | View + Archive| Create + Edit   | Place / drag / edit / delete |
+| Volunteer        | View only     | —               | View only               |
+| Keyman           | View only     | —               | View only               |
+| Overseer+, Sign Placement | View + Archive| Create + Edit   | Place / drag / edit / delete |
 
-DESK does not see signs at all — the role is scoped to attendance and
+The Desk position doesn't include signs — it is scoped to attendance and
 account creation.
 
-#### Sign Library *(REGISTERED+)*
+#### Sign Library *(Volunteer+)*
 
 **Path:** Signs → Sign Library, or `/signs`
 
@@ -252,14 +294,14 @@ of the text and arrow, a short description (if one was set), and a count of
 how many placements use this template.
 
 - **Search box** — narrows the grid live by matching sign text or description.
-- **New sign** button (top-right) — OVERSEER+ only; opens the Sign Builder.
-- **Edit** — OVERSEER+ only; opens the Sign Builder pre-loaded with this sign.
-- **Archive** — OVERSEER+ only; soft-deletes the template after confirmation.
+- **New sign** button (top-right) — Overseer+ only; opens the Sign Builder.
+- **Edit** — Overseer+ only; opens the Sign Builder pre-loaded with this sign.
+- **Archive** — Overseer+ only; soft-deletes the template after confirmation.
   Existing placements survive archival and remain in the database; the
   template just stops appearing in the library and in the Sign Map's
   template picker.
 
-#### Sign Builder *(OVERSEER+)*
+#### Sign Builder *(Overseer+)*
 
 **Path:** Signs → Sign Builder, or `/signs/builder` (new) / `/signs/builder/:id` (edit)
 
@@ -280,7 +322,7 @@ variants as separate placements.
   up to 500 characters. Visible on the library card.
 - **Create sign / Save changes** — saves and redirects back to the library.
 
-#### Sign Map *(REGISTERED+ to view, OVERSEER+ to edit)*
+#### Sign Map *(Volunteer+ to view, Overseer+ to edit)*
 
 **Path:** Signs → Sign Map, or `/signs/map`
 
@@ -344,7 +386,7 @@ Empty locations (no attachments yet) show a dashed "empty" placeholder.
 Custom marker colors override the default status-based coloring and
 apply to the outer marker wrapper.
 
-##### Adding a location *(OVERSEER+)*
+##### Adding a location *(Overseer+)*
 
 1. Click **Add location** in the sidebar.
 2. The cursor becomes a crosshair and a hint appears.
@@ -361,13 +403,13 @@ device position without needing to tap the map.
 
 **Single click** a marker or sidebar row to open a read-only **info sheet**
 showing the location's signs, status, mount type, notes, photo, and
-coordinates. For OVERSEER+ users an **Edit** button in the info sheet
+coordinates. For Overseer+ users an **Edit** button in the info sheet
 opens the full editor.
 
-**Double-click** a marker to jump straight to the editor (OVERSEER+).
+**Double-click** a marker to jump straight to the editor (Overseer+).
 
 **Right-click** a marker for a context menu with **Edit** and **Delete**
-(OVERSEER+).
+(Overseer+).
 
 **Hover** a traffic arrow marker to see a repeating **direction pulse** —
 five ghost arrows flash tail-to-head in orange showing the direction of
@@ -377,7 +419,7 @@ Clicking empty map space deselects the active marker and dismisses all
 overlays. **Escape** cascades: dismiss context menu → exit placement mode
 → deselect.
 
-##### Editing a location *(OVERSEER+)*
+##### Editing a location *(Overseer+)*
 
 Open the editor via double-click, the info sheet's Edit button, or the
 right-click context menu. The editor has two sections:
@@ -415,7 +457,7 @@ when you release.
 
 ##### View-only mode
 
-REGISTERED and KEYMAN users can see all locations and their attached signs,
+Volunteers and Keymen can see all locations and their attached signs,
 but the Add button, drag handles, status cycling, and Save/Delete buttons
 are hidden.
 
@@ -446,7 +488,7 @@ Toolbar controls (Road / Hybrid toggle, status and template filters, fit
 button) let you frame the view. Click **Print** to open the browser print
 dialog — what you see on screen is what prints.
 
-**Publishing:** OVERSEER+ users see a **Publish** button next to Print.
+**Publishing:** Overseer+ users see a **Publish** button next to Print.
 Clicking it generates a PDF snapshot of the current map view (with the
 active filters) and uploads it to both SharePoint and the site's file
 storage. Each publish **replaces** the previous one — the file is always
@@ -463,7 +505,7 @@ A slide-out **Legend** panel sits on the left edge of the map (click
 the grip tab to open/close). It shows sign type icons (colored pills),
 status dot colors, mount type icons, and a keyboard shortcut reference.
 
-##### Geofencing — proximity tracking *(manageSigns)*
+##### Geofencing — proximity tracking *(signs.manage)*
 
 The floating GPS button in the bottom-right corner of the map toggles
 continuous location tracking. When active:
@@ -514,9 +556,9 @@ Click **Finalize Changes** after editing to save all sections at once.
 
 ## 3. Volunteer Management
 
-### Notes Report *(OVERSEER+)*
+### Notes Report *(Overseer+)*
 
-**Path:** Operations → Volunteer Management → Notes Report, or
+**Path:** Tools → Volunteer Management → Notes Report, or
 `/oversight/tools/notes-report`
 
 Surfaces the free-text intake notes volunteers submit during registration and
@@ -567,7 +609,7 @@ button, and a link to the full Notes Report.
 
 ---
 
-### Inbound SMS Messages *(OVERSEER+)*
+### Inbound SMS Messages *(Overseer+)*
 
 When a volunteer sends a freeform reply to a Twilio SMS (anything other than
 a standard check-in code), the message is automatically analyzed by AI and
@@ -595,17 +637,18 @@ routed to the Notes Report for oversight review.
 
 ---
 
-### Edit Volunteer *(OVERSEER+)*
+### Edit Volunteer *(Overseer+)*
 
-**Path:** Operations → Edit Volunteer
+**Path:** Tools → Edit Volunteer
 
 Search for a volunteer by name. Click their row to open their full profile,
 which mirrors the My Account layout. You can edit any section and save
 changes on their behalf.
 
-The **Assignment & Role** section (collapsed at top) lets you set:
-- Their role (REGISTERED or KEYMAN — OVERSEER+ only)
-- Crew assignments: Lots & Garages, Signs, Security, Mobile Support, Dropoff & Pickup, Desk
+The **Assignment & Positions** section (collapsed at top) lets you set their
+crews: Lots & Garages, Signs, Security, Mobile Support, Dropoff & Pickup, Desk.
+It also lists their positions, read-only; change those on the
+[Positions page](#positions-assistant-admin)'s People tab.
 
 The **Convention Invitations** section (collapsed at bottom) shows all
 current-year invitations for this volunteer. Use the Yes / No / Maybe /
@@ -613,21 +656,14 @@ Pending buttons to record a verbal RSVP — saves immediately without going
 through Finalize. Clicking the active button a second time clears the
 response back to Pending. Revoked invitations are shown read-only.
 
-The **Delegated Permissions** section appears inside the Assignment & Role
-accordion for ADMIN and ASSISTANT_ADMIN users only. It contains a single
-toggle:
+To let someone manage sign locations on the Sign Map without making them an
+Overseer, give them the **Sign Placement** position (or the `signs.manage`
+permission) on the Positions page. (Before 3.0 this was the "Manage sign
+locations" toggle here.)
 
-- **Manage sign locations** — grants `manageSigns` to this volunteer without
-  promoting them to OVERSEER. When enabled, the volunteer can create, edit,
-  drag, and delete sign locations and manage attachments on the Sign Map,
-  identical to an OVERSEER. The toggle takes effect on their next login.
+### Create Volunteer *(Overseer+)*
 
-Click **EDIT** in the Assignment & Role section to enable the toggle, then
-**Finalize Changes** to save.
-
-### Create Volunteer *(OVERSEER+)*
-
-**Path:** Operations → Create Volunteer
+**Path:** Tools → Create Volunteer
 
 Fill in name, email, phone, and congregation details. The system checks for
 potential duplicates (matching email, phone, or name) before creating the
@@ -636,18 +672,56 @@ account and will surface any matches for review.
 A temporary password of `lastName + 1914` is set automatically. The volunteer
 should change it on first login.
 
-### Role Management *(ASSISTANT_ADMIN+)*
+### Positions *(Assistant Admin+)*
 
-**Path:** Operations → Role Management
+**Path:** Tools → Positions
 
-View all volunteers and their current roles. Click a volunteer's row to open
-the role editor. You can assign any role strictly below your own level.
+Who can do what in your department. Replaces Role Management and the
+old permission matrix (3.0). Three tabs:
 
-> **Note:** ASSISTANT_ADMIN cannot modify ADMIN accounts.
+- **By position** — each position with every permission it holds, grouped by
+  area, and how many people hold it. With `positions.manage` you can edit a
+  position (name, description, permissions), add one, or retire one; retired
+  positions are listed separately, and **Recent changes** shows the edit log.
+- **By permission** — search a permission by name or key and see every
+  position that holds it; the lowest of them is highlighted as the minimum.
+- **People** (`positions.assign`) — pick a volunteer to see every permission,
+  where it comes from (**From position**, or an **individual grant** with who,
+  when and until when), and change it:
+  - Give or remove positions, or tick a single permission to grant it to that
+    person alone (its prerequisites are ticked too). A grant can end early,
+    e.g. "Saturday only".
+  - Unticking a permission that comes from a position is a **tier-down**: the
+    person moves to the highest lower position without it and keeps the rest
+    as individual grants. The editor shows what will happen before you save.
+  - **History** shows every grant, removal and tier-down.
 
-### Volunteer Account Oversight *(ASSISTANT_ADMIN+)*
+Rules the server enforces:
+- Nobody can give a permission they don't hold themselves (convention admins
+  can give anything); admin-level and convention-level permissions are marked.
+- Changes apply on the person's next page load.
+- Individual grants end with the convention year, except for people in an
+  Overseer-level position or higher and department admins.
+- Starting the next convention year resets everyone to the department's
+  default position (department admins keep theirs); **Copy from last year**
+  brings positions back, per person or for the whole department.
 
-**Path:** Operations → Edit Volunteer (oversight tab)
+Volunteer Services staff and convention admins get a **department** picker to
+work in any department.
+
+### People & Departments *(Volunteer Services, convention admins)*
+
+**Path:** Tools → People & Departments
+
+A read-only directory of everyone on the site and their memberships: for each
+department, their positions, whether they're active this year, and their
+Decently status (approved, exported, not approved). Search by name, or filter
+to one department or to people in no department. Needs
+`departments.viewAllPeople`.
+
+### Volunteer Account Oversight *(Assistant Admin+)*
+
+**Path:** Tools → Edit Volunteer (oversight tab)
 
 Filter the volunteer dropdown by **Active / Inactive**, **Male / Female**, or registration status. Filters combine — e.g. Active + Female shows only active female volunteers.
 
@@ -667,9 +741,9 @@ Filter the volunteer dropdown by **Active / Inactive**, **Male / Female**, or re
 - **Delete** — soft-deletes the account (preserves data, removes from active lists)
 - **Reinstate** — restores a deleted volunteer to their previous status
 
-### SMS Management *(ASSISTANT_ADMIN+)*
+### SMS Management *(Assistant Admin+)*
 
-**Path:** Operations → SMS Management, or Operations → Edit Volunteer → SMS tab
+**Path:** Tools → SMS Management, or Tools → Edit Volunteer → SMS tab
 
 View and manage volunteer SMS opt-in and opt-out status. The tab loads lazily
 when first activated and can also be reached directly via `/editVolunteer?tab=sms`.
@@ -692,64 +766,67 @@ The search box filters by name in real time.
 
 ---
 
-### Contact Directory *(KEYMAN+)*
+### Contact Directory *(Keyman+)*
 
-**Path:** Operations → Volunteer Management → Contact Directory, or
+**Path:** Tools → Volunteer Management → Contact Directory, or
 `/oversight/tools/contacts`
 
 A simple lookup table of email and phone number for every volunteer with a
 completed registration — useful for reaching someone directly without going
 through Campaign Center or the Scheduler.
 
-- **Columns:** Name, Email, Phone, Role. Click any column header to sort;
+- **Columns:** Name, Email, Phone, Position. Click any column header to sort;
   click again to reverse the direction.
 - **Search** filters across name, email, and phone as you type — no server
   round-trip, since the full list is loaded once on page load.
 - Email addresses are `mailto:` links and phone numbers are `tel:` links, so
   tapping either opens your device's mail or phone app directly.
-- **Print** — OVERSEER+ only. KEYMAN can view and search on-screen but not
+- **Print** — Overseer+ only. Keyman can view and search on-screen but not
   print or export the list.
 
 ---
 
 ## 4. Communications
 
-### Campaign Center *(OVERSEER+)*
+### Campaign Center *(Overseer+)*
 
-**Path:** Operations → Campaign Center
+**Path:** Tools → Campaign Center
 
-The primary tool for sending convention invitations to volunteers.
+The primary tool for sending invitations, reminders and announcements to
+volunteers by email and text. A campaign is sent in five steps, top to bottom:
 
-#### Sending a New Campaign
+1. **What are you sending?**
+   - **New invitation** — asks people to reply.
+   - **Add people** — sends an existing campaign to more people.
+   - **Reminder** — re-sends a campaign to people who haven't answered.
+   - **Follow-up** — a new message linked to a campaign.
+   - **Announcement** — no reply needed.
 
-1. Select **New Campaign** mode.
-2. Enter a campaign name and optional subject line.
-3. Choose the **Convention Event** — selects the day and shift volunteers are
-   being invited to. Only shifts marked as "invitable" in Timelines appear here.
-4. Choose the delivery channel: **Email**, **SMS**, or **Both**.
-5. Write your message. Use merge fields to personalize:
-   - `{{firstName}}` — volunteer's first name
-   - `{{lastName}}` — volunteer's last name
-   - `{{rsvpLink}}` — the volunteer's unique RSVP link (required for invitations)
-6. Select volunteers from the list. Use the filters to narrow by **Active** status, **Gender**, **Role**, or **Crew**, then use the search box to find by name. Filters combine — e.g. Active + Female + Lots & Garages shows only active female L&G volunteers. Selections persist when filters change, so you can build a send list across multiple filter passes.
-7. Click **Send**. If any selected volunteers already have an unanswered
-   invitation for this event, a warning appears — confirm to re-send or
-   deselect them. No confirmation dialog appears for a normal send.
+   Add people, Reminder and Follow-up open once a campaign has been sent;
+   pick the campaign, and its saved subject and message fill in.
+2. **Which event?** *(optional)* — the convention day and shift the
+   campaign is about. Only shifts marked "invitable" in Timelines appear.
+3. **Who gets it?** — tick volunteers. Filter by **Active**, **Gender**,
+   **Position** and **Crew**, and search by name; filters combine, and
+   ticks are kept when filters change. People who haven't agreed to texts
+   show **Texts off** and get the email only.
+4. **Message** — subject and body with a live preview and the number of
+   SMS segments. Merge fields: `{{firstName}}`, `{{lastName}}`, and
+   `{{rsvpLink}}` (the person's own answer link; required when a reply is
+   needed). **Send by** email, text or both. Set **Respond by** for a
+   deadline (see [Answering invitations](#answering-invitations)).
+5. **Review and send** — check the summary and send. If someone ticked
+   already has an unanswered invitation for this event, a dialog asks
+   whether to send again.
 
-#### Adding to an Existing Campaign
+After sending, the **Send Results** card lists who got it, who was skipped and
+why, and who had email only. Below the counts, **delivery fills in live** for
+about two minutes: texts delivered, pending or not delivered (with the
+reason), and emails sent or failed. Every send also appears in the
+[Invitation Tracker](#invitation-tracker-overseer).
 
-Switch to **Add to Existing** mode. Select a previous campaign batch — the
-subject and message pre-fill from that batch. Click **View original message**
-next to the batch name to expand the saved subject and body inline — useful
-for verifying the wording before adding new recipients. Add volunteers and send.
-All new invitations are linked to the same campaign for tracking purposes.
-
-#### Follow-up Mode
-
-Switch to **Follow-up** mode to send a message to volunteers who haven't
-responded to a previous campaign. Select the parent campaign and the system
-pre-filters to pending/unanswered recipients. When opened from the Invitation
-Tracker's **Remind** button, the pending volunteers are also auto-selected.
+Texts only go to people who have agreed to texts; nobody else is texted,
+whatever is ticked.
 
 #### Response Configuration
 
@@ -796,83 +873,99 @@ include merge fields and are available across all campaigns.
 
 ---
 
-### Invitation Tracker *(OVERSEER+)*
+### Invitation Tracker *(Overseer+)*
 
-**Path:** Operations → Invitation Tracker
+**Path:** Tools → Invitation Tracker
 
-View all sent invitations for the current year. Filter by:
-- **Campaign** — see all invitations from a specific batch
-- **Convention Day** — filter to a specific day
-- **Response** — Yes, No, Maybe, Pending (custom/poll responses display as badges in the response column)
-- **Gender** — Male or Female
-- **Show Revoked** — toggle to include/exclude revoked invitations
+Every campaign this year, one card per message. A campaign and its
+follow-ups share one card.
 
-The table lists the first 100 matching invitations; **Show 100 more** and
-**Show all** under it reveal the rest. Filters, the search box, the stat cards
-and the Remind count always cover every matching invitation, not only the rows
-on screen.
+**Filters:** campaign, convention day, response, gender, show revoked, and a
+name search. The stat cards (Total Sent, Yes, No, Maybe, Pending, Revoked)
+count people, not invitations: someone in both a campaign and its follow-up
+counts once, under their most definite answer.
 
-#### Stat Cards
+**Each card** shows the response bar and the campaign's actions:
+- **Remind pending** — opens the Campaign Center as a Reminder with everyone
+  who hasn't answered already ticked. Only for campaigns that need a reply.
+- **Add people** — opens the Campaign Center to send the same campaign to
+  more people.
+- **Edit** — rename the campaign, change its saved message (affects future
+  sends only), its Respond-by date, parent campaign, **Response needed** or
+  **Recruitment campaign**, or deactivate it.
 
-The six cards (Total Sent, Yes, No, Maybe, Pending, Revoked) update live as you
-apply filters — they always reflect deduplicated volunteer counts from the
-visible rows, not the raw invitation total. A volunteer who appears in both a
-parent campaign row and a follow-up row is counted only once, in the bucket
-matching their most definitive response.
+**Opening a card** shows two lists:
+- **Sends** — every time the campaign went out, oldest first: the original,
+  people added later, each reminder and each follow-up, with the message
+  exactly as sent, who got it, and text and email delivery (Delivered,
+  Pending, Not delivered with the reason, or Sent (not tracked) for older
+  sends).
+- **People** — one row per person with their answer ("Changed from X · date ·
+  via link/text/oversight" when they changed it) and:
+  - **Remind** (bell) — for someone who hasn't answered: opens the Campaign
+    Center as a Reminder with only that person ticked.
+  - **Set answer** — record an answer someone gave another way (in person,
+    by phone). Nobody is messaged. Revoked invitations must be reinstated
+    first.
+  - **Revoke** / **Reinstate** — cancel an invitation (their link then says
+    it's no longer active) or restore it.
 
-> **Note:** The Pending card does not respond to clicks. Filtering the table to
-> "pending" only is intentionally disabled because it hides responded rows that
-> the deduplication logic needs to correctly classify volunteers — which would
-> cause the pending count to inflate.
+Edit Volunteer's **Convention Invitations** panel offers the same Set answer
+for one person across this year's campaigns.
 
-#### Campaign Families
+### Answering invitations
 
-Follow-up campaigns (child batches) are merged into their parent in the tracker.
-When you select a parent campaign in the filter, its follow-up children are
-automatically included and each volunteer is shown once with their effective
-response across all sends in the family. Selecting a child batch in the dropdown
-resolves to the parent family view automatically.
+How volunteers' answers are taken (3.0):
 
-The group note below the campaign dropdown ("Includes N follow-up campaigns")
-confirms how many child batches are included in the current view.
+- **On the answer page** (the `{{rsvpLink}}` link): a first answer is always
+  taken; after the Respond-by date it is marked late. They can change their
+  answer until the Respond-by date, or with none until the event day, or
+  always if the campaign has no event. After a Yes the page shows what
+  happens next.
+- **By text:** a reply of **1**, **2** or **3** (Yes, No, Maybe) answers the
+  **newest** invitation texted to them in the last 7 days, if they haven't
+  answered it yet. If it's already answered, the reply says so and gives the
+  link; answers are only changed with the link. If another invitation is
+  still waiting, it is sent again so the next number answers it.
+- STOP, START, UNSTOP and HELP are handled by the site.
+- Any change of answer alerts the department's incoming-text recipients by
+  text and email.
 
-> **Tip:** When two separate sends (e.g. email and SMS) were accidentally
-> created as independent top-level campaigns with the same name rather than
-> as one campaign with both channels, they will appear as separate families
-> and volunteers will be counted twice. Fix this in the DB by setting the
-> later batch's `parent_batch_id` to the earlier one's id.
+### Shift Alerts *(Overseer+)*
 
-#### Campaign-level Actions
+**Path:** Tools → Shift Alerts
 
-When a campaign is selected in the **Campaign** filter:
+Automatic text reminders to scheduled volunteers. Reminders only go to people
+who have agreed to texts and have shift reminders switched on in My Account.
 
-- **Remind N pending** (amber button, top-right) — opens the Campaign Center
-  pre-loaded with the selected campaign and all pending volunteers already
-  selected. Pending is calculated across the whole campaign family — a
-  volunteer who responded to any send in the family is not counted as pending.
-  Only appears when the selected campaign has **Response needed** enabled.
-- **Edit campaign** (pencil icon next to the Campaign dropdown, ADMIN only) —
-  opens a modal to rename the campaign, edit its saved message, change its
-  parent campaign, toggle **Response needed** or **Recruitment campaign**, or
-  deactivate it. Editing a campaign keeps its response options.
+**Schedules tab.** Each schedule has a name and a category:
+- **Next Day** — shifts the day after the fire date.
+- **Same Day** — shifts on the fire date.
+- **All Upcoming** — one message listing every shift from the fire date on.
+- **T-15 Rolling** — fires automatically 15 minutes before each shift; no
+  fire date or time.
 
-#### Actions Per Row
+Burst schedules (the first three) fire once at their **fire date and time**,
+entered in **convention time**, like shift times. Limit a schedule to some
+departments (crews) or leave all unchecked; **Include volunteers with no
+department set** is on by default. Leave the message blank for the
+category's default text, or write your own with the placeholders shown (the
+preview updates as you type).
 
-- **Revoke** — cancels an invitation. The volunteer's RSVP link will show a
-  "no longer active" message if they try to use it.
-- **Reinstate** — restores a previously revoked invitation.
+On each card: **Next Alert Preview** (exactly who and which shifts the next
+send reaches), **Send Now** (fires a burst schedule now; nobody already
+alerted for that send gets a second text), **Deactivate** / **Reactivate**,
+and **Delete** (deactivated schedules only; removes their log too).
 
-#### Add Volunteers
-
-When a campaign is selected, an **Add volunteers to this campaign** button
-appears in the filter bar. It opens the Messaging Center in Add to Existing
-mode pre-set to that campaign.
+**Send Log tab.** Every text sent, filterable by status and schedule.
+**Status** says whether it was sent; **Delivery** is what the carrier
+reported: Delivered, Pending, or Not delivered with the reason.
 
 ---
 
-### Send Reset Link *(ASSISTANT_ADMIN+)*
+### Send Reset Link *(Assistant Admin+)*
 
-**Path:** Operations → Send Reset Link
+**Path:** Tools → Send Reset Link
 
 Send a password reset or account completion link to a volunteer via email
 or SMS. Two tabs:
@@ -887,9 +980,9 @@ accidental spam. The cooldown countdown is shown on each row.
 
 ## 5. Scheduling
 
-### Timelines *(OVERSEER+)*
+### Timelines *(Overseer+)*
 
-**Path:** Operations → Timelines
+**Path:** Tools → Timelines
 
 Manage the convention schedule hierarchy: **Days → Sessions → Shifts**.
 
@@ -899,7 +992,7 @@ Click **+ Add Day** to create a new convention day. Each day has a label
 (e.g. "Day 1"), date, and program start/end times.
 
 Days created when a new convention year starts (see
-[Convention Years](#convention-years-assistant_admin)) have their dates but
+[Convention Years](#convention-years-convention-admins)) have their dates but
 no program times — set the times here. This is also where you correct a date
 picked by mistake.
 
@@ -946,9 +1039,9 @@ deletion.
 
 ---
 
-### Rendezvous Points *(KEYMAN+)*
+### Rendezvous Points *(Keyman+)*
 
-**Path:** Operations → Rendezvous Points
+**Path:** Tools → Rendezvous Points
 
 A rendezvous point tells volunteers exactly where to meet for a specific shift
 at a specific location — description, address, floor number, GPS coordinates,
@@ -956,24 +1049,29 @@ and an optional photo.
 
 #### Who can do what
 
-| Action | Minimum Role |
+| Action | Permission (default positions) |
 |---|---|
-| View rendezvous details | REGISTERED |
-| Create or edit fields, upload/clear photo | KEYMAN |
-| Apply to other shifts, delete a rendezvous point | OVERSEER |
+| View rendezvous details | `schedules.view` (every volunteer) |
+| Create, edit, apply to other shifts, delete; upload or clear the photo | `rendezvous.manage` (Keyman+) |
 
 #### Landing page
 
-The landing page shows an accordion of convention days. Expand a day to see all
-shift + location pairs that have a rendezvous point set. Click any card to open
-the editor panel. Use the **Filter by shift type** dropdown to narrow the list by department.
+The landing page shows an accordion of convention days. Expand a day to see
+every crew shift + location of that day, whether or not it has a rendezvous
+point yet, so points can be set up before anyone is scheduled. Click any card
+to open the editor panel. Filter by department, or by **No meet-up point yet**
+/ **Has a meet-up point**. Each day shows a badge such as **3/12** (points set
+of all shifts), yellow while any are missing.
 
-A green dot means a rendezvous point is set; grey means none exists yet.
+A green dot means a rendezvous point is set; grey means none exists yet. A
+shift with no location can't have a point: give the shift a location in
+Timelines first (the page notes which shifts that applies to).
 
 #### Editor panel
 
 The editor panel appears as a floating card and is used on the landing page,
-the Scheduler (right-click a shift block header), and the Timelines page
+the Scheduler (right-click a placed volunteer, a shift block or its drop zone
+→ **Add / View / edit meet-up point**), and the Timelines page
 (click the map-pin icon on an assignment badge — blue means a rendezvous
 point is set for that shift, grey means none exists yet). It shows:
 
@@ -982,14 +1080,15 @@ point is set for that shift, grey means none exists yet). It shows:
 - **Floor** — flexible label (e.g. "B1", "G", "2nd")
 - **Latitude / Longitude** — enter manually or tap **GPS** to capture your
   phone's current location
-- **Photo** — upload an image (camera-capable on mobile). The photo is
-  processed and stored in Azure Blob Storage.
+- **Photo** — upload an image (camera-capable on mobile). A picked photo is
+  previewed before saving, and the saved one is shown whole (click for full
+  size). The photo is processed and stored in Azure Blob Storage.
 
-KEYMAN users can create a new rendezvous point, edit any field, and upload or
-clear the photo; only OVERSEER+ can apply a rendezvous point to other shifts
-or delete one entirely.
+The panel closes after a new point is saved. When a save sends an update
+alert (see Time guard), the panel follows delivery for up to two minutes and
+shows how many were delivered and who it missed.
 
-#### Apply to Other Shifts *(OVERSEER+)*
+#### Apply to Other Shifts *(Keyman+)*
 
 If the same physical meeting spot applies to more than one shift at a
 location — a common case, since a location's entrance doesn't usually move
@@ -1018,15 +1117,17 @@ to that shift + location. After 15 minutes into a shift, editing is locked.
 
 #### SMS integration
 
-Rendezvous details are automatically appended to T-15 shift alert messages.
-When a photo exists, the SMS also includes a link to a lightweight detail page
-that shows the full info and photo without requiring login.
+Rendezvous details are automatically appended to T-15 shift alert messages,
+and every change notice ends with **Details: <link>** to a lightweight page
+that shows the full info and photo without requiring login. Phones that
+preview links show the photo in the message itself (not guaranteed: some
+phones ask before loading previews from unknown senders).
 
 ---
 
-### Scheduler *(OVERSEER+)*
+### Scheduler *(Overseer+)*
 
-**Path:** Operations → Scheduler
+**Path:** Tools → Scheduler
 
 A drag-and-drop interface for assigning volunteers to shift slots across a
 convention day.
@@ -1052,21 +1153,25 @@ color-coding renders correctly.
    (e.g. Security at MVP Garage and OGS Parking Garage) display one
    sub-column per location under a shared department header.
 2. The **Volunteer Pool** in the sidebar lists all active registered volunteers.
-   - Filter by **Rank** to narrow to Registered, Keyman, or Overseer+.
+   - Filter by **Position** to show the holders of one of your department's
+     positions, or people with **No position**.
    - Filter by **Department** to show only volunteers with the matching crew flag.
    - Filter by **Gender** to narrow to Male or Female volunteers.
-   - Filter by **Sort** to order the pool by last name, rank, or department.
+   - **Sort** by last name, **Responsibility** (highest position first) or
+     department. Filters and the day are remembered per browser tab.
+   - Pills of people in a position above Volunteer carry a small position badge.
 3. **Drag** a name pill from the pool onto any highlighted drop zone in the grid.
    - Drop zones are color-coded: pink = required slots (below vol_min), blue =
      ideal slots (up to vol_target), grey = extra slots (up to vol_max).
-   - **KM** slots (deeper blue) require KEYMAN or above. **KA** slots (cyan)
-     accept any rank. Both are controlled per-shift via the Keyman / KM Asst
+   - **KM** slots (deeper blue) need someone who can lead a shift
+     (`shifts.lead`; Keyman and above by default). **KA** slots (cyan)
+     accept anyone. Both are controlled per-shift via the Keyman / KM Asst
      toggles in Timelines — if a shift has no KM slot, the drop zone does not
      appear and no KM can be assigned to it.
    - Department drop guards automatically reject volunteers who lack the crew
      flag for that department — the zone will not highlight for ineligible drags.
    - **Auto-routing:** dropping a pill on an occupied slot, or on a KM/KA slot
-     the volunteer's rank cannot fill, automatically places the volunteer in the
+     the volunteer can't lead, automatically places the volunteer in the
      next available volunteer slot within that same shift. If no empty volunteer
      slots remain, the drop is rejected.
    - **Short shifts:** shift blocks that are too short to display all their drop
@@ -1087,9 +1192,9 @@ Every assignment and unassignment can be reversed:
 - **Redo** button (or Ctrl+Y / Ctrl+Shift+Z) — re-applies the last undone action.
 - History clears automatically when a different convention day is selected.
 
-### Schedule Report *(OVERSEER+)*
+### Schedule Report *(Overseer+)*
 
-**Path:** Operations → Scheduler → Report icon in sidebar header
+**Path:** Tools → Scheduler → Report icon in sidebar header
 
 A printable per-department schedule report for one convention day. The
 **Report** icon in the scheduler's sidebar header (next to Conflict Grid and
@@ -1110,33 +1215,40 @@ Click **Print / Save PDF** to open the browser print dialog. Choose
 *Save as PDF* in the destination to download a PDF version. The report
 hides all browser chrome and navigation when printed.
 
-**Publishing (ASSISTANT_ADMIN+):**
-Click **Publish** (in the scheduler's persistent sidebar header, or the report
-toolbar) to open the publish modal — no day needs to be selected in the
-Scheduler first. The same modal is used in both places and supports
-publishing one or more convention days in a single batched operation.
+**Publishing (Assistant Admin+, `scheduler.publish`):**
+Click **Publish** (beside **Report** in the scheduler's day bar, or in the
+report toolbar) to open the publish modal; it shows locked without the
+permission. The same modal is used in both places and supports publishing
+one or more convention days in a single batched operation.
 
 *Step 1 — configure:*
 - **Days to publish.** Each schedulable convention day appears as a checkbox
-  with its last-published timestamp. The current day is pre-checked.
+  with its last-publish summary. The current day is pre-checked.
 - **Notification mode.** *Alert All* notifies every scheduled volunteer plus
-  all Overseers+. *Differential* notifies Overseers+ and all keymen/assistant
-  keymen always, plus only volunteers whose crew, shift time, or scheduled
-  presence changed since the last publish. Volunteers who were removed from
-  the schedule receive a “no longer scheduled” notice.
-- **Dry run.** Generates and uploads the PDF but skips every notification.
-  Use this to verify layout or pre-load the SharePoint link without paging
-  anyone.
-- **Admin only.** Notifications go to ADMIN/ASSISTANT_ADMIN users only — the
-  PDF still uploads normally, but no volunteers are paged. Useful for early
-  drafts and dress rehearsals. Mutually exclusive with Dry run.
+  everyone who receives publish notices (Overseer+ by default).
+  *Differential* notifies those plus all keymen/assistant keymen always,
+  plus only volunteers whose crew, shift time, or scheduled presence changed
+  since the last publish. Volunteers who were removed from the schedule
+  receive a "no longer scheduled" notice.
+- **Dry run.** Builds the PDF and uploads nothing, so nothing real changes;
+  **View PDF** opens it from memory. Use this to check the layout.
+- **Only people who can publish.** Notifications go only to people who can
+  publish; nothing goes to SharePoint and no publish is recorded. Useful for
+  early drafts and dress rehearsals. Mutually exclusive with Dry run.
 
 *Step 2 — confirm recipients:*
 Clicking **Preview** does *not* publish or notify anyone. The modal switches
 to a scrollable list of every recipient who would receive a message (name +
 email/SMS icons), with the total count at the top. **Back** returns to step 1
-for adjustments; **Confirm & Send** kicks off the real publish. This safety
-net prevents accidentally paging the entire team.
+for adjustments; **Confirm & Send** starts the real publish. This safety net
+prevents accidentally paging the entire team.
+
+The publish runs in the background (one at a time per department), so the
+modal can be left open while it works. Texts go only to people who have
+agreed to texts. The PDF is uploaded to the department's own SharePoint
+folder (**Schedules/<department name>** inside the year's folder) under an
+unguessable name. When it finishes, the modal shows a **delivery report**
+that fills in as texts are delivered.
 
 Across multi-day selections, each volunteer receives exactly **one email and
 one SMS** covering all selected days, not one message per day.
@@ -1156,7 +1268,7 @@ not a pill or dropzone) opens a shift-level menu with a single action:
 - **View / Edit Rendezvous** — if a rendezvous point is already set for this
   shift + location, opens the editor panel with the current data.
 - **Set Rendezvous** — if no rendezvous exists yet, opens the editor panel in
-  create mode (OVERSEER+ only).
+  create mode (needs `rendezvous.manage`; Keyman+).
 
 The rendezvous data is preloaded when you select a convention day, so the menu
 knows instantly whether an RV exists.
@@ -1218,8 +1330,8 @@ Right-clicking any volunteer name pill opens a context-sensitive menu.
 #### Quick navigation
 
 The scheduler sidebar header includes three icon buttons for fast navigation
-between related pages: **Conflict Grid**, **Crew Assignments**, and **Role
-Management**. Hover any button to see a tooltip.
+between related pages: **Conflict Grid**, **Crew Assignments**, and
+**Positions**. Hover any button to see a tooltip.
 
 ---
 
@@ -1290,9 +1402,9 @@ department:
 
 ---
 
-### Volunteer Schedule *(OVERSEER+)*
+### Volunteer Schedule *(Overseer+)*
 
-**Path:** Operations → Volunteer Schedule
+**Path:** Tools → Volunteer Schedule
 
 Look up any volunteer's shift assignments across all convention days.
 
@@ -1308,16 +1420,16 @@ Look up any volunteer's shift assignments across all convention days.
    The modal shows which channels are available based on the volunteer's
    contact info on file.
 
-> **Volunteer self-service:** Volunteers with REGISTERED+ access can view their
+> **Volunteer self-service:** Every volunteer can view their
 > own schedule at `/my-schedule` (linked from My Account, Resources, and the
 > home page "Full Schedule" button). Same layout, same filters, same print —
 > but restricted to their own assignments. They can also send it to themselves.
 
 ---
 
-### Scheduler Categories *(ASSISTANT_ADMIN+)*
+### Scheduler Categories *(Assistant Admin+)*
 
-**Path:** Operations → Timelines → Scheduler Categories button
+**Path:** Tools → Timelines → Scheduler Categories button
 
 Manage the categories used to organize shifts in the Scheduler grid and
 Timelines views. Each category has:
@@ -1337,33 +1449,33 @@ Eight categories are seeded at setup. The parking crew categories
 to **Open** visibility. Information Desk, Count, and Support default to
 **Restricted** visibility.
 
-#### Editing a category *(ASSISTANT_ADMIN+)*
+#### Editing a category *(Assistant Admin+)*
 
 Click the pen icon on any row to open the edit modal. You can change the
 display name, color, sort order, and active flag. The machine key is not
 shown or editable in the edit modal — it is fixed at creation.
 
-#### Adding a category *(ASSISTANT_ADMIN+)*
+#### Adding a category *(Assistant Admin+)*
 
 Click **Add Category**. The modal shows a **Machine Key** field (required,
 unique, letters and underscores only), along with the display name, color,
 and sort order. The machine key cannot be changed after creation.
 
-#### Schedule visibility *(OVERSEER+)*
+#### Schedule visibility *(Overseer+)*
 
 The **Visibility** column shows whether each category's shifts are visible
 to all volunteers or restricted to a named list.
 
 - **Open** (grey, unlocked) — all volunteers can see shifts of this category.
-- **Restricted** (red, locked) — only OVERSEER+ and volunteers explicitly
+- **Restricted** (red, locked) — only Overseer+ and volunteers explicitly
   granted access can see shifts of this category.
 
 Click the lock button to toggle between Open and Restricted. The change
-takes effect immediately — volunteers below OVERSEER who are not on the
+takes effect immediately — volunteers below Overseer who are not on the
 access list will not see restricted shifts on their home page, schedule
 report, or any invitation-linked shift context.
 
-#### Managing access grants *(OVERSEER+)*
+#### Managing access grants *(Overseer+)*
 
 When a category is Restricted, a **👥 Users** button appears next to the
 lock. Click it to open the access management panel for that category:
@@ -1374,7 +1486,7 @@ lock. Click it to open the access management panel for that category:
 - **Revoke access** — click the **Revoke** button next to any listed
   volunteer. Revocation takes effect on their next login.
 
-OVERSEER+ always has full access regardless of grants.
+Overseer+ always has full access regardless of grants.
 
 > **Note:** Marking a category Restricted hides its shifts from already
 > logged-in volunteers at their next page load, but the session-level
@@ -1384,9 +1496,9 @@ OVERSEER+ always has full access regardless of grants.
 
 ---
 
-### Locations *(OVERSEER+)*
+### Locations *(Overseer+)*
 
-**Path:** Operations → Locations
+**Path:** Tools → Locations
 
 Define parking locations used in shift schedule assignments. Each location
 has a name, optional description, capacity, address, and map URL.
@@ -1426,22 +1538,22 @@ the System Variables vocabulary list) and can be toggled Active/Inactive.
 
 ---
 
-### Capacity Alerts *(ASSISTANT_ADMIN+)*
+### Capacity Alerts *(Assistant Admin+)*
 
-**Path:** Operations → Capacity Alerts
+**Path:** Tools → Capacity Alerts
 
 Define SMS alert rules that fire automatically as parking counts come in
 from the Parking Counter tool. Each rule watches one location (or a single
-sub-location within it) and notifies a chosen tier of oversight when the
-count crosses a threshold.
+sub-location within it) and notifies the people in chosen positions when
+the count crosses a threshold.
 
 - **Threshold type** — either a **percent of the location's capacity**
   (e.g. 90%) or a **raw vehicle count** (e.g. 500).
 - **Direction** — *rising to/above* (typical "nearing full" alert) or
   *dropping to/below* (e.g. "lot is draining").
-- **Notify** — the minimum role tier to text: Overseer and above,
-  Assistant Admin and above, or Admin only. Only active volunteers with a
-  phone number on file receive the message.
+- **Notify** — one or more of your department's positions. Everyone active
+  in those positions who has agreed to texts receives it; under each
+  position, the editor lists anyone with **texts off** who won't be texted.
 - **Custom message** — optional; leave blank to use the default
   auto-generated wording.
 
@@ -1454,7 +1566,8 @@ independent safeguard, a rule also cannot re-fire within 5 minutes of its
 last send regardless of its armed state.
 
 The **Recent Sends** panel below the rules table shows the last 100 alert
-attempts with recipient counts and any failures, useful for confirming a
+attempts with recipient counts and a **Delivered** column ("3 of 4
+delivered", pending, and who it missed and why), useful for confirming a
 rule actually fired during the convention.
 
 **Kill switch.** A red panel at the top of the page pauses every capacity
@@ -1471,7 +1584,7 @@ opening the edit modal for each.
 
 ---
 
-### Schedule Analysis *(OVERSEER+)*
+### Schedule Analysis *(Overseer+)*
 
 The **Schedule Analysis** accordion at the top of the Master Conflict Grid page
 runs a two-layer detection pipeline: a deterministic rule engine that flags
@@ -1538,9 +1651,9 @@ to open the Schedule Analysis Rules admin page.
 
 ---
 
-### Schedule Analysis Rules *(ADMIN)*
+### Schedule Analysis Rules *(Admin)*
 
-**Path:** Operations → Schedule Analysis Rules, or `/oversight/tools/schedule-rules`
+**Path:** Tools → Schedule Analysis Rules, or `/oversight/tools/schedule-rules`
 
 Admin-managed standing policy rules that are injected into the AI system prompt
 on every Schedule Analysis run. The AI treats these as authoritative policy when
@@ -1568,31 +1681,32 @@ assessing violations — they directly influence severity ratings and suggestion
   the AI weighs conflicting guidance.
 - **Delete** — click the trash icon and confirm. Deletion is permanent.
 
-> Rules are also accessible from the Scheduling section of the **Operations**
+> Rules are also accessible from the Scheduling section of the **Tools**
 > header dropdown and from the **Active Rules** section in the analysis accordion.
 
 ---
 
 ---
 
-## 5b. Parking Counter *(logParkingCount)*
+## 5b. Parking Counter *(counts.log)*
 
-### Parking Counter *(COUNTER, OVERSEER+, or delegated)*
+### Parking Counter *(Parking Counter position, or counts.log)*
 
-**Path:** Resources → Parking Counter, or Operations → Counts → Parking Counter
+**Path:** Resources → Parking Counter, or Tools → Counts → Parking Counter
 
 A phone-first tally tool for volunteers counting cars at a garage entrance.
-The `logParkingCount` permission is granted to OVERSEER+ by default, and
-to the dedicated `COUNTER` role. DESK/KEYMAN volunteers can be given
-access individually via the **Assignment & Role** accordion on their
-volunteer profile (ADMIN/ASSISTANT_ADMIN only).
+It needs the `counts.log` permission: Overseers and above have it by
+default, and the **Parking Counter** position gives it to anyone else. Give
+someone that position (or the single permission) on the
+[Positions page](#positions-assistant-admin).
 
-The `COUNTER` role is a narrow shared-account role intended for use by
-a single account (provisioned directly in SQL) that is passed between
-whichever volunteers are running counts that day. It has access only to
-`/counts` — no dashboard, no profile edits, no schedules or maps. Signing
-in redirects immediately to the counter tool, and the top-nav Home link
-and My Account dropdown are suppressed.
+A **counting account** is a shared account whose only position is Parking
+Counter (it has `counts.log` but no volunteer basics). It is passed between
+whichever volunteers are running counts that day and reaches only `/counts`
+— no dashboard, no profile edits, no schedules or maps. Signing in redirects
+straight to the counter tool, and the top-nav Home link and My Account
+dropdown are suppressed. Counting accounts are reset like everyone else when
+a new convention year starts.
 
 #### Starting a session
 
@@ -1666,7 +1780,7 @@ total) is saved to `sessionStorage`. If you accidentally close the tab or
 navigate away and come back in the same browser session, returning to
 `/counts` restores your session automatically. Closing the tab/browser
 entirely clears it — a fresh browsing session (e.g. handing the shared
-`COUNTER` account to the next volunteer) always starts at setup. Your count
+counting account to the next volunteer) always starts at setup. Your count
 is also beaconed to the server the moment you leave the page, so data is
 never lost.
 
@@ -1679,12 +1793,12 @@ session).
 
 ---
 
-## 5c. Lessons Learned *(KEYMAN+)*
+## 5c. Lessons Learned *(Keyman+)*
 
-### Submit & Review *(KEYMAN+)*
+### Submit & Review *(Keyman+)*
 
-**Path:** Operations → Lessons Learned → Submit & Review\
-(also accessible via the Lessons Learned section on the Operations Hub)
+**Path:** Tools → Lessons Learned → Submit & Review\
+(also accessible via the Lessons Learned section on the Tools page)
 
 A structured space for volunteers to record what worked, what didn’t, and what
 should change for next year. Entries move through a three-state workflow:
@@ -1696,21 +1810,21 @@ Lessons from a closed convention year can be read but not changed.
 
 | Action | Minimum role |
 |---|---|
-| Submit a lesson | KEYMAN (or any volunteer with access to the page) |
-| Edit your own submission | Original submitter or OVERSEER+ |
-| Approve a lesson | OVERSEER+ |
-| Publish a lesson | OVERSEER+ |
-| Publish several at once | OVERSEER+ |
-| Un-accept / un-publish a lesson | OVERSEER+ |
-| Set Internal / Committee audience | OVERSEER+ |
-| Archive a lesson | OVERSEER+ (published lessons cannot be archived) |
-| Delete a lesson permanently | OVERSEER+ (any stage) |
-| Generate / Re-generate PDF | OVERSEER+ |
-| Download the published PDF | OVERSEER+ |
+| Submit a lesson | Keyman+ (or any volunteer with access to the page) |
+| Edit your own submission | Original submitter or Overseer+ |
+| Approve a lesson | Overseer+ |
+| Publish a lesson | Overseer+ |
+| Publish several at once | Overseer+ |
+| Un-accept / un-publish a lesson | Overseer+ |
+| Set Internal / Committee audience | Overseer+ |
+| Archive a lesson | Overseer+ (published lessons cannot be archived) |
+| Delete a lesson permanently | Overseer+ (any stage) |
+| Generate / Re-generate PDF | Overseer+ |
+| Download the published PDF | Overseer+ |
 
 #### Submitting a lesson
 
-1. Go to **Operations → Lessons Learned → Submit & Review**.
+1. Go to **Tools → Lessons Learned → Submit & Review**.
 2. Click **+ Add Lesson** (top right).
 3. Choose a **Department** from the list, or select *Other* and type one.
 4. Write the lesson in the text area — be specific about what happened,
@@ -1721,11 +1835,11 @@ Lessons from a closed convention year can be read but not changed.
 
 #### Workflow states
 
-- **Submitted** — visible to OVERSEER+ for review. Can still be edited by
+- **Submitted** — visible to Overseer+ for review. Can still be edited by
   the submitter or an overseer.
-- **Approved** — OVERSEER+ has reviewed the lesson and accepted it. Still
+- **Approved** — Overseer+ has reviewed the lesson and accepted it. Still
   editable; not yet in the published PDF.
-- **Published** — OVERSEER+ has published the lesson. It is now included in
+- **Published** — Overseer+ has published the lesson. It is now included in
   the consolidated year PDF the next time the report is generated. Published
   lessons cannot be archived or edited.
 
@@ -1779,16 +1893,16 @@ it to Azure Blob Storage and SharePoint.
 
 You can also regenerate the PDF at any time without publishing a new lesson:
 
-- On the **Published** tab, click **Re-generate** (OVERSEER+).
+- On the **Published** tab, click **Re-generate** (Overseer+).
 - On the **Resources page** (`/lessons-learned`), click **Re-generate Report**
-  (ASSISTANT_ADMIN+).
+  (Assistant Admin+).
 
 ---
 
-### Lessons Learned Resources *(OVERSEER+)*
+### Lessons Learned Resources *(Overseer+)*
 
 **Path:** Resources → Lessons Learned (top nav) or\
-Operations → Lessons Learned → Published Report (Operations Hub)
+Tools → Lessons Learned → Published Report (Tools page)
 
 A read-only page showing the consolidated published PDF for a given convention
 year.
@@ -1798,7 +1912,7 @@ year.
 - **Last generated / by** — timestamp and name of the last person who ran a
   publish or re-generate.
 - **Lessons included** — count of published lessons in the current PDF.
-- **Re-generate Report** (ASSISTANT_ADMIN+) — rebuilds the PDF from the current
+- **Re-generate Report** (Assistant Admin+) — rebuilds the PDF from the current
   set of published lessons without changing any lesson’s status.
 - **Year picker** — shown when multiple years have lessons, allowing historical
   reports to be accessed.
@@ -1811,9 +1925,9 @@ year.
 
 ## 6. Attendance
 
-### Check-In Tool *(KEYMAN+)*
+### Check-In Tool *(Keyman+)*
 
-**Path:** Operations → Check-In Tool
+**Path:** Tools → Check-In Tool
 
 Used on the day of the convention to record who showed up.
 
@@ -1836,9 +1950,9 @@ you mark attendance. Use the search box to find a specific volunteer quickly.
 
 ---
 
-### Attendance Report *(KEYMAN+)*
+### Attendance Report *(Keyman+)*
 
-**Path:** Operations → Attendance Report
+**Path:** Tools → Attendance Report
 
 View a read-only summary of attendance across all shifts for a convention day.
 
@@ -1857,15 +1971,15 @@ Use the **filter bar** to narrow across all shifts simultaneously by:
 
 ## 7. Reports
 
-### Volunteer Application Status *(OVERSEER+)*
+### Volunteer Application Status *(Overseer+)*
 
-**Path:** Operations → Reports
+**Path:** Tools → Reports
 
 A table of all volunteers showing their registration completeness. Volunteers with missing required fields are flagged so oversight can follow up. Filter by **Status** (All / Completed / Draft), **Gender** (All / Male / Female), or search by name or email.
 
-### Garage Capacity *(OVERSEER+)*
+### Garage Capacity *(Overseer+)*
 
-**Path:** Operations → Reports → Garage Capacity tab (or the Garage Capacity link in the nav)
+**Path:** Tools → Reports → Garage Capacity tab (or the Garage Capacity link in the nav)
 
 A live dashboard showing how full each garage is, updated every 60 seconds from
 the data submitted by counter volunteers.
@@ -1912,15 +2026,15 @@ have built up over the day in 15-minute buckets:
 The day picker defaults to today if today is a convention day. Otherwise,
 choose a day from the dropdown to view historical data.
 
-#### Resetting counts *(ASSISTANT_ADMIN+)*
+#### Resetting counts *(Assistant Admin+, `counts.manageLocations`)*
 
 The summary table below the charts includes a **Reset** button per garage.
 This permanently deletes all `parking_counts` rows for that garage on the
 selected day and cannot be undone. A confirmation dialog is shown first.
 
-### Master Conflict Grid *(OVERSEER+)*
+### Master Conflict Grid *(Overseer+)*
 
-**Path:** Operations → Master Conflict Grid
+**Path:** Tools → Master Conflict Grid
 
 A full cross-day view of every volunteer against every shift. Volunteer names
 run down the left column (sticky, with a live search filter) and shifts run
@@ -1996,9 +2110,18 @@ The usual paths into a year:
 Someone can also join through Decently first: their row shows up in the
 import with no match, and you can create their account from there.
 
-### Export to Decently *(ADMIN)*
+**Per department (3.0).** Decently is run by **Volunteer Services** for
+every department. Volunteer Services staff pick the department at the top of
+the export and import pages; the export file is named
+`DecentlyExport_<department>_<date>.csv`. An import matches against every
+volunteer on the site: matched people who aren't yet in that department are
+shown **New to <department>** and become members when you apply it, and
+accounts created from an import join that department. A department's own
+admins can still run Decently for their own department.
 
-**Path:** Operations → Export to Decently
+### Export to Decently *(Admin)*
+
+**Path:** Tools → Export to Decently
 
 Downloads a CSV (the same 8 columns as before) of volunteers to send to
 Decently, then marks them as exported. A volunteer with a completed
@@ -2009,13 +2132,13 @@ registration who hasn't been exported this year is included when:
 - they have no reply to one and joined this year (walk-up registration or
   entered by oversight).
 
-A **No**, or [Not approved for parking](#volunteer-account-oversight-assistant_admin),
+A **No**, or [Not approved for parking](#volunteer-account-oversight-assistant-admin),
 leaves them out. If nobody qualifies, the page says why — for example, that
 no campaign this year is flagged as recruitment.
 
-### Import from Decently *(ADMIN)*
+### Import from Decently *(Admin)*
 
-**Path:** Operations → Import from Decently
+**Path:** Tools → Import from Decently
 
 Upload an approved volunteer CSV from Decently. The system matches records
 by name, email and phone, and nothing changes until you click
@@ -2035,17 +2158,18 @@ by name, email and phone, and nothing changes until you click
 
 ---
 
-## 9. Administration *(ADMIN only)*
+## 9. Administration
 
-### Convention Years *(ASSISTANT_ADMIN+)*
+### Convention Years *(convention admins)*
 
 The app works in one active convention year at a time. Earlier years are
 kept for reference.
 
 #### Starting the next year
 
-From **September 1**, ADMIN and ASSISTANT_ADMIN accounts are asked
-**"Has the next convention year begun?"** when they open a page.
+From **September 1**, convention admins are asked **"Has the next convention
+year begun?"** when they open a page (`convention.startYear`; grant it with
+`node scripts/grantConventionAdmin.js <email>`).
 
 1. Click the convention dates on the calendar — setup days and program days.
    They show under **Selected dates**.
@@ -2068,7 +2192,13 @@ Starting a year:
 - creates a convention day for each date, without program times — set those
   in [Timelines](#timelines-overseer), where you can also fix a date;
 - copies what you chose, moving shift alert schedules by the same number of
-  days the convention moved.
+  days the convention moved, and keeping the venue and time zone;
+- snapshots everyone's positions and the oversight structure, then resets
+  every member to their department's default position (department admins
+  keep theirs) and clears the people from the oversight structure; use
+  **Copy from last year** on the Positions and Oversight Structure pages to
+  bring them back. Individual permissions end too, except for people in an
+  Overseer-level position or higher and department admins.
 
 Click **Not yet** to hide the prompt until you next sign in. Everyone else
 sees a banner that the site may not be on the current year yet and to
@@ -2090,25 +2220,9 @@ for the active year — **<year> Convention Parking/Documents for
 Distribution**. The Maps page reads from the same folder. Until the new
 year's folder has files, Maps keeps showing the last maps it synced.
 
-### Permission Matrix
+### Oversight Structure *(Admin)*
 
-**Path:** Operations → Permission Matrix
-
-Override the default role permissions at runtime without a code deployment.
-Changes take effect on the next login of affected users.
-
-Permissions are grouped by category. Each row shows the permission,
-its default value per role, and a toggle to override. Click **Reset**
-on any override to restore the factory default.
-
-> Use this sparingly. The defaults are intentionally conservative.
-> Major permission changes should still go through `roles.js` in code.
-
----
-
-### Oversight Structure *(ADMIN)*
-
-**Path:** Operations → Oversight Structure
+**Path:** Tools → Oversight Structure
 
 Define the reporting structure shown on every volunteer's home page dashboard.
 
@@ -2139,12 +2253,29 @@ mobile. The tree is visible to all authenticated users regardless of role.
 
 ---
 
-### System Variables *(ASSISTANT_ADMIN+)*
+### System Variables *(Assistant Admin+)*
 
-**Path:** Operations → Administration → System Variables
+**Path:** Tools → Administration → System Variables
 
 Manage the dynamic vocabulary lists used across the application. Changes
 take effect immediately for all users.
+
+#### Convention venue & time zone
+
+The card at the top sets the **convention time zone** for the active
+convention year. Every time on the site follows it: when shift reminders go
+out, what counts as "today", and times in texts, emails and PDFs (see
+[Access](#access-departments-positions-and-permissions) for how times are
+shown). Convention admins edit it (`convention.manageDays`); others see it.
+
+- **Set to convention city** — enter the venue's city, state and ZIP and
+  click **Look up**; the app finds the time zone (Google) and shows it for
+  confirmation, e.g. "Eastern Standard Time (EST, UTC−5)".
+- Or **choose manually** from the US zones (Eastern, Central, Mountain,
+  Arizona — no daylight saving, Pacific, Alaska, Hawaii).
+
+Each convention year has its own venue and zone; starting the next year
+copies them. Until one is set, the zone is Eastern.
 
 #### Location Classifications
 
@@ -2183,12 +2314,12 @@ classification via the **Applies to** column:
 
 ---
 
-### Magic Links *(ADMIN)*
+### Magic Links *(Admin)*
 
-**Path:** Operations → Administration → Magic Links
+**Path:** Tools → Administration → Magic Links
 
 Manage passwordless login tokens for shared operational accounts, such as
-the COUNTER account used at parking-lot count stations. A magic link lets
+the counting account used at parking-lot count stations. A magic link lets
 someone scan a printed QR code and land in a signed-in session without
 typing a password — useful for a shared station where re-entering the
 count account's credentials on every shift handoff is impractical.
@@ -2202,28 +2333,22 @@ count account's credentials on every shift handoff is impractical.
 - Tokens never expire on their own. They stay valid until someone revokes
   them from this page.
 - Scanning a valid token's link signs the person in exactly as if they'd
-  typed that account's password — same role, same permissions, same
-  session behavior (including the COUNTER-role prompt that forces the
+  typed that account's password — same positions, same permissions, same
+  session behavior (including the counting-account prompt that forces the
   count-station setup panel on first use after login).
 
 #### Generating a new link
 
-There's no in-app "generate" button yet — new tokens are created by running
-a script against the server:
+Click **New link**, pick the account and give it a label (e.g. "Lot A Count
+Station"). The link and a scannable QR code are shown **once**: print or save
+them then, because the same link can't be shown again. The page refuses to
+create a link for:
+- someone who isn't a member of your department;
+- a convention admin (unless you are one);
+- anyone holding a permission you don't hold yourself.
 
-```
-node scripts/generateMagicLink.js <email> [label]
-```
-
-For example:
-
-```
-node scripts/generateMagicLink.js count@albanyjwparking.org "Lot A Count Station"
-```
-
-This prints the login URL once and saves a scannable QR code PNG you can
-print and post at the station. Write down or save the QR image somewhere
-safe — there's no way to retrieve the same link again later.
+Revoking the link that's on screen clears it. Links can also still be made
+from the server with `node scripts/generateMagicLink.js <email> [label]`.
 
 #### Managing existing links
 
@@ -2244,20 +2369,34 @@ created, when it was last used, and its current status (**Active**,
 
 ---
 
-## 10. Role Reference
+## 10. Positions Reference
 
-| Role | Key Capabilities |
-|---|---|
-| **NON_REGISTERED** | Submit registration info only |
-| **REGISTERED** | View schedules, maps, the Sign Library, and the Sign Map (read-only); edit own account |
-| **DESK** | Log attendance; create volunteer accounts |
-| **KEYMAN** | View volunteer info; log and view attendance; view Sign Library and Sign Map |
-| **OVERSEER** | Edit volunteers; manage shifts and locations; send messages; create campaigns; create and edit sign templates; manage sign locations and attachments on the Sign Map; toggle schedule sensitivity and manage access grants |
-| **ASSISTANT_ADMIN** | All OVERSEER capabilities + role management + delete volunteers + access admin console + grant delegated permissions to volunteers + create and edit Scheduler Categories |
-| **ADMIN** | Full access including Permission Matrix, Decently Sync, campaign management, granting delegated permissions, and managing Schedule Analysis Rules |
+The positions each department starts with, and what they hold by default.
+A department can change any of them, add its own, or give single
+permissions to individuals; the [Positions page](#positions-assistant-admin)
+always shows the real picture.
 
-Roles are assigned in **Role Management** (ASSISTANT_ADMIN+). The first ADMIN
-must be set directly in the database.
+| Position | Tier | Holds by default |
+|---|---|---|
+| **Volunteer** | 1 Basic | Own schedule and account, schedules, maps, the Sign Library and Sign Map (view), blackouts. Everyone who finishes registering gets it |
+| **Desk** | 2 Lead | Volunteer, plus attendance check-in and creating volunteer accounts |
+| **Keyman** | 2 Lead | Volunteer, plus leading a shift (KM slots), volunteer info, attendance, contact directory, meet-up points, submitting lessons |
+| **Overseer** | 3 Oversight | Keyman, plus editing volunteers, notes, Timelines, the Scheduler, locations, signs and the Sign Map, campaigns, shift and capacity alerts |
+| **Assistant Admin** | 4 Admin | Overseer, plus publishing schedules, positions for people, archiving volunteers, Decently, System Variables |
+| **Admin** | 4 Admin | Assistant Admin, plus editing positions themselves and Schedule Analysis Rules; the department's admin |
+| **Sign Placement** | 2 Lead | Managing signs and publishing the sign map (`signs.manage`, `signs.publishMap`) |
+| **Parking Counter** | 2 Lead | Recording vehicle counts (`counts.log`); a counting account's only position |
+
+Above the departments:
+- **Convention admins** can do everything in every department, and alone
+  manage convention days and sessions and start the next convention year.
+  Granted with `node scripts/grantConventionAdmin.js <email>`.
+- **Volunteer Services** staff (its Assistant Admins and Admins, while
+  working in Volunteer Services) run Decently for every department and see
+  everyone on People & Departments.
+
+The fifth tier, **Convention**, is for convention admins only and can never
+be granted by a department.
 
 ---
 
@@ -2282,9 +2421,9 @@ same day without hitting the limit.
 volunteer wasn't originally invited. They appear with a "Walk-In" badge in
 the Attendance Report.
 
-**Permission changes take effect on next login.** If you change a volunteer's
-role or a permission override, the affected user needs to log out and back in
-to see the change.
+**Position and permission changes apply on the next page load.** If you
+change someone's positions or individual permissions, they see the change the
+next time they open or refresh a page; no need to log out.
 
 **Soft-deleted volunteers are not gone.** Deleting a volunteer via the oversight
 panel sets their status to "deleted" — all their data is preserved and they
