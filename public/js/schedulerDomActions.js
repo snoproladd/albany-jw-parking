@@ -694,10 +694,10 @@ export async function initDomActions() {
       pill.dataset.firstName = v.firstName || "";
       pill.dataset.lastName  = v.lastName  || "";
       // Access summary from the person's positions (phase 3d-8c; was role).
-      pill.dataset.tier      = String(v.tier || 0);
+      pill.dataset.tier      = String(v.roleTier || 0);
       pill.dataset.canLead   = v.canLead ? "true" : "false";
       pill.dataset.positions = v.positions || "";
-      pill.dataset.topPosition = v.topPosition || "";
+      pill.dataset.topPosition = v.rolePosition || "";
       pill.dataset.phone     = v.phone || "";
       pill.dataset.email     = v.email || "";
       pill.dataset.suffix    = v.suffix || "";
@@ -716,11 +716,13 @@ export async function initDomActions() {
       crewsDiv.classList.add("pill-crews");
 
       // Position badge for anyone above a plain volunteer (phase 3d-8c).
-      if ((v.tier || 0) >= 2 && v.topPosition) {
+      // Admin-type positions don't count (3.0.1): the badge shows the
+      // highest operational position; the title still lists every one held.
+      if ((v.roleTier || 0) >= 2 && v.rolePosition) {
         const posBadge = document.createElement("span");
-        posBadge.classList.add("pill-position-badge", `pill-position-tier-${Math.min(v.tier, 5)}`);
-        posBadge.textContent = v.topPosition;
-        posBadge.title = v.positions || v.topPosition;
+        posBadge.classList.add("pill-position-badge", `pill-position-tier-${Math.min(v.roleTier, 5)}`);
+        posBadge.textContent = v.rolePosition;
+        posBadge.title = v.positions || v.rolePosition;
         crewsDiv.appendChild(posBadge);
       }
 
@@ -883,8 +885,9 @@ export async function initDomActions() {
       if (!va || !vb) return 0;
 
       if (sortOrder === "responsibility") {
-        // Highest position tier first, then those who can lead (phase 3d-8c).
-        const diff = (vb.tier || 0) - (va.tier || 0);
+        // Highest operational position first (admin-type positions ignored,
+        // 3.0.1), then those who can lead (phase 3d-8c).
+        const diff = (vb.roleTier || 0) - (va.roleTier || 0);
         if (diff !== 0) return diff;
         const leadDiff = Number(Boolean(vb.canLead)) - Number(Boolean(va.canLead));
         if (leadDiff !== 0) return leadDiff;

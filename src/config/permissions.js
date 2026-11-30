@@ -5,7 +5,7 @@
  * Every permission the app knows about, with a plain-language description
  * that admins see when building positions. Phase 3c bundles these into
  * department positions; phase 3d converted every route, view and client
- * check to these keys (src/config/roles.js is retired in phase 3d-8).
+ * check to these keys (the old src/config/roles.js was removed in 3.0.1).
  *
  * Design and decisions: project doc claude/phase3a-permission-catalog-draft.md.
  *

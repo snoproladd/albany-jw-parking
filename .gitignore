@@ -89,3 +89,6 @@ parking/
 .claude/
 .env.bak
 /*.py
+
+# Old Claude worktree (gitlink removed in 3.0.1)
+gridTest/

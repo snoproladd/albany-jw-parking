@@ -1159,7 +1159,13 @@ color-coding renders correctly.
    - Filter by **Gender** to narrow to Male or Female volunteers.
    - **Sort** by last name, **Responsibility** (highest position first) or
      department. Filters and the day are remembered per browser tab.
-   - Pills of people in a position above Volunteer carry a small position badge.
+   - Pills of people in a position above Volunteer carry a small position badge
+     showing their highest operational position (hover it to see every position
+     they hold).
+   - Admin and Assistant Admin are administrative positions, so the Scheduler
+     ignores them for the badge and the **Responsibility** sort: someone who is
+     both Overseer and Admin shows and sorts as Overseer. The **Position** filter
+     still finds them under every position they hold.
 3. **Drag** a name pill from the pool onto any highlighted drop zone in the grid.
    - Drop zones are color-coded: pink = required slots (below vol_min), blue =
      ideal slots (up to vol_target), grey = extra slots (up to vol_max).

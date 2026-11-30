@@ -3,6 +3,38 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.0.1] — 2026-11-30
+
+Clean-up after the 3.0.0 cutover. No database migration.
+
+### Changed
+- **Scheduler ignores admin-type positions.** The pool pill's position badge
+  and the **Responsibility** sort now use a person's highest position below
+  tier 4 that isn't a department-admin position, so Admin and Assistant Admin
+  don't count. Someone who is both Overseer and Admin shows and sorts as
+  Overseer; the badge's hover text still lists every position, and the
+  Position filter still matches any position held.
+  - `positionSummarySql()` (`lib/dbSync.js`) adds `role_tier` /
+    `role_position`, returned as `roleTier` / `rolePosition`; only
+    `getSchedulerVolunteers()` selects them. `tier` / `topPosition` are
+    unchanged everywhere else.
+
+### Removed
+- **Role-era scripts and files** (retire roles, step B):
+  `scripts/seedPositions.js`, `scripts/verifyPositions.js`,
+  `scripts/positionsFromRoles.js`, `lib/legacyRoleMap.js`,
+  `src/config/roles.js`, and `syncLegacyPositions()` / `DESIRED_SQL` in
+  `lib/positions.js`. They only served the 3.0.0 cutover seed and read
+  columns that `drop_roles` removed. `LEGACY_PERMISSION_MAP` stays (the route
+  audit uses it).
+- Stale role references in `docs/ARCHITECTURE.md` and code comments; the
+  migrations README notes the removed scripts.
+
+### Fixed
+- Removed the stray gitlink `gridTest/pedantic-wozniak-fadab9` (a leftover
+  worktree recorded as a submodule with no `.gitmodules`, which made GitHub
+  checkouts warn); `gridTest/` is now ignored.
+
 ## [3.0.0] — 2026-11-30
 
 Multi-department release. Departments share one site and one database, kept
