@@ -1296,8 +1296,25 @@ const HIERARCHY = [
   },
 ];
 
-// Volunteer roster shaped like dbo (roles, flags, congregations, stamina),
-// with fictional names and shifted birth dates — no real people.
+/**
+ * Which demo position each roster label gets. null means the department's
+ * default position (Volunteer); labels not listed (NON_REGISTERED, none)
+ * get no position, like people who haven't finished registering.
+ * @type {Readonly<Record<string, string|null>>}
+ */
+const ROLE_TO_POSITION = Object.freeze({
+  REGISTERED: null,
+  DESK: "Desk",
+  KEYMAN: "Keyman",
+  OVERSEER: "Overseer",
+  ASSISTANT_ADMIN: "Assistant Admin",
+  ADMIN: "Admin",
+});
+
+// Volunteer roster shaped like dbo (flags, congregations, stamina), with
+// fictional names and shifted birth dates — no real people. `role` is the
+// old role label; since roles were retired (phase 3d-8f) it only picks the
+// person's position (ROLE_TO_POSITION, below).
 const VOLUNTEERS = [
   {
     oldId: 232,
@@ -3342,12 +3359,10 @@ async function seed() {
       "attendance",
       "bug_reports",
       "message_templates",
-      "role_permissions",
       "convention_days",
       "event_types",
       "locations_tasks",
       "volunteer_in",
-      "roles",
       "congregations",
     ];
     // The list above is what this script re-populates. Newer tables that
@@ -3383,60 +3398,6 @@ async function seed() {
         );
     }
     log(`  ${CONGREGATIONS.length} congregations.`);
-
-    // -------------------------------------------------------------------
-    // 2. Roles
-    // -------------------------------------------------------------------
-    log("Seeding roles...");
-    const roleRows = [
-      {
-        name: "NON_REGISTERED",
-        level: 0,
-        desc: "Can submit registration info only",
-      },
-      { name: "REGISTERED", level: 1, desc: "Can view schedules and maps" },
-      {
-        name: "KEYMAN",
-        level: 2,
-        desc: "Can view and print assignments and maps",
-      },
-      {
-        name: "DESK",
-        level: 2,
-        desc: "Can create volunteer accounts and log attendance",
-      },
-      {
-        name: "OVERSEER",
-        level: 3,
-        desc: "Can create and manage assignments and shifts",
-      },
-      {
-        name: "ASSISTANT_ADMIN",
-        level: 4,
-        desc: "All privileges except managing admin accounts",
-      },
-      { name: "ADMIN", level: 5, desc: "Full sitewide access" },
-    ];
-    // The level column was renamed at some point; use whichever exists.
-    const levelColRes = await pool.request().query(`
-      SELECT TOP 1 name FROM sys.columns
-      WHERE  object_id = OBJECT_ID(SCHEMA_NAME() + '.roles')
-        AND  name LIKE '%level%'
-      ORDER BY column_id;
-    `);
-    const levelCol = levelColRes.recordset[0]?.name;
-    if (!levelCol) throw new Error("roles table has no *level* column.");
-    for (const r of roleRows) {
-      await pool
-        .request()
-        .input("name", sql.NVarChar(50), r.name)
-        .input("level", sql.Int, r.level)
-        .input("desc", sql.NVarChar(500), r.desc)
-        .query(
-          `INSERT INTO roles (role_name, [${levelCol}], description) VALUES (@name, @level, @desc);`,
-        );
-    }
-    log(`  ${roleRows.length} roles.`);
 
     // -------------------------------------------------------------------
     // 3. Event types — build oldId → newId map
@@ -3630,7 +3591,6 @@ async function seed() {
       req.input("gender", sql.NVarChar(20), v.gender);
       req.input("dobirth", sql.Date, new Date(v.dob + "T12:00:00Z"));
       req.input("stamina", sql.Int, v.stamina);
-      req.input("role", sql.NVarChar(20), v.role);
       req.input("accountType", sql.NVarChar(50), v.accountType);
       req.input("congregation", sql.NVarChar(255), v.congregation);
       req.input("assignedToConv", sql.Bit, v.assignedToConv);
@@ -3675,16 +3635,50 @@ async function seed() {
                     'completed', 'ok'
                 );
 
-                -- Department 1 (Parking) membership: the role and the active
-                -- flag live here, not on volunteer_in (multi-department
-                -- phase 2). Clearing
-                -- volunteer_in removes old memberships through the cascade.
-                INSERT INTO department_members (volunteer_id, department_id, role, active_current_year)
-                VALUES (SCOPE_IDENTITY(), 1, @role, 1);
+                -- Department 1 (Parking) membership: the active flag lives
+                -- here, not on volunteer_in (multi-department phase 2).
+                -- Clearing volunteer_in removes old memberships (and their
+                -- positions) through the cascade.
+                INSERT INTO department_members (volunteer_id, department_id, active_current_year)
+                VALUES (SCOPE_IDENTITY(), 1, 1);
             `);
       oldIdToNewId[v.oldId] = result.recordset[0].id;
     }
     log(`  ${VOLUNTEERS.length} volunteers. Named accounts mapped.`);
+
+    // Positions (phase 3d-8f: positions replaced roles). The demo
+    // department's positions themselves are kept between runs; each person
+    // gets the one matching their roster label.
+    log("Assigning positions...");
+    const posRes = await pool.request().query(
+      `SELECT id, name, is_default FROM positions WHERE department_id = 1 AND active = 1;`,
+    );
+    const positionByName = new Map(posRes.recordset.map((p) => [p.name, p.id]));
+    const defaultPosition = posRes.recordset.find((p) => p.is_default === true || p.is_default === 1);
+    let assigned = 0;
+    const missingPositions = new Set();
+    for (const v of VOLUNTEERS) {
+      const wanted = ROLE_TO_POSITION[v.role];
+      if (wanted === undefined) continue; // not registered: no position
+      const positionId = wanted === null ? defaultPosition?.id : positionByName.get(wanted);
+      if (!positionId) {
+        missingPositions.add(wanted ?? "(default position)");
+        continue;
+      }
+      await pool
+        .request()
+        .input("volunteerId", sql.Int, oldIdToNewId[v.oldId])
+        .input("positionId", sql.Int, positionId)
+        .query(
+          `INSERT INTO member_positions (volunteer_id, department_id, position_id, granted_by)
+           VALUES (@volunteerId, 1, @positionId, 'seedDemo');`,
+        );
+      assigned++;
+    }
+    log(`  ${assigned} people given a position.`);
+    if (missingPositions.size) {
+      log(`  WARN: no active demo position named: ${[...missingPositions].join(", ")}`);
+    }
 
     // -------------------------------------------------------------------
     // 10. Oversight structure

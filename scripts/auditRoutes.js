@@ -8,7 +8,7 @@
  *
  *   new       requirePermission() with key(s) from src/config/permissions.js
  *             (middleware/requirePermission.js; several keys = any one of them)
- *   legacy    requirePermission() with an old key from src/config/roles.js
+ *   legacy    requirePermission() with an old key (a key of LEGACY_PERMISSION_MAP)
  *             (shown with the new keys it maps to)
  *   unknown   requirePermission() with a key that is in neither list
  *   public    marked with publicRoute("reason")
@@ -29,14 +29,17 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PERMISSIONS } from "../src/config/roles.js";
 import { isKnownPermission, LEGACY_PERMISSION_MAP } from "../src/config/permissions.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STRICT = process.argv.includes("--strict");
 
-/** Old permission keys (from the factory matrix). */
-const LEGACY_KEYS = new Set(Object.keys(PERMISSIONS.ADMIN ?? {}));
+/**
+ * Old permission keys: every key LEGACY_PERMISSION_MAP records (it names
+ * where each old key went). Read from there rather than the old roles
+ * config, which goes with the role column (phase 3d-8f).
+ */
+const LEGACY_KEYS = new Set(Object.keys(LEGACY_PERMISSION_MAP));
 
 /** Middleware that only plumbs the request (no access decision). */
 const PLUMBING = /^(csrfProtection|express\.(json|urlencoded|raw|text)\(.*\)|.*[Uu]pload\b.*|multer.*|bodyParser.*|compression.*)$/s;
@@ -231,7 +234,6 @@ function main() {
     const counts = Object.fromEntries(order.map((g) => [g, routes.filter((r) => r.gate === g).length]));
     const unknownKeys = [...new Set(routes.filter((r) => r.gate === "unknown")
         .flatMap((r) => r.keys.filter((k) => !isKnownPermission(k) && !LEGACY_KEYS.has(k))))];
-    const unmappedLegacy = [...LEGACY_KEYS].filter((k) => !(k in LEGACY_PERMISSION_MAP));
 
     const lines = [];
     lines.push("# Route access audit");
@@ -253,7 +255,6 @@ function main() {
     for (const g of order) lines.push(`| ${g} | ${counts[g]} | ${meaning[g]} |`);
     lines.push(`| **total** | **${routes.length}** | |`);
     if (unknownKeys.length) lines.push("", `**Unknown permission keys:** ${unknownKeys.join(", ")}`);
-    if (unmappedLegacy.length) lines.push("", `**Old keys with no entry in LEGACY_PERMISSION_MAP:** ${unmappedLegacy.join(", ")}`);
     lines.push("");
 
     for (const file of [...new Set(routes.map((r) => r.file))]) {
@@ -280,7 +281,6 @@ function main() {
     console.log(`Route audit: ${routes.length} routes in ${files.length} files`);
     for (const g of order) console.log(`  ${g.padEnd(11)} ${String(counts[g]).padStart(4)}  ${meaning[g]}`);
     if (unknownKeys.length) console.log(`  Unknown keys: ${unknownKeys.join(", ")}`);
-    if (unmappedLegacy.length) console.log(`  Old keys not in LEGACY_PERMISSION_MAP: ${unmappedLegacy.join(", ")}`);
     console.log("Full table: docs/ROUTE_AUDIT.md");
 
     if (unknownKeys.length > 0) return 1;

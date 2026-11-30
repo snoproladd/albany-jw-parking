@@ -17,18 +17,14 @@ Azure SQL. Connection pool managed in `lib/sql.js` with:
   `dbo.` prefixes in SQL strings are rewritten to `demo.` at runtime.
 
 Schema highlights:
-- `volunteer_in` — core volunteer table (registration, contact, role, crews,
-  delegated extra permissions)
+- `volunteer_in` — core volunteer table (registration, contact, crews)
   - Crew columns: `crew_lots_garages`, `crew_signs`, `crew_security`,
     `crew_mobile_support`, `crew_dropoff_pickup`, `crew_desk` (all BIT)
-  - `extra_signs_placement BIT NOT NULL DEFAULT 0` — grants `manageSigns` to a
-    REGISTERED volunteer without a role promotion. Checked at login; stored as
-    `'manageSigns'` in `req.session.extraPermissions` (string array). Future
-    delegated permissions follow the same pattern: add a column, add one line
-    to the login handler.
-  - `extra_parking_count BIT NOT NULL DEFAULT 0` — grants `logParkingCount` to a
-    REGISTERED volunteer (delegation for convention-day counters). Checked at login;
-    stored as `'logParkingCount'` in `req.session.extraPermissions`.
+  - Access comes from positions (`positions`, `member_positions`,
+    `position_permissions`), not from this table. The old role and the
+    `extra_signs_placement` / `extra_parking_count` flags were dropped by
+    `drop_roles.sql` (3.0, phase 3d-8f); those flags are now the Sign
+    Placement and Parking Counter positions.
 - `invitations` — per-volunteer invite records with token, RSVP, batch link,
   and `response_other` (free-text "Other" input for dynamic RSVP)
 - `invitation_batches` — campaign metadata; `response_config` (JSON, nullable)
@@ -98,7 +94,6 @@ Schema highlights:
 - `attendance` — check-in records (walk-ins + invited volunteers)
 - `volunteer_blackouts` — per-volunteer unavailable time windows for scheduler
   conflict detection
-- `role_permissions` — runtime permission overrides (delta from defaults)
 - `sms_opt_out_log` — Twilio webhook opt-out events
 - `departments` — lookup table for future multi-department support (id=1 seeded as Albany Parking)
 - `bug_reports` — full lifecycle bug tracking with resolution fields
@@ -150,7 +145,8 @@ Schema highlights:
 - `capacity_alert_rules` — dynamic threshold definitions for the Capacity Alerts feature.
   Fields: `location_task_id FK`, `sub_location_id INT NULL FK` (NULL = whole location),
   `threshold_type` (`percent` | `count`), `threshold_value INT`, `direction` (`above` |
-  `below`), `recipient_role` (minimum role tier notified), `message_override NVARCHAR(500)
+  `below`), who is notified in `capacity_alert_positions` (positions; the old
+  `recipient_role` column was dropped by `drop_roles.sql`), `message_override NVARCHAR(500)
   NULL`, `is_armed BIT` (edge-trigger state — set to 0 on fire, back to 1 once the count
   returns to the safe side), `last_sent_at DATETIME2 NULL` (last fire; a rule cannot
   fire again within 5 minutes of it, added by `capacity_alert_last_sent.sql` in 2.89.2),
