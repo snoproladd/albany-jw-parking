@@ -11,7 +11,6 @@
 
 const { Draggable, Droppable } = window.agnosticDraggable;
 
-import { getConflicts } from './schedulerConflicts.js';
 
 
 
@@ -326,24 +325,11 @@ function canDrop(pill, dz) {
   )
     return false;
 
-  // ── Shift-conflict check — hard block non-security shift-to-shift overlaps ──
-  // Blackout conflicts (dzEl === null) are allowed through and handled post-drop.
-  // Security dept is exempt — overlapping coverage shifts are by design.
-  const dzStart = Number(targetDz.dataset.shiftStartMins);
-  const dzEnd = Number(targetDz.dataset.shiftEndMins);
-  if (dzStart > 0 && dzEnd > 0) {
-    const targetDept = targetDz.closest("[data-department]")?.dataset.department;
-    if (targetDept !== "security" && targetDept !== "signs") {
-      const volId = Number(pill.dataset.id);
-      const fromDz = pill.classList.contains("in-pool")
-        ? null
-        : pill.parentElement;
-      const shiftConflicts = getConflicts(volId, dzStart, dzEnd, fromDz).filter(
-        (c) => c.dzEl !== null,
-      );
-      if (shiftConflicts.length > 0) return false;
-    }
-  }
+  // ── Shift conflicts (3.1.0) ─────────────────────────────────────────
+  // Overlaps are no longer blocked silently here: the drop lands and the
+  // scheduler:slotAssigned handler opens the conflict box, which offers
+  // Place Anyway only when every overlap is allowed (double booking by
+  // crew, overlapAllowed() in schedulerConflicts.js) and otherwise says why.
 
   // ── Slot check (Keyman needs shifts.lead) ────────────────────────────
   if (!_pillCanFillSlot(pill, targetDz.dataset.role)) return false;

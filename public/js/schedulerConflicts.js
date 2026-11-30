@@ -166,3 +166,50 @@ export function untrackBlackout(volunteerId, startMins, endMins) {
         }
     }
 }
+
+/**
+ * Crew keys a shift block allows overlaps with (data-double-booking, set
+ * from shift_double_booking; 3.1.0).
+ *
+ * @param {Element|null} block - A `.sched-shift-block`.
+ * @returns {string[]}
+ */
+function _doubleBookingCrews(block) {
+    return String(block?.dataset.doubleBooking || "")
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean);
+}
+
+/**
+ * True when both drop zones are on the same location of the same shift
+ * (same schedule assignment). A person can never be placed there twice.
+ *
+ * @param {Element|null} dzA
+ * @param {Element|null} dzB
+ * @returns {boolean}
+ */
+export function isSameLocation(dzA, dzB) {
+    const a = dzA?.dataset.assignmentId;
+    return Boolean(a) && a === dzB?.dataset.assignmentId;
+}
+
+/**
+ * Whether a volunteer may hold two overlapping placements (3.1.0, double
+ * booking by crew): true when either shift allows the other shift's crew
+ * (Timelines → Allow double booking). Replaces the old hard-coded rule
+ * (Security and Signs always, every other crew never). Never true for the
+ * same location of the same shift.
+ *
+ * @param {Element} targetDz - Drop zone being filled.
+ * @param {Element} otherDz  - Drop zone of the overlapping placement.
+ * @returns {boolean}
+ */
+export function overlapAllowed(targetDz, otherDz) {
+    if (isSameLocation(targetDz, otherDz)) return false;
+    const a = targetDz?.closest(".sched-shift-block");
+    const b = otherDz?.closest(".sched-shift-block");
+    if (!a || !b) return false;
+    return _doubleBookingCrews(a).includes(b.dataset.department || "")
+        || _doubleBookingCrews(b).includes(a.dataset.department || "");
+}

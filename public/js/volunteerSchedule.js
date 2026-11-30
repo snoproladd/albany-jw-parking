@@ -4,6 +4,8 @@
  *
  * Handles:
  *   - Volunteer search (oversight mode) with debounced API typeahead
+ *   - Volunteer dropdown (oversight mode): department's active volunteers
+ *   - Crew colors: applies each crew's own color from data-crew-color
  *   - Day filter (show/hide day sections)
  *   - Crew/department filter (show/hide assignment cards)
  *   - Print button
@@ -16,6 +18,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const volId =
     document.querySelector('meta[name="vs-volunteer-id"]')?.content || null;
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+
+  // ── Crew colors ─────────────────────────────────────────────
+
+  /**
+   * Copy each crew's color from data-crew-color into the --crew-color
+   * custom property used by volunteerSchedule.css (stripes, badges, chips).
+   * Colors come from the department's crews, so nothing is hard-coded.
+   *
+   * @returns {void}
+   */
+  function applyCrewColors() {
+    document.querySelectorAll("[data-crew-color]").forEach((el) => {
+      const color = el.dataset.crewColor;
+      if (color) el.style.setProperty("--crew-color", color);
+    });
+  }
+
+  applyCrewColors();
 
   // ── Day filter ──────────────────────────────────────────────
 
@@ -192,6 +212,13 @@ document.addEventListener("DOMContentLoaded", () => {
         resultsBox.classList.add("is-open");
       }
     });
+
+    // Dropdown of the department's active volunteers: load the chosen one.
+    document
+      .getElementById("vs-volunteer-picker")
+      ?.addEventListener("change", (e) => {
+        if (e.currentTarget.value) navigateToVolunteer(e.currentTarget.value);
+      });
   }
 
   // ── Send schedule ───────────────────────────────────────────

@@ -1006,8 +1006,11 @@ Choosing an earlier year in the year picker shows that year read-only — see
 
 #### Sessions
 
-Expand a day to manage its sessions. Each session has a label (e.g. "Morning"),
-order, and start/end time. Sessions group shifts for display purposes.
+The page opens with just the convention days. **Manage Sessions & Shifts** on
+a day jumps down to that day's sessions, shown as collapsed panels; opening
+one closes any other that is open. After you save an edit, the session you
+were working in reopens. Each session has a label (e.g. "Morning"), order,
+and start/end time. Sessions group shifts for display purposes.
 
 #### Shifts
 
@@ -1029,8 +1032,27 @@ Expand a session to manage its shifts. Each shift has:
   **Min**, **Target**, and **Max** volunteer counts. These drive slot
   color-coding in the Scheduler (red = below min, grey = up to target,
   faded = up to max). Meeting shifts have no schedule assignments.
+  - The Keyman and KM Asst count toward the total: a location with Max 6 on
+    a shift with both shows a KM slot, a KA slot and 4 volunteer slots
+    (Max falls back to Target when it's empty).
+  - **Lowering the numbers, or turning a Keyman slot on, can leave people in
+    the Scheduler without a slot.** They move into an empty slot on the same
+    location if there is one; otherwise they go back to the Scheduler pool.
+    Before that happens, the form lists who would go back to the pool —
+    press **Save** again to go ahead, or **Cancel**.
 - **Invitable toggle** — the envelope button marks a shift as available for
   invitations in the Messaging Center. Yellow = invitable.
+- **Allow double booking** — lets people on this shift also be placed in
+  overlapping shifts of the crews you tick in the list that appears (your
+  department's crews; the shift's own crew is greyed out). It works both
+  ways: if either of two overlapping shifts allows the other's crew, the
+  Scheduler offers **Place Anyway**. Off by default — no overlaps are
+  allowed until you turn it on. If a crew is missing, **Manage crews** opens
+  the Scheduler Categories page in a new tab. Hidden for meetings.
+- **Allow overlapping shifts of the same crew** — the same, for two
+  overlapping shifts of this shift's own crew (e.g. Security coverage).
+- Shift cards show a **May overlap:** line with a coloured chip per crew
+  ("Same crew" for the switch above).
 
 All six forms (Event Type, Convention Day, Copy Day, Session, Shift, Assign
 Location) open as Bootstrap modals. The Delete button sits on the far left
@@ -1176,6 +1198,10 @@ color-coding renders correctly.
      appear and no KM can be assigned to it.
    - Department drop guards automatically reject volunteers who lack the crew
      flag for that department — the zone will not highlight for ineligible drags.
+   - If the server can't save a placement — the slot no longer exists, someone
+     else just took it, or the person is already on that location — the pill
+     comes back off the grid and a **Not placed** box says why. Reload the
+     Scheduler if someone else is scheduling at the same time.
    - **Auto-routing:** dropping a pill on an occupied slot, or on a KM/KA slot
      the volunteer can't lead, automatically places the volunteer in the
      next available volunteer slot within that same shift. If no empty volunteer
@@ -1215,6 +1241,16 @@ first schedulable day) and has its own day picker.
   location is a column card listing the **KM** (blue), **KA** (teal), and
   regular volunteers sorted alphabetically by last name.
 - The **Day** picker in the toolbar switches days without leaving the page.
+
+**Overlaps:** a person who is also on an overlapping shift that day gets a
+line under their name — "Double booked — also Signs · Morning at Signs
+Install/Remove (5:30 AM – 6:30 AM)" when the shifts allow it, or
+"Conflict — also …" when they don't — and each shift header shows how many
+of its people are double booked. The same report is what Publish uploads,
+so the published PDF shows them too. When you publish, each person's text
+and email marks the overlapping shifts ("6:45 AM Ingress (overlaps Signs ·
+Morning)") and adds: "Please see overseer(s) to coordinate between
+conflicting shifts."
 
 **Printing / Downloading:**
 Click **Print / Save PDF** to open the browser print dialog. Choose
@@ -1358,16 +1394,31 @@ appear in the pool.
 ### Time-conflict guard
 
 If a volunteer already has an assignment or blackout window that overlaps
-the target slot's time range, a **conflict modal** appears describing the
-clash. You can choose **Place Anyway** to override, or **Return to Pool**
-to cancel the drop.
+the target slot's time range, a **conflict box** appears naming each clash:
+the crew, shift and location ("Already assigned to Signs · Morning at Signs
+Install/Remove (5:30 – 6:30 AM)"), "this shift" when it's the same shift,
+or the blackout time and reason.
 
-**Security and Signs** departments are exempt from the drag-level hard block
-because overlapping coverage is by design for both (e.g., a Signs volunteer
-on morning Ingress and afternoon signs placement). For these departments a
-conflict modal still appears — choose **Place Anyway** to confirm the
-overlap or **Return to Pool** to cancel. All other departments are blocked
-at the drag level and cannot be dropped into a conflicting slot at all.
+- **Place Anyway** appears only when every overlap is allowed: either of the
+  two shifts allows the other's crew (Timelines → **Allow double booking**).
+  Blackouts can always be overridden.
+- Otherwise only **Return to Pool** is offered, with a line saying which
+  crews don't allow double booking — edit either shift in Timelines to allow
+  it.
+- A person can never be placed twice on the same location of a shift.
+
+Before 3.1.0, Security and Signs could always overlap and every other crew
+never could; that is now set per shift.
+
+**Allowing an overlap doesn't hide it.** The person is split between two
+shifts, which affects manpower on both, so an allowed overlap is still
+called out:
+- The box is titled **Allowed Double Booking** and asks you to confirm.
+- The person's pills show a light-blue **double booked** badge (clone icon;
+  hover for the other shift). The `⚠` badge is for overlaps the shifts
+  don't allow.
+- The printed / published Schedule Report, Schedule Analysis and the Master
+  Conflict Grid flag it too, and the volunteer is told (see below).
 
 If a conflict is overridden, the DZ pill displays a `⚠` badge. Right-clicking
 that pill lists the specific conflicts under the **Remove from Slot** action
@@ -1412,15 +1463,32 @@ department:
 
 **Path:** Tools → Volunteer Schedule
 
-Look up any volunteer's shift assignments across all convention days.
+Look up any of your department's volunteers' shift assignments across all
+convention days.
 
-1. Type a volunteer's name in the **search bar** — results appear as you type
-   (minimum 2 characters). Click a result to load their schedule.
+1. Pick a name from the **volunteer dropdown** (your department's volunteers
+   who are active this year, Last, First), or type a name in the **search
+   bar** — results appear as you type (minimum 2 characters; same
+   department, active volunteers only). Either one loads their schedule.
 2. The report shows all days with assignments, each listing the shift name,
    time range, department, location, and role (Keyman, Keyman Asst, or
    Volunteer). KM/KA contact info is shown for non-leadership volunteers.
+   A shift that overlaps another of the person's shifts that day says so:
+   - **Allowed** (the shifts permit double booking) — blue: "Double booked
+     with Signs · Morning. Please see overseer(s) to coordinate between
+     conflicting shifts."
+   - **Not allowed** — amber: "Schedule conflict with Signs · Morning. Your
+     overseer(s) will confirm which shift to work…", tagged **Not allowed**
+     here so you can spot what needs fixing in the Scheduler.
+
+   Volunteers see the same callouts (without the tag) on their own
+   schedule, and the same split in published texts and emails.
+   The scheduler's saved "Overlap: …" note isn't repeated under that
+   callout; other notes (such as "Unavailable from …") still show.
 3. Use the **Day** dropdown to filter to a single convention day.
-4. Use the **Crew** filter chips to toggle departments on or off.
+4. Use the **Crew** filter chips to toggle crews on or off. The chips are
+   your department's own crews, in their colors (Scheduler Categories);
+   crews the person has no shifts in are greyed out.
 5. Click **Print** to open the browser print dialog (each day gets a page break).
 6. Click **Send** to deliver the schedule to the volunteer via SMS or email.
    The modal shows which channels are available based on the volunteer's
@@ -1607,7 +1675,8 @@ changed since the last run, the cached result is returned immediately.
 
 | Type | Description |
 |---|---|
-| **Time Overlap** | Two assigned shifts overlap on the same day |
+| **Time Overlap** | Two assigned shifts overlap on the same day, and the shifts don't allow it |
+| **Double Booking** | Two assigned shifts overlap and the shifts allow it (Timelines → Allow double booking). Informational — still listed because it reduces manpower on both shifts |
 | **Blackout Violation** | Assigned shift overlaps the volunteer's blackout window |
 | **Pre-Session Overload** | 2+ pre-session shifts for one volunteer on one day |
 | **Post-Session Overload** | 2+ post-session shifts (Security excluded) |
@@ -2053,6 +2122,9 @@ Each cell shows a status code:
 - **X/PC** — assigned during a blackout window (warning)
 - **SC** — shift conflict (volunteer is assigned to overlapping shifts)
 - **SC/PC** — both shift and personal conflict
+- **DB** — assigned to overlapping shifts the shifts allow (double booking
+  by crew, set in Timelines) — not a conflict, and not reported as a Time
+  Overlap in Schedule Analysis
 
 Toggle switches above the grid control visibility:
 

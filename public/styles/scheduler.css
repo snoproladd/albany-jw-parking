@@ -736,6 +736,7 @@
 
 /* Tighter sizing inside dropzones */
 .scheduler-dropzone .pill-conflict-badge,
+.scheduler-dropzone .pill-double-booked-badge,
 .scheduler-dropzone .pill-note-badge {
     font-size: 0.55rem;
     padding: 0.02rem 0.15rem;
@@ -758,6 +759,24 @@
     background: #fef3c7;
     color: #92400e;
     border: 1px solid #fcd34d;
+    margin-left: 0.15rem;
+    flex-shrink: 0;
+    cursor: default;
+    line-height: 1;
+}
+
+/* Allowed double booking (3.1.0) — a callout, not a warning: the person is
+   on two overlapping shifts the shifts allow. Same colours as the Master
+   Conflict Grid's DB cell. */
+.pill-double-booked-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.62rem;
+    padding: 0.05rem 0.22rem;
+    border-radius: 0.75rem;
+    background: #cff4fc;
+    color: #055160;
+    border: 1px solid #9eeaf9;
     margin-left: 0.15rem;
     flex-shrink: 0;
     cursor: default;
@@ -893,6 +912,8 @@
 .dz-keyman-asst .pill-checkin-badge,
 .dz-keyman .pill-conflict-badge,
 .dz-keyman-asst .pill-conflict-badge,
+.dz-keyman .pill-double-booked-badge,
+.dz-keyman-asst .pill-double-booked-badge,
 .dz-keyman .pill-note-badge,
 .dz-keyman-asst .pill-note-badge {
     font-size: 0.48rem;

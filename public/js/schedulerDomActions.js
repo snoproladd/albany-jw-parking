@@ -38,6 +38,8 @@ import {
   clearAll as clearConflicts,
   assignmentCount,
   getConflicts,
+  overlapAllowed,
+  isSameLocation,
 } from "./schedulerConflicts.js";
 
 import { initContextMenu } from "./schedulerContextMenu.js";
@@ -61,6 +63,13 @@ import {
  * @type {Array<object>}
  */
 let _volunteers = [];
+
+/**
+ * Crew (department column) display names by key, filled when the grid is
+ * drawn; used in the conflict box (3.1.0).
+ * @type {Map<string, string>}
+ */
+const _deptNames = new Map();
 
 /**
  * Short display labels for each crew key, used on volunteer pool pill badges.
@@ -270,10 +279,12 @@ export async function initDomActions() {
   }
 
   // Persist + track assignment on drop.
-  // Conflict logic:
-  //   - Non-security/non-signs shift conflicts: blocked in canDrop (shouldn't reach here)
-  //   - Security / Signs dept + shift conflicts: modal with Place Anyway
-  //   - Any dept + blackout conflicts: modal with Place Anyway
+  // Conflict logic (3.1.0 — double booking by crew):
+  //   - Overlapping shift where either shift allows the other's crew
+  //     (Timelines → Allow double booking): modal with Place Anyway
+  //   - Any other overlapping shift, or the same location twice: modal
+  //     with Return to Pool only, saying why
+  //   - Blackout conflicts: modal with Place Anyway
   //   - Place Anyway: auto-note saved to DB, badge applied to pill
   //   - Silent load (record=false): apply saved note badge if present
   document.addEventListener("scheduler:slotAssigned", async (e) => {
@@ -287,12 +298,6 @@ export async function initDomActions() {
     const volId = Number(pill.dataset.id);
     const shiftStart = Number(dz.dataset.shiftStartMins);
     const shiftEnd = Number(dz.dataset.shiftEndMins);
-    const dept = dz.closest("[data-department]")?.dataset.department;
-    const isSecurity           = dept === "security";
-    // Signs volunteers legitimately work overlapping shifts (ingress + signs
-    // placement / direction). Treat them identically to Security — show the
-    // conflict modal rather than hard-blocking the drop.
-    const isConflictPermitted  = isSecurity || dept === "signs";
 
     // Track assignment
     if (shiftStart > 0 && shiftEnd > 0) {
@@ -325,27 +330,16 @@ export async function initDomActions() {
 
     let noteToSave = null;
 
-    const needsModal =
-      blackoutConflicts.length > 0 || (isConflictPermitted && shiftConflicts.length > 0);
-
-    if (needsModal) {
-      const conflictsForModal = [
-        ...blackoutConflicts,
-        ...(isConflictPermitted ? shiftConflicts : []),
-      ];
+    if (blackoutConflicts.length > 0 || shiftConflicts.length > 0) {
       const volName =
         pill.querySelector(".pill-name")?.textContent?.trim() ||
         "This volunteer";
-      const shiftLabel =
-        dz
-          .closest(".sched-shift-block")
-          ?.querySelector(".sched-shift-header")
-          ?.textContent?.trim() || "this shift";
 
       const placeAnyway = await _showConflictModal(
-        conflictsForModal,
         volName,
-        shiftLabel,
+        dz,
+        blackoutConflicts,
+        shiftConflicts,
       );
 
       if (!placeAnyway) {
@@ -368,18 +362,10 @@ export async function initDomActions() {
         return;
       }
 
-      noteToSave = _generateConflictNote(conflictsForModal);
+      noteToSave = _generateConflictNote([...blackoutConflicts, ...shiftConflicts]);
       pill.dataset.conflictNote = noteToSave;
       // Badges for all affected pills handled by _recheckConflictBadges below —
       // this ensures the FIRST pill (already placed) also gets its badge updated.
-    } else if (!isConflictPermitted && shiftConflicts.length > 0) {
-      // Shift conflict slipped through canDrop — remove as bug guard
-      trackUnassign(dz);
-      _updatePillBadge(volId);
-      if (!pill.classList.contains("in-pool")) pill.remove();
-      _updatePoolCount();
-      _applyVolunteerFilters();
-      return;
     }
 
     _updatePoolCount();
@@ -390,8 +376,28 @@ export async function initDomActions() {
     if (record) {
       // For DZ→DZ moves: delete the old slot first, then insert the new one
       if (priorDz) await recordUnassign(pill, priorDz);
-      recordAssign(pill, dz, noteToSave);
+      const saved = await recordAssign(pill, dz, noteToSave);
+      if (!saved.ok) {
+        // The server refused the slot (3.1.0, TODO #11): take the pill back
+        // off the grid. For a move the old slot is already cleared, so the
+        // person is back in the pool. The scheduler:slotRefused listener
+        // below says why.
+        trackUnassign(dz);
+        if (!pill.classList.contains("in-pool")) pill.remove();
+        _updatePillBadge(volId);
+        _recheckConflictBadges(volId);
+        _updatePoolCount();
+        _applyVolunteerFilters();
+      }
     }
+  });
+
+  // A slot save the server refused (3.1.0, TODO #11) — say why.
+  document.addEventListener("scheduler:slotRefused", (e) => {
+    const { volunteerId, message } = e.detail;
+    const v = _volunteers.find((x) => x.id === Number(volunteerId));
+    const volName = v ? `${v.firstName} ${v.lastName}`.trim() : "This volunteer";
+    _showSlotRefusedModal(volName, message);
   });
 
   // Remove + untrack on return to pool
@@ -453,14 +459,31 @@ export async function initDomActions() {
       .map((c) => {
         const t = `${_fmtConflictTime(c.shiftStart)}–${_fmtConflictTime(c.shiftEnd)}`;
         if (c.dzEl === null) return `Unavailable from ${t}`;
-        const name =
-          c.dzEl
-            .closest(".sched-shift-block")
-            ?.querySelector(".sched-shift-header")
-            ?.textContent?.trim() || "another shift";
-        return `Overlap: ${name} (${t})`;
+        const where = _describeShift(c.dzEl);
+        const at = where.location ? ` at ${where.location}` : "";
+        return `Overlap: ${where.crew} · ${where.shift}${at} (${t})`;
       })
       .join("; ");
+  }
+
+  /**
+   * Crew, shift and location of the shift block a drop zone sits in, for
+   * conflict messages (3.1.0).
+   *
+   * @param {Element} dz
+   * @returns {{ crew: string, shift: string, location: string, shiftId: string }}
+   */
+  function _describeShift(dz) {
+    const block = dz.closest(".sched-shift-block");
+    const key = block?.dataset.department || "";
+    return {
+      crew: _deptNames.get(key) || key || "Another crew",
+      shift:
+        block?.querySelector(".sched-shift-header")?.textContent?.trim() ||
+        "another shift",
+      location: block?.dataset.locationName || "",
+      shiftId: block?.dataset.shiftId || "",
+    };
   }
 
   /**
@@ -484,6 +507,31 @@ export async function initDomActions() {
     badge.title = title;
   }
 
+  /**
+   * Show the "double booked" badge on a pill placed in an overlap the shifts
+   * allow (3.1.0): a callout, not a warning — the person is split between
+   * two shifts, which affects manpower on both.
+   *
+   * @param {HTMLElement} pill
+   * @param {string} title - Tooltip naming the other shift(s).
+   * @returns {void}
+   */
+  function _applyDoubleBookedBadge(pill, title) {
+    const row = _getBadgeRow(pill);
+    let badge = row.querySelector(".pill-double-booked-badge");
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.classList.add("pill-double-booked-badge");
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-clone";
+      icon.setAttribute("aria-hidden", "true");
+      badge.appendChild(icon);
+      row.appendChild(badge);
+    }
+    badge.title = title;
+    badge.setAttribute("aria-label", title);
+  }
+
   function _applyNoteBadge(pill, note) {
     pill.dataset.blackoutNote = note;
     const row = _getBadgeRow(pill);
@@ -498,15 +546,87 @@ export async function initDomActions() {
   }
 
   /**
-   * Show a Bootstrap modal describing a scheduling conflict and return a
-   * Promise that resolves to true (place anyway) or false (return to pool).
+   * Show why the server refused a slot save (3.1.0, TODO #11). Built with
+   * textContent, so names and messages are never parsed as HTML.
    *
-   * @param {Array<{ dzEl: HTMLElement|null, shiftStart: number, shiftEnd: number }>} conflicts
    * @param {string} volName
-   * @param {string} shiftLabel
+   * @param {string} message - SLOT_REFUSAL_MESSAGES text from the server.
+   * @returns {void}
+   */
+  function _showSlotRefusedModal(volName, message) {
+    const modalEl = document.createElement("div");
+    modalEl.className = "modal fade";
+    modalEl.setAttribute("tabindex", "-1");
+    modalEl.setAttribute("aria-labelledby", "sched-refused-title");
+
+    const dialog = document.createElement("div");
+    dialog.className = "modal-dialog modal-dialog-centered";
+    const content = document.createElement("div");
+    content.className = "modal-content";
+
+    const header = document.createElement("div");
+    header.className = "modal-header";
+    const title = document.createElement("h5");
+    title.className = "modal-title";
+    title.id = "sched-refused-title";
+    const icon = document.createElement("i");
+    icon.className = "fa-solid fa-circle-exclamation text-danger me-2";
+    icon.setAttribute("aria-hidden", "true");
+    title.append(icon, "Not placed");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-close";
+    close.setAttribute("data-bs-dismiss", "modal");
+    close.setAttribute("aria-label", "Close");
+    header.append(title, close);
+
+    const body = document.createElement("div");
+    body.className = "modal-body";
+    const who = document.createElement("p");
+    who.className = "mb-2";
+    const strong = document.createElement("strong");
+    strong.textContent = volName;
+    who.append(strong, " was not saved to that slot.");
+    const why = document.createElement("p");
+    why.className = "mb-0 small";
+    why.textContent = message;
+    body.append(who, why);
+
+    const footer = document.createElement("div");
+    footer.className = "modal-footer";
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "btn btn-primary";
+    ok.setAttribute("data-bs-dismiss", "modal");
+    ok.textContent = "OK";
+    footer.append(ok);
+
+    content.append(header, body, footer);
+    dialog.append(content);
+    modalEl.append(dialog);
+    document.body.appendChild(modalEl);
+
+    modalEl.addEventListener("hidden.bs.modal", () => modalEl.remove());
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
+
+  /**
+   * Show the scheduling-conflict box for a drop and resolve true (Place
+   * Anyway) or false (Return to Pool). Rewritten in 3.1.0:
+   *   - names the crew, shift and location of each overlap, or says the
+   *     person is already on this shift / this location;
+   *   - offers Place Anyway only when every overlap is allowed (double
+   *     booking by crew, overlapAllowed()) — blackouts can always be
+   *     overridden — and otherwise says why;
+   *   - built with textContent, so names are never parsed as HTML.
+   *
+   * @param {string} volName
+   * @param {HTMLElement} targetDz - Drop zone being filled.
+   * @param {Array<{ shiftStart: number, shiftEnd: number, reason?: string|null }>} blackouts
+   * @param {Array<{ dzEl: HTMLElement, shiftStart: number, shiftEnd: number }>} shifts
    * @returns {Promise<boolean>}
    */
-  function _showConflictModal(conflicts, volName, shiftLabel) {
+  function _showConflictModal(volName, targetDz, blackouts, shifts) {
     return new Promise((resolve) => {
       let resolved = false;
 
@@ -520,69 +640,136 @@ export async function initDomActions() {
         resolve(val);
       }
 
-      const items = conflicts
-        .map((c) => {
-          const timeRange = `${_fmtConflictTime(c.shiftStart)} – ${_fmtConflictTime(c.shiftEnd)}`;
-          if (c.dzEl === null) {
-            const reasonSuffix = c.reason ? ` — ${c.reason}` : "";
-            return `Marked unavailable from ${timeRange}${reasonSuffix}`;
-          }
-          const name =
-            c.dzEl
-              .closest(".sched-shift-block")
-              ?.querySelector(".sched-shift-header")
-              ?.textContent?.trim() || "another shift";
-          return `Already assigned to <strong>${name}</strong> (${timeRange})`;
-        })
-        .map((txt) => `<li>${txt}</li>`)
-        .join("");
+      const target = _describeShift(targetDz);
+      const sameLocation = shifts.filter((c) => isSameLocation(targetDz, c.dzEl));
+      const notAllowed = shifts.filter(
+        (c) => !isSameLocation(targetDz, c.dzEl) && !overlapAllowed(targetDz, c.dzEl),
+      );
+      const canPlace = sameLocation.length === 0 && notAllowed.length === 0;
+      // Only allowed double bookings (no blackouts): a callout, not a conflict.
+      const onlyDoubleBooking = canPlace && shifts.length > 0 && blackouts.length === 0;
 
-      const modalEl = document.createElement("div");
-      modalEl.className = "modal fade";
-      modalEl.setAttribute("tabindex", "-1");
-      modalEl.innerHTML = `
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">
-              <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Scheduling Conflict
-            </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <p class="mb-2">
-              <strong>${volName}</strong> has a conflict with
-              <strong>${shiftLabel}</strong>:
-            </p>
-            <ul class="mb-0 small">${items}</ul>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" id="sched-conflict-cancel">
-              Return to Pool
-            </button>
-            <button type="button" class="btn btn-warning" id="sched-conflict-place">
-              Place Anyway
-            </button>
-          </div>
-        </div>
-      </div>`;
-
-      document.body.appendChild(modalEl);
-      const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
-
-      modalEl
-        .querySelector("#sched-conflict-cancel")
-        ?.addEventListener("click", () => {
-          bsModal.hide();
-          resolveOnce(false);
+      /**
+       * @param {string} tag
+       * @param {string} [className]
+       * @param {string} [text]
+       * @returns {HTMLElement}
+       */
+      const el = (tag, className = "", text = "") => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+      };
+      /**
+       * Append text with bold parts: parts alternate plain, bold, plain…
+       * @param {HTMLElement} node
+       * @param {string[]} parts
+       * @returns {HTMLElement}
+       */
+      const rich = (node, parts) => {
+        parts.forEach((p, i) => {
+          if (!p) return;
+          if (i % 2 === 1) node.appendChild(el("strong", "", p));
+          else node.appendChild(document.createTextNode(p));
         });
+        return node;
+      };
 
-      modalEl
-        .querySelector("#sched-conflict-place")
-        ?.addEventListener("click", () => {
+      const modalEl = el("div", "modal fade");
+      modalEl.setAttribute("tabindex", "-1");
+      modalEl.setAttribute("aria-labelledby", "sched-conflict-title");
+      const dialog = el("div", "modal-dialog modal-dialog-centered");
+      const content = el("div", "modal-content");
+
+      // Header
+      const header = el("div", "modal-header");
+      const title = el("h5", "modal-title");
+      title.id = "sched-conflict-title";
+      const icon = el(
+        "i",
+        onlyDoubleBooking
+          ? "fa-solid fa-clone text-info me-2"
+          : "fa-solid fa-triangle-exclamation text-warning me-2",
+      );
+      icon.setAttribute("aria-hidden", "true");
+      title.append(icon, onlyDoubleBooking ? "Allowed Double Booking" : "Scheduling Conflict");
+      const close = el("button", "btn-close");
+      close.type = "button";
+      close.setAttribute("data-bs-dismiss", "modal");
+      close.setAttribute("aria-label", "Close");
+      header.append(title, close);
+
+      // Body
+      const body = el("div", "modal-body");
+      const targetAt = target.location ? ` at ${target.location}` : "";
+      body.appendChild(rich(el("p", "mb-2"), [
+        "", volName, " has a conflict with ", `${target.crew} · ${target.shift}${targetAt}`, ":",
+      ]));
+
+      const list = el("ul", "mb-2 small");
+      for (const c of sameLocation) {
+        const where = _describeShift(c.dzEl);
+        list.appendChild(rich(el("li"), [
+          "Already placed on ", "this shift", where.location ? ` at ${where.location}` : "",
+          "", " — a person can only be placed once per location.",
+        ]));
+      }
+      for (const c of shifts.filter((x) => !sameLocation.includes(x))) {
+        const where = _describeShift(c.dzEl);
+        const time = `${_fmtConflictTime(c.shiftStart)} – ${_fmtConflictTime(c.shiftEnd)}`;
+        const at = where.location ? ` at ${where.location}` : "";
+        const label = where.shiftId && where.shiftId === target.shiftId
+          ? "this shift"
+          : `${where.crew} · ${where.shift}`;
+        const li = rich(el("li"), ["Already assigned to ", label, `${at} (${time})`]);
+        if (notAllowed.includes(c)) li.appendChild(el("span", "text-danger", " — not allowed to overlap"));
+        list.appendChild(li);
+      }
+      for (const c of blackouts) {
+        const time = `${_fmtConflictTime(c.shiftStart)} – ${_fmtConflictTime(c.shiftEnd)}`;
+        list.appendChild(el("li", "", `Marked unavailable from ${time}${c.reason ? ` — ${c.reason}` : ""}`));
+      }
+      body.appendChild(list);
+
+      if (notAllowed.length > 0) {
+        body.appendChild(el(
+          "p",
+          "mb-0 small text-muted",
+          "These crews don't allow double booking with each other. To allow it, edit either shift in Timelines, turn on Allow double booking and tick the other crew.",
+        ));
+      } else if (shifts.length > 0 && sameLocation.length === 0) {
+        body.appendChild(el(
+          "p",
+          "mb-0 small text-muted",
+          "These shifts allow the overlap, but the person will be split between them — it affects manpower on both shifts and is flagged on the schedule.",
+        ));
+      }
+
+      // Footer
+      const footer = el("div", "modal-footer");
+      const back = el("button", canPlace ? "btn btn-secondary" : "btn btn-primary", "Return to Pool");
+      back.type = "button";
+      back.addEventListener("click", () => {
+        bsModal.hide();
+        resolveOnce(false);
+      });
+      footer.appendChild(back);
+      if (canPlace) {
+        const place = el("button", "btn btn-warning", "Place Anyway");
+        place.type = "button";
+        place.addEventListener("click", () => {
           bsModal.hide();
           resolveOnce(true);
         });
+        footer.appendChild(place);
+      }
+
+      content.append(header, body, footer);
+      dialog.appendChild(content);
+      modalEl.appendChild(dialog);
+      document.body.appendChild(modalEl);
+      const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
       modalEl.addEventListener("hidden.bs.modal", () => {
         modalEl.remove();
@@ -1341,6 +1528,7 @@ export async function initDomActions() {
       deptHeader.classList.add("sched-dept-header");
       deptHeader.dataset.dept = deptKey;
       deptHeader.textContent = deptData.dpt_name;
+      _deptNames.set(deptKey, deptData.dpt_name || deptKey);
       deptHeader.style.gridRow = "1";
       deptHeader.style.gridColumn = `${startCol} / ${endCol}`;
       grid.appendChild(deptHeader);
@@ -1419,6 +1607,7 @@ export async function initDomActions() {
             );
             block.dataset.subcol = String(subIdx);
             block.dataset.assignmentId = String(loc.id ?? "");
+            block.dataset.locationName = loc.name;
             _appendDropzones(
               block,
               !!shift.has_keyman,
@@ -2134,6 +2323,8 @@ export async function initDomActions() {
     block.classList.add("sched-shift-block");
     block.dataset.department = deptKey;
     block.dataset.shiftId = String(shift.id);
+    // Crews this shift may overlap with (3.1.0, shift_double_booking).
+    block.dataset.doubleBooking = (shift.double_booking || []).join(",");
     block.style.gridRow = `${startRow} / ${endRow}`;
     block.style.gridColumn = gridColumn;
 
@@ -2328,12 +2519,28 @@ export async function initDomActions() {
       delete pill.dataset.conflictCount;
 
       const conflicts = getConflicts(volId, dzStart, dzEnd, dz);
-      const shiftConflicts = conflicts.filter((c) => c.dzEl !== null);
+      // Overlaps the shifts allow (3.1.0, overlapAllowed()) get their own
+      // "double booked" badge — still a callout, because it reduces manpower
+      // on both shifts — and disallowed ones the ⚠ conflict badge.
+      const shiftConflicts = conflicts.filter(
+        (c) => c.dzEl !== null && !overlapAllowed(dz, c.dzEl),
+      );
+      const doubleBookings = conflicts.filter(
+        (c) => c.dzEl !== null && overlapAllowed(dz, c.dzEl),
+      );
       const blackoutConflicts = conflicts.filter((c) => c.dzEl === null);
 
       if (shiftConflicts.length > 0) {
         pill.dataset.conflictCount = String(shiftConflicts.length);
         _applyConflictBadge(pill, _generateConflictNote(shiftConflicts));
+      }
+      if (doubleBookings.length > 0) {
+        _applyDoubleBookedBadge(
+          pill,
+          "Double booked (allowed) — " +
+            _generateConflictNote(doubleBookings).replace(/Overlap: /g, "also ") +
+            ". Affects manpower on both shifts.",
+        );
       }
       if (blackoutConflicts.length > 0) {
         const noteTitle = blackoutConflicts

@@ -70,8 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const LAST_ACCORDION_KEY = "timelines_last_session_id";
 
   /**
-   * If a last-edited session ID is stored, collapse the default-open accordion
-   * and open the stored one instead, then clear the stored value.
+   * If a last-edited session ID is stored (set before a save reloads the
+   * page), open that session and scroll to it, then clear the stored value.
+   * Sessions otherwise start collapsed (3.1.0); the accordion keeps one open
+   * at a time (data-bs-parent), and any other open panel is closed here too.
    */
   function restoreLastAccordion() {
     const stored = sessionStorage.getItem(LAST_ACCORDION_KEY);
@@ -157,6 +159,93 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!resp.ok || !data.success)
       throw new Error(data.error || "Request failed.");
     return data;
+  }
+
+  /**
+   * URL + body of the Timelines edit waiting for a confirming second Save,
+   * after putWithSlotCheck() showed who it would take off the Scheduler.
+   * @type {string|null}
+   */
+  let pendingSlotConfirm = null;
+
+  /**
+   * Show who a Timelines change would take off the Scheduler, in a form's
+   * status area (3.1.0, TODO #11). Built with textContent, so names are
+   * never parsed as HTML.
+   *
+   * @param {HTMLElement} el - The form's status container.
+   * @param {Array<{name:string, day:string, shift:string, location:string}>} returned
+   *        People who would go back to the Scheduler pool.
+   * @param {Array<{name:string}>} moved
+   *        People who would move into an empty slot on the same location.
+   * @returns {void}
+   */
+  function showSlotWarning(el, returned, moved) {
+    const box = document.createElement("div");
+    box.className = "alert alert-warning py-2";
+    box.setAttribute("role", "alert");
+
+    const head = document.createElement("p");
+    head.className = "mb-1 fw-semibold";
+    head.textContent =
+      returned.length === 1
+        ? "This change takes 1 person off the Scheduler. They go back to the pool:"
+        : `This change takes ${returned.length} people off the Scheduler. They go back to the pool:`;
+
+    const list = document.createElement("ul");
+    list.className = "mb-1 small";
+    for (const p of returned) {
+      const li = document.createElement("li");
+      const where = [p.day, p.shift, p.location].filter(Boolean).join(", ");
+      li.textContent = where ? `${p.name} (${where})` : p.name;
+      list.appendChild(li);
+    }
+    box.append(head, list);
+
+    if (moved.length) {
+      const m = document.createElement("p");
+      m.className = "mb-1 small";
+      m.textContent =
+        moved.length === 1
+          ? "1 other person moves into an empty slot on the same location."
+          : `${moved.length} other people move into an empty slot on the same location.`;
+      box.appendChild(m);
+    }
+
+    const foot = document.createElement("p");
+    foot.className = "mb-0 small";
+    foot.textContent = "Press Save again to go ahead, or Cancel to leave things as they are.";
+    box.appendChild(foot);
+
+    el.replaceChildren(box);
+  }
+
+  /**
+   * Save a Timelines edit that can change Scheduler slots (a shift, or a
+   * location's numbers on a shift). Asks the server first with
+   * `preview: true`; when anyone would go back to the Scheduler pool, shows
+   * who and waits for a second Save with the same values (3.1.0, TODO #11).
+   * People who only move to an empty slot on the same location don't need
+   * a confirmation.
+   *
+   * @param {string} url
+   * @param {object} body
+   * @param {HTMLElement} statusEl - Where to show the warning.
+   * @returns {Promise<boolean>} true when saved; false while waiting for the confirming Save.
+   */
+  async function putWithSlotCheck(url, body, statusEl) {
+    const key = url + JSON.stringify(body);
+    if (pendingSlotConfirm !== key) {
+      const preview = await apiFetch(url, "PUT", { ...body, preview: true });
+      if (preview.returned?.length) {
+        pendingSlotConfirm = key;
+        showSlotWarning(statusEl, preview.returned, preview.moved || []);
+        return false;
+      }
+    }
+    pendingSlotConfirm = null;
+    await apiFetch(url, "PUT", body);
+    return true;
   }
 
   /**
@@ -871,6 +960,73 @@ document.addEventListener("DOMContentLoaded", () => {
     const shiftHasKeyman = document.getElementById("shiftHasKeyman");
     const shiftHasKeymanAsst = document.getElementById("shiftHasKeymanAsst");
     const shiftKeymanGroup = document.getElementById("shiftKeymanGroup");
+    const shiftDoubleBookingGroup = document.getElementById("shiftDoubleBookingGroup");
+    const shiftAllowDoubleBooking = document.getElementById("shiftAllowDoubleBooking");
+    const shiftDoubleBookingCrews = document.getElementById("shiftDoubleBookingCrews");
+    const shiftAllowSameCrew = document.getElementById("shiftAllowSameCrew");
+    /** @type {HTMLInputElement[]} */
+    const shiftDoubleBookingBoxes = Array.from(
+      document.querySelectorAll(".shift-double-booking-crew"),
+    );
+
+    /**
+     * Show the double-booking crew list only while the switch is on (3.1.0).
+     * @returns {void}
+     */
+    function syncDoubleBookingList() {
+      shiftDoubleBookingCrews?.classList.toggle(
+        "d-none",
+        !shiftAllowDoubleBooking?.checked,
+      );
+    }
+
+    /**
+     * Grey out the shift's own crew in the double-booking list (3.1.0): it
+     * follows the Scheduler Dept picker; overlaps within the own crew use
+     * the separate same-crew switch.
+     * @returns {void}
+     */
+    function markOwnCrew() {
+      const own = document.getElementById("shiftDepartment")?.value || "";
+      for (const box of shiftDoubleBookingBoxes) {
+        const isOwn = own !== "" && box.value === own;
+        box.disabled = isOwn;
+        if (isOwn) box.checked = false;
+        box.closest(".form-check")
+          ?.querySelector(".shift-own-crew-note")
+          ?.classList.toggle("d-none", !isOwn);
+      }
+    }
+
+    /**
+     * Load a shift's double-booking settings into the form (3.1.0).
+     * @param {number[]} ids - Other crews' scheduler_categories ids; empty = none.
+     * @param {boolean} [sameCrew] - Overlapping shifts of the own crew allowed.
+     * @returns {void}
+     */
+    function setDoubleBooking(ids, sameCrew = false) {
+      const wanted = new Set(ids.map(String));
+      for (const box of shiftDoubleBookingBoxes) box.checked = wanted.has(box.value);
+      if (shiftAllowDoubleBooking) shiftAllowDoubleBooking.checked = wanted.size > 0;
+      if (shiftAllowSameCrew) shiftAllowSameCrew.checked = sameCrew;
+      syncDoubleBookingList();
+      markOwnCrew();
+    }
+
+    /**
+     * The other crews ticked in the form, or none when the switch is off (3.1.0).
+     * @returns {number[]}
+     */
+    function getDoubleBooking() {
+      if (!shiftAllowDoubleBooking?.checked) return [];
+      return shiftDoubleBookingBoxes
+        .filter((b) => b.checked && !b.disabled)
+        .map((b) => Number(b.value));
+    }
+
+    document.getElementById("shiftDepartment")?.addEventListener("change", markOwnCrew);
+
+    shiftAllowDoubleBooking?.addEventListener("change", syncDoubleBookingList);
 
     /** Convention date (YYYY-MM-DD) for the currently open add-shift form. */
     let shiftContextDate = "";
@@ -946,6 +1102,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const isMeeting = shiftIsMeeting.checked;
       shiftDeptGroup?.classList.toggle("d-none", isMeeting);
       shiftKeymanGroup?.classList.toggle("d-none", isMeeting);
+      shiftDoubleBookingGroup?.classList.toggle("d-none", isMeeting);
       if (!shiftEditId.value) {
         codeAutoSuggested = false;
         shiftSmsCode.value = "";
@@ -995,10 +1152,13 @@ document.addEventListener("DOMContentLoaded", () => {
         shiftHasKeymanAsst.disabled = false;
       }
       shiftKeymanGroup?.classList.remove("d-none");
+      shiftDoubleBookingGroup?.classList.remove("d-none");
+      setDoubleBooking([]);
       codeAutoSuggested = false;
       shiftSmsCodeHint?.classList.add("d-none");
       const shiftDepartment = document.getElementById("shiftDepartment");
       if (shiftDepartment) shiftDepartment.value = "";
+      markOwnCrew();
       shiftDeleteBtn.classList.add("d-none");
       shiftFormTitle.textContent = "Add Shift";
       shiftFormStatus.innerHTML = "";
@@ -1037,10 +1197,19 @@ document.addEventListener("DOMContentLoaded", () => {
           shiftHasKeymanAsst.disabled = !hasKm;
         }
         shiftKeymanGroup?.classList.toggle("d-none", isMtg);
+        shiftDoubleBookingGroup?.classList.toggle("d-none", isMtg);
+        setDoubleBooking(
+          String(btn.dataset.doubleBooking || "")
+            .split(",")
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0),
+          btn.dataset.sameCrew === "true",
+        );
         codeAutoSuggested = false;
         shiftSmsCodeHint?.classList.add("d-none");
         const shiftDeptSel = document.getElementById("shiftDepartment");
         if (shiftDeptSel) shiftDeptSel.value = btn.dataset.categoryId || "";
+        markOwnCrew();
         shiftDeleteBtn.classList.remove("d-none");
         shiftFormTitle.textContent = `Edit Shift — ${btn.dataset.label}`;
         shiftFormStatus.innerHTML = "";
@@ -1051,6 +1220,9 @@ document.addEventListener("DOMContentLoaded", () => {
     [shiftCancelBtn, shiftFormClose].forEach((el) =>
       el.addEventListener("click", () => closePanel(shiftFormPanel)),
     );
+    shiftFormPanel.addEventListener("hidden.bs.modal", () => {
+      pendingSlotConfirm = null;
+    });
 
     bindTimeInput("shiftStart");
     bindTimeInput("shiftEnd");
@@ -1082,21 +1254,31 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
+        const shiftBody = {
+          session_id:    Number(shiftSessionId.value),
+          label:         shiftLabel.value.trim(),
+          start_time:    parsedShiftStart,
+          end_time:      parsedShiftEnd,
+          volunteer_need: null,
+          category_id:   isMeeting ? null : (Number(deptVal) || null),
+          sms_code:      shiftSmsCode.value.trim().toUpperCase() || null,
+          notes:         shiftNotes.value.trim() || null,
+          invitable:       shiftInvitable.checked,
+          is_meeting:      isMeeting,
+          has_keyman:      isMeeting ? false : (shiftHasKeyman?.checked ?? true),
+          has_keyman_asst: isMeeting ? false : (shiftHasKeymanAsst?.checked ?? true),
+          // Crews this shift may overlap with in the Scheduler (3.1.0).
+          double_booking_category_ids: isMeeting ? [] : getDoubleBooking(),
+          allow_same_crew: isMeeting ? false : !!shiftAllowSameCrew?.checked,
+        };
+
         try {
-          await apiFetch(url, method, {
-            session_id:    Number(shiftSessionId.value),
-            label:         shiftLabel.value.trim(),
-            start_time:    parsedShiftStart,
-            end_time:      parsedShiftEnd,
-            volunteer_need: null,
-            category_id:   isMeeting ? null : (Number(deptVal) || null),
-            sms_code:      shiftSmsCode.value.trim().toUpperCase() || null,
-            notes:         shiftNotes.value.trim() || null,
-            invitable:       shiftInvitable.checked,
-            is_meeting:      isMeeting,
-            has_keyman:      isMeeting ? false : (shiftHasKeyman?.checked ?? true),
-            has_keyman_asst: isMeeting ? false : (shiftHasKeymanAsst?.checked ?? true),
-          });
+          if (id) {
+            // Edits can take people off the Scheduler: ask first (3.1.0).
+            if (!(await putWithSlotCheck(url, shiftBody, shiftFormStatus))) return;
+          } else {
+            await apiFetch(url, method, shiftBody);
+          }
           window.location.reload();
         } catch (err) {
           showAlert(shiftFormStatus, err.message);
@@ -1186,17 +1368,20 @@ document.addEventListener("DOMContentLoaded", () => {
     [assignCancelBtn, assignFormClose].forEach((el) =>
       el.addEventListener("click", () => closePanel(assignFormPanel)),
     );
+    assignFormPanel.addEventListener("hidden.bs.modal", () => {
+      pendingSlotConfirm = null;
+    });
 
     assignSaveBtn.addEventListener("click", () =>
       withSpinner(assignSaveBtn, async () => {
         const editId = assignEditId.value ? Number(assignEditId.value) : null;
 
         if (editId) {
-          // Edit mode — update volunteer_need, vol_min, vol_max and notes
+          // Edit mode — update volunteer_need, vol_min, vol_max and notes.
+          // Lower numbers can take people off the Scheduler: ask first (3.1.0).
           try {
-            await apiFetch(
+            const saved = await putWithSlotCheck(
               `/oversight/tools/timelines/assignments/${editId}`,
-              "PUT",
               {
                 volunteer_need:
                   assignVolNeed?.value !== ""
@@ -1212,7 +1397,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     : null,
                 notes: assignNotes.value.trim() || null,
               },
+              assignFormStatus,
             );
+            if (!saved) return;
             storeLastAccordion(assignContextSessionId);
             window.location.reload();
           } catch (err) {

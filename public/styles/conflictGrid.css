@@ -252,6 +252,12 @@
     font-weight: 800;
 }
 
+/* Allowed double booking (3.1.0): overlap the shifts permit — not a conflict. */
+.cg-cell-db {
+    background-color: #cff4fc !important;
+    color: #055160;
+}
+
 /* ── Legend card ────────────────────────────────────────────────── */
 .cg-legend-card {
     display: flex;
@@ -313,6 +319,11 @@
 .cg-legend-swatch-sc {
     background-color: #f8d7da;
     color: #842029;
+}
+
+.cg-legend-swatch-db {
+    background-color: #cff4fc;
+    color: #055160;
 }
 
 .cg-legend-swatch-scpc {

@@ -407,7 +407,8 @@
                               </button>
                             </div>
                           </div>
-                          <a href="/oversight/tools/timelines?year=<%= year %>&dayId=<%= day.id %>"
+                          <%# Jumps down to the day's sessions (#day-sessions), all collapsed (3.1.0). %>
+                          <a href="/oversight/tools/timelines?year=<%= year %>&dayId=<%= day.id %>#day-sessions"
                             class="btn btn-sm btn-warning w-100 mt-auto pt-3">
                             <i class="fa-solid fa-list me-1"></i>Manage Sessions &amp; Shifts
                           </a>
@@ -422,7 +423,7 @@
               <% if (selectedDay) { %>
                 <hr class="my-4" />
 
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div id="day-sessions" class="timeline-day-sessions d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                   <h2 class="h5 mb-0">
                     <i class="fa-regular fa-calendar-days me-2 text-warning"></i>
                     <%= selectedDay.label %> — Sessions &amp; Shifts
@@ -582,6 +583,48 @@
                               </label>
                             </div>
                           </div>
+                          <%# Double booking by crew (3.1.0): which crews this shift may overlap with in the Scheduler. %>
+                          <div class="col-12" id="shiftDoubleBookingGroup">
+                            <div class="form-check form-switch mb-1">
+                              <input class="form-check-input" type="checkbox" id="shiftAllowDoubleBooking"
+                                aria-controls="shiftDoubleBookingCrews" />
+                              <label class="form-check-label small" for="shiftAllowDoubleBooking">
+                                Allow double booking
+                                <small class="text-muted"> — people on this shift may also be placed in overlapping shifts of the crews ticked below</small>
+                              </label>
+                            </div>
+                            <div class="form-check form-switch mb-1">
+                              <input class="form-check-input" type="checkbox" id="shiftAllowSameCrew" />
+                              <label class="form-check-label small" for="shiftAllowSameCrew">
+                                Allow overlapping shifts of the same crew
+                                <small class="text-muted"> — e.g. two overlapping shifts of this shift's own crew</small>
+                              </label>
+                            </div>
+                            <fieldset id="shiftDoubleBookingCrews" class="shift-double-booking-crews border rounded p-2 mt-1 d-none">
+                              <legend class="form-label small fw-semibold mb-1">May overlap with</legend>
+                              <div class="d-flex flex-wrap gap-3">
+                                <% (schedulerCategories || []).forEach(c => { %>
+                                  <div class="form-check mb-0">
+                                    <input class="form-check-input shift-double-booking-crew" type="checkbox"
+                                      id="shiftDbCrew<%= c.id %>" value="<%= c.id %>" />
+                                    <label class="form-check-label small" for="shiftDbCrew<%= c.id %>">
+                                      <%= c.name %><% if (!c.active) { %> <span class="text-muted">(inactive)</span><% } %>
+                                      <span class="shift-own-crew-note text-muted d-none">(this shift's crew)</span>
+                                    </label>
+                                  </div>
+                                <% }) %>
+                              </div>
+                              <p class="form-text mb-0 mt-2">
+                                Crew not listed?
+                                <% if (can('eventTypes.manage')) { %>
+                                  <a href="/oversight/tools/timelines/event-types" target="_blank" rel="noopener">Manage crews</a>
+                                  (opens in a new tab — reload this page afterwards to see a new crew here).
+                                <% } else { %>
+                                  Ask someone who manages scheduler categories to add it.
+                                <% } %>
+                              </p>
+                            </fieldset>
+                          </div>
 
                         </div>
                         <div id="shiftFormStatus" class="mt-3"></div>
@@ -663,9 +706,12 @@
                     <% timeline.forEach((block, sIdx) => { %>
                       <div class="accordion-item" id="session-block-<%= block.session.id %>">
                         <h2 class="accordion-header">
-                          <button class="accordion-button <%= sIdx > 0 ? 'collapsed' : '' %>"
+                          <%# Sessions start collapsed; opening one closes the others (data-bs-parent, 3.1.0). %>
+                          <button class="accordion-button collapsed"
                             type="button" data-bs-toggle="collapse"
-                            data-bs-target="#session-collapse-<%= block.session.id %>">
+                            data-bs-target="#session-collapse-<%= block.session.id %>"
+                            aria-expanded="false"
+                            aria-controls="session-collapse-<%= block.session.id %>">
                             <span class="me-3 fw-bold"><%= block.session.label %></span>
                             <span class="text-muted small me-3">
                               <span class="fmt-time" data-raw="<%= block.session.start_time %>"></span> – <span class="fmt-time" data-raw="<%= block.session.end_time %>"></span>
@@ -677,7 +723,8 @@
                         </h2>
 
                         <div id="session-collapse-<%= block.session.id %>"
-                          class="accordion-collapse collapse <%= sIdx === 0 ? 'show' : '' %>">
+                          class="accordion-collapse collapse"
+                          data-bs-parent="#timelineAccordion">
                           <div class="accordion-body pt-2 pb-3">
 
                             <%# Session action bar %>
@@ -720,22 +767,23 @@
                                               <%= _sl %>
                                             </span>
                                             <strong><%= shift.label %></strong>
-                                            <div class="text-muted small">
-                                              <span class="fmt-time" data-raw="<%= shift.start_time %>"></span> – <span class="fmt-time" data-raw="<%= shift.end_time %>"></span>
+                                            <div class="text-muted small shift-meta">
+                                              <span class="shift-meta-item"><span class="fmt-time" data-raw="<%= shift.start_time %>"></span> – <span class="fmt-time" data-raw="<%= shift.end_time %>"></span></span>
                                               <% if (shift.volunteer_need) { %>
-                                                &nbsp;·&nbsp;
-                                                <i class="fa-solid fa-users me-1"></i><%= shift.volunteer_need %> needed
+                                                <span class="shift-meta-item"><i class="fa-solid fa-users me-1"></i><%= shift.volunteer_need %> needed</span>
                                               <% } %>
                                               <% if (shift.sms_code) { %>
-                                                &nbsp;·&nbsp;
-                                                <span class="badge badge-xs bg-dark text-white font-monospace">
-                                                  <i class="fa-solid fa-comment-sms me-1"></i><%= shift.sms_code %>
+                                                <span class="shift-meta-item">
+                                                  <span class="badge badge-xs bg-dark text-white font-monospace">
+                                                    <i class="fa-solid fa-comment-sms me-1"></i><%= shift.sms_code %>
+                                                  </span>
                                                 </span>
                                               <% } %>
                                               <% if (shift.invitable) { %>
-                                                &nbsp;·&nbsp;
-                                                <span class="badge badge-xs bg-warning text-dark">
-                                                  <i class="fa-solid fa-envelope-circle-check me-1"></i>invitable
+                                                <span class="shift-meta-item">
+                                                  <span class="badge badge-xs bg-warning text-dark">
+                                                    <i class="fa-solid fa-envelope-circle-check me-1"></i>invitable
+                                                  </span>
                                                 </span>
                                               <% } %>
                                             </div>
@@ -762,7 +810,9 @@
                                               data-category-id="<%= shift.category_id || '' %>"
                                               data-invitable="<%= shift.invitable ? 'true' : 'false' %>"
                                               data-has-keyman="<%= shift.has_keyman ? 'true' : 'false' %>"
-                                              data-has-keyman-asst="<%= shift.has_keyman_asst ? 'true' : 'false' %>">
+                                              data-has-keyman-asst="<%= shift.has_keyman_asst ? 'true' : 'false' %>"
+                                              data-double-booking="<%= (shift.double_booking_category_ids || []).join(',') %>"
+                                              data-same-crew="<%= shift.allow_same_crew ? 'true' : 'false' %>">
                                               <i class="fa-solid fa-pen"></i>
                                             </button>
                                             <button type="button"
@@ -773,6 +823,20 @@
                                             </button>
                                           </div>
                                         </div>
+
+                                        <% if ((shift.double_booking_crews || []).length || shift.allow_same_crew) { %>
+                                          <%# Double booking (3.1.0): crews this shift may overlap with — full card width. %>
+                                          <div class="shift-overlap-line d-flex flex-wrap align-items-center gap-1 mb-2"
+                                            title="Volunteers on this shift may also be placed in overlapping shifts of these crews">
+                                            <span class="small text-muted me-1"><i class="fa-solid fa-clone me-1"></i>May overlap:</span>
+                                            <% if (shift.allow_same_crew) { %>
+                                              <span class="badge badge-xs shift-badge" data-badge-color="<%= _sc %>">Same crew</span>
+                                            <% } %>
+                                            <% (shift.double_booking_crews || []).forEach(c => { %>
+                                              <span class="badge badge-xs shift-badge" data-badge-color="<%= c.color || '#6c757d' %>"><%= c.name %></span>
+                                            <% }) %>
+                                          </div>
+                                        <% } %>
 
                                         <%# Assignments %>
                                         <% if (assignments.length > 0) { %>

@@ -123,6 +123,11 @@
                     <%= shift.start_time || '' %><% if (shift.start_time && shift.end_time) { %> &ndash; <% } %><%= shift.end_time || '' %>
                   </span>
                 <% } %>
+                <% if (shift.double_booked_count) { %>
+                  <span class="report-shift-overlaps" title="People on this shift who are also on an overlapping shift — affects manpower">
+                    <i class="fa-solid fa-clone"></i> <%= shift.double_booked_count %> double booked
+                  </span>
+                <% } %>
               </div>
 
               <div class="report-locations">
@@ -132,7 +137,7 @@
                     <div class="report-location-header"><%= loc.name %></div>
                     <div class="report-location-body">
 
-                      <% if (shift.has_keyman_asst && loc.keyman_asst) { %>
+                      <% if (loc.keyman) { %>
                         <div class="report-vol-row is-keyman-asst">
                           <span class="report-vol-role-badge role-km">KM</span>
                           <div class="report-vol-info">
@@ -142,6 +147,11 @@
                             <% if (_kmBk) { %>
                               <span class="report-vol-note">
                                 <i class="fa-solid fa-circle-info"></i> <%= _kmBk %>
+                              </span>
+                            <% } %>
+                            <% if (loc.keyman.overlap_note) { %>
+                              <span class="report-vol-overlap is-<%= loc.keyman.overlap_kind %>">
+                                <i class="fa-solid fa-clone"></i> <%= loc.keyman.overlap_note %>
                               </span>
                             <% } %>
                           </div>
@@ -160,6 +170,11 @@
                                 <i class="fa-solid fa-circle-info"></i> <%= _kaBk %>
                               </span>
                             <% } %>
+                            <% if (loc.keyman_asst.overlap_note) { %>
+                              <span class="report-vol-overlap is-<%= loc.keyman_asst.overlap_kind %>">
+                                <i class="fa-solid fa-clone"></i> <%= loc.keyman_asst.overlap_note %>
+                              </span>
+                            <% } %>
                           </div>
                         </div>
                       <% } %>
@@ -173,6 +188,11 @@
                             <% if (_vBk) { %>
                               <span class="report-vol-note">
                                 <i class="fa-solid fa-circle-info"></i> <%= _vBk %>
+                              </span>
+                            <% } %>
+                            <% if (vol.overlap_note) { %>
+                              <span class="report-vol-overlap is-<%= vol.overlap_kind %>">
+                                <i class="fa-solid fa-clone"></i> <%= vol.overlap_note %>
                               </span>
                             <% } %>
                           </div>

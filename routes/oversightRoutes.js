@@ -121,6 +121,7 @@ import {
   getSchedulerData,
   getSchedulerVolunteers,
   saveSlotAssignment,
+  SlotAssignmentError,
   deleteSlotAssignment,
   getSlotAssignmentsByDay,
   getAttendanceByDay,
@@ -3049,6 +3050,8 @@ export function oversightRouter({
         is_meeting,
         has_keyman,
         has_keyman_asst,
+        double_booking_category_ids,
+        allow_same_crew,
       } = req.body || {};
 
       const isMeeting = !!(
@@ -3098,6 +3101,15 @@ export function oversightRouter({
           has_keyman_asst: isMeeting
             ? false
             : has_keyman_asst !== false && has_keyman_asst !== "false",
+          // Crews this shift may overlap with in the Scheduler (3.1.0).
+          double_booking_category_ids: isMeeting
+            ? []
+            : Array.isArray(double_booking_category_ids)
+              ? double_booking_category_ids
+              : [],
+          allow_same_crew: isMeeting
+            ? false
+            : allow_same_crew === true || allow_same_crew === "true",
         });
         return res.json({ success: true, id });
       } catch (err) {
@@ -3107,6 +3119,16 @@ export function oversightRouter({
     },
   );
 
+  /**
+   * PUT /oversight/tools/timelines/shifts/:id
+   * Update a shift. Scheduler slot assignments that no longer fit (fewer
+   * volunteers, a Keyman slot added) move into an empty slot on the same
+   * location or go back to the Scheduler pool (3.1.0, TODO #11).
+   *
+   * Body (JSON): the shift fields, plus `preview: true` to save nothing and
+   * only report who would be moved or returned.
+   * Response: { success, preview, moved: DisplacedPerson[], returned: DisplacedPerson[] }
+   */
   router.put(
     "/oversight/tools/timelines/shifts/:id",
     requireAuth,
@@ -3126,7 +3148,11 @@ export function oversightRouter({
         is_meeting,
         has_keyman,
         has_keyman_asst,
+        double_booking_category_ids,
+        allow_same_crew,
+        preview,
       } = req.body || {};
+      const isPreview = preview === true || preview === "true" || req.query.preview === "1";
 
       const isMeeting = !!(
         is_meeting === true ||
@@ -3154,7 +3180,7 @@ export function oversightRouter({
         });
 
       try {
-        const ok = await updateShift(id, {
+        const changes = await updateShift(id, {
           category_id: isMeeting
             ? null
             : category_id
@@ -3175,9 +3201,28 @@ export function oversightRouter({
           has_keyman_asst: isMeeting
             ? false
             : has_keyman_asst !== false && has_keyman_asst !== "false",
-        });
-        if (!ok)
+          // Crews this shift may overlap with in the Scheduler (3.1.0);
+          // left unchanged when the form doesn't send the list.
+          double_booking_category_ids: isMeeting
+            ? []
+            : Array.isArray(double_booking_category_ids)
+              ? double_booking_category_ids
+              : undefined,
+          allow_same_crew: isMeeting
+            ? false
+            : allow_same_crew === true || allow_same_crew === "true",
+        }, { preview: isPreview });
+        if (!changes.updated)
           return res.status(404).json({ success: false, error: "Not found." });
+
+        if (isPreview) {
+          return res.json({
+            success: true,
+            preview: true,
+            moved: changes.moved,
+            returned: changes.returned,
+          });
+        }
 
         // Reset the T-15 dupe guard so the alert can fire against the new
         // start_time. Only clears rolling T-15 rows (schedule_id IS NULL);
@@ -3189,7 +3234,12 @@ export function oversightRouter({
           );
         });
 
-        return res.json({ success: true });
+        return res.json({
+          success: true,
+          preview: false,
+          moved: changes.moved,
+          returned: changes.returned,
+        });
       } catch (err) {
         (logError || console.error)("timelines/shifts PUT error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
@@ -3259,8 +3309,13 @@ export function oversightRouter({
   );
   /**
    * PUT /oversight/tools/timelines/assignments/:id
-   * Update volunteer_need and notes on an existing assignment.
-   * Body (JSON): { volunteer_need, notes }
+   * Update a location's volunteer numbers and notes on a shift. Scheduler
+   * slot assignments that no longer fit move into an empty slot on the same
+   * location or go back to the Scheduler pool (3.1.0, TODO #11).
+   *
+   * Body (JSON): { volunteer_need, vol_min, vol_max, notes, preview? } —
+   * `preview: true` saves nothing and only reports who would be moved or returned.
+   * Response: { success, preview, moved: DisplacedPerson[], returned: DisplacedPerson[] }
    */
   router.put(
     "/oversight/tools/timelines/assignments/:id",
@@ -3271,9 +3326,10 @@ export function oversightRouter({
       const id = Number(req.params.id);
       if (!id)
         return res.status(400).json({ success: false, error: "Invalid id." });
-      const { volunteer_need, vol_min, vol_max, notes } = req.body || {};
+      const { volunteer_need, vol_min, vol_max, notes, preview } = req.body || {};
+      const isPreview = preview === true || preview === "true" || req.query.preview === "1";
       try {
-        const ok = await updateScheduleAssignment(id, {
+        const changes = await updateScheduleAssignment(id, {
           volunteer_need:
             volunteer_need != null && volunteer_need !== ""
               ? Number(volunteer_need)
@@ -3281,10 +3337,15 @@ export function oversightRouter({
           vol_min: vol_min != null && vol_min !== "" ? Number(vol_min) : null,
           vol_max: vol_max != null && vol_max !== "" ? Number(vol_max) : null,
           notes,
-        });
-        if (!ok)
+        }, { preview: isPreview });
+        if (!changes.updated)
           return res.status(404).json({ success: false, error: "Not found." });
-        return res.json({ success: true });
+        return res.json({
+          success: true,
+          preview: isPreview,
+          moved: changes.moved,
+          returned: changes.returned,
+        });
       } catch (err) {
         (logError || console.error)("timelines/assignments PUT error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
@@ -6477,6 +6538,9 @@ export function oversightRouter({
    *
    * Body (JSON): { schedule_assignment_id, convention_day_id, volunteer_id, slot_type, slot_index }
    * Response:    { success: boolean, id: number }
+   *              409 { success: false, reason, error } when the slot doesn't
+   *              exist, is taken, or the person is already on that location
+   *              (3.1.0, TODO #11; reasons in SLOT_REFUSAL_MESSAGES).
    *
    * @requires createAssignments permission
    */
@@ -6515,6 +6579,11 @@ export function oversightRouter({
         });
         return res.json({ success: true, id });
       } catch (err) {
+        if (err instanceof SlotAssignmentError) {
+          return res
+            .status(409)
+            .json({ success: false, reason: err.reason, error: err.message });
+        }
         (logError || console.error)("api/scheduler/slots POST error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
@@ -8129,10 +8198,11 @@ export function oversightRouter({
       try {
         const volunteerId = req.session.userId;
         const year = await getActiveYear();
-        const [scheduleData, allDays, volunteer] = await Promise.all([
+        const [scheduleData, allDays, volunteer, categories] = await Promise.all([
           getVolunteerScheduleReport(volunteerId, year),
           getConventionDays(year),
           getVolunteerById(volunteerId),
+          getSchedulerCategories(),
         ]);
         const conventionDays = allDays.filter(
           (d) => d.schedulable !== false && d.schedulable !== 0,
@@ -8144,6 +8214,7 @@ export function oversightRouter({
           conventionDays,
           volunteer,
           volunteers: null,
+          crewFilters: buildCrewFilters(categories, scheduleData),
         });
       } catch (err) {
         (logError || console.error)("my-schedule GET error:", err);
@@ -8153,12 +8224,37 @@ export function oversightRouter({
   );
 
   /**
+   * Crew filter chips for the Volunteer Schedule page, built from the
+   * department's own crews (scheduler_categories) instead of a fixed list.
+   * Inactive crews are left out unless the volunteer is assigned to one.
+   *
+   * @param {Array<{dept_key:string, name:string, color:string|null, active:boolean}>} categories
+   * @param {{days: Array<{assignments: Array<{dept_key:string}>}>}} scheduleData
+   * @returns {Array<{key:string, label:string, color:string, present:boolean}>}
+   */
+  function buildCrewFilters(categories, scheduleData) {
+    const used = new Set();
+    for (const day of scheduleData.days || []) {
+      for (const a of day.assignments || []) used.add(a.dept_key);
+    }
+    return (categories || [])
+      .filter((c) => c.active || used.has(c.dept_key))
+      .map((c) => ({
+        key: c.dept_key,
+        label: c.name,
+        color: c.color || "#6c757d",
+        present: used.has(c.dept_key),
+      }));
+  }
+
+  /**
    * GET /oversight/tools/volunteer-schedule
-   * Oversight-facing schedule: search any volunteer by name.
+   * Oversight-facing schedule: pick a volunteer from the department's
+   * active volunteers (dropdown) or search by name.
    *
    * Query param: ?volunteerId=N (optional — if omitted, shows empty search state)
    *
-   * @requires createAssignments permission (OVERSEER+)
+   * @requires scheduler.use permission
    */
   router.get(
     "/oversight/tools/volunteer-schedule",
@@ -8180,9 +8276,21 @@ export function oversightRouter({
           ]);
         }
 
-        const conventionDays = (await getConventionDays(year)).filter(
+        const [allDays, categories, roster] = await Promise.all([
+          getConventionDays(year),
+          getSchedulerCategories(),
+          getActiveVolunteers({}),
+        ]);
+        const conventionDays = allDays.filter(
           (d) => d.schedulable !== false && d.schedulable !== 0,
         );
+        // Dropdown: this department's volunteers active this year (Last, First).
+        const volunteers = roster
+          .filter((v) => v.active && !v.deleted_at)
+          .map((v) => ({
+            id: v.id,
+            name: `${v.lastName}, ${v.firstName}${v.suffix ? ` ${v.suffix}` : ""}`,
+          }));
 
         return res.render("authentication_and_accounts/volunteerSchedule", {
           csrfToken: req.csrfToken(),
@@ -8190,7 +8298,8 @@ export function oversightRouter({
           scheduleData,
           conventionDays,
           volunteer,
-          volunteers: null,
+          volunteers,
+          crewFilters: buildCrewFilters(categories, scheduleData),
         });
       } catch (err) {
         (logError || console.error)("volunteer-schedule GET error:", err);
@@ -8216,8 +8325,10 @@ export function oversightRouter({
         const q = (req.query.q || "").trim().toLowerCase();
         if (q.length < 2) return res.json({ results: [] });
 
+        // Only this department's volunteers active this year.
         const all = await getActiveVolunteers({});
         const results = all
+          .filter((v) => v.active && !v.deleted_at)
           .filter((v) => {
             const full =
               `${v.lastName || ""} ${v.firstName || ""}`.toLowerCase();

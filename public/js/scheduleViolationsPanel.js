@@ -10,6 +10,7 @@
  *
  * Action buttons per violation type:
  *  - time_overlap:         Remove from ShiftA / Remove from ShiftB
+ *  - double_booking:       same as time_overlap (allowed overlap, 3.1.0)
  *  - blackout_violation:   Remove from Shift (the conflicting assignment)
  *  - pre/post_overload:    Remove from Shift (the stored shift_id)
  *
@@ -474,12 +475,14 @@
     /**
      * @param {number} shiftId
      * @param {string|null} [labelOverride]
+     * @param {string|null} [labelFallback] - Used when the shift isn't in the grid data.
      */
-    function addRemoveBtn(shiftId, labelOverride) {
+    function addRemoveBtn(shiftId, labelOverride, labelFallback) {
+      // Compare as numbers: ids can arrive as strings (was showing "Shift #19").
       var sh = shifts.find(function (s) {
-        return s.shift_id === shiftId;
+        return Number(s.shift_id) === Number(shiftId);
       });
-      var label = labelOverride || (sh ? sh.shift_label : "Shift #" + shiftId);
+      var label = labelOverride || (sh ? sh.shift_label : labelFallback || "Shift #" + shiftId);
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sv-action-btn sv-action-btn--remove";
@@ -493,9 +496,11 @@
       container.appendChild(btn);
     }
 
-    if (v.violation_type === "time_overlap") {
-      if (v.shift_id)   addRemoveBtn(v.shift_id);
-      if (v.shift_id_2) addRemoveBtn(v.shift_id_2);
+    if (v.violation_type === "time_overlap" || v.violation_type === "double_booking") {
+      // The description names both shifts in order: "A" (…) and "B" (…).
+      var names = String(v.description || "").match(/"([^"]+)"[^"]*"([^"]+)"/);
+      if (v.shift_id)   addRemoveBtn(v.shift_id, null, names ? names[1] : null);
+      if (v.shift_id_2) addRemoveBtn(v.shift_id_2, null, names ? names[2] : null);
     } else if (
       v.violation_type === "blackout_violation" ||
       v.violation_type === "pre_session_overload" ||
@@ -524,7 +529,7 @@
   function _onRemoveFromShift(violationId, volunteerId, shiftId) {
     var shifts = (window.cgData && window.cgData.shifts) || [];
     var sh = shifts.find(function (s) {
-      return s.shift_id === shiftId;
+      return Number(s.shift_id) === Number(shiftId);
     });
     var label = sh ? sh.shift_label : "shift #" + shiftId;
 
@@ -763,6 +768,7 @@
   function _typeLabel(type) {
     var labels = {
       time_overlap: "Time Overlap",
+      double_booking: "Double Booking",
       blackout_violation: "Blackout Violation",
       pre_session_overload: "Pre-Session Overload",
       post_session_overload: "Post-Session Overload",

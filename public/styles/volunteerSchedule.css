@@ -42,6 +42,16 @@
 
 .vs-search-wrap {
     margin-right: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+/* Volunteer dropdown beside the search box (department's active volunteers). */
+.vs-volunteer-select {
+    width: 220px;
+    font-size: 0.82rem;
 }
 
 .vs-search-box {
@@ -135,6 +145,16 @@
     background: var(--bs-primary-bg-subtle);
     border-color: var(--bs-primary-border-subtle);
     color: var(--bs-primary-text-emphasis);
+}
+
+/* Crew chips carry the crew's own color (set from data-crew-color) as a dot. */
+.vs-filter-chip[data-crew-color]::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--crew-color, var(--bs-border-color));
+    flex-shrink: 0;
 }
 
 .vs-filter-chip.is-empty {
@@ -256,12 +276,9 @@
     flex-shrink: 0;
 }
 
-.vs-dept-stripe[data-dept="lots_and_garages"] { background: #198754; }
-.vs-dept-stripe[data-dept="signs"]            { background: #0d6efd; }
-.vs-dept-stripe[data-dept="security"]         { background: #dc3545; }
-.vs-dept-stripe[data-dept="dropoff_pickup"]   { background: #ffc107; }
-.vs-dept-stripe[data-dept="mobile_support"]   { background: #0dcaf0; }
-.vs-dept-stripe[data-dept="desk"]             { background: #6610f2; }
+.vs-dept-stripe {
+    background: var(--crew-color, #6c757d);
+}
 
 .vs-shift-info {
     flex: 1;
@@ -294,12 +311,11 @@
     flex-shrink: 0;
 }
 
-.vs-dept-badge[data-dept="lots_and_garages"] { background: rgba(25, 135, 84, 0.15); color: #146c43; }
-.vs-dept-badge[data-dept="signs"]            { background: rgba(13, 110, 253, 0.12); color: #0a58ca; }
-.vs-dept-badge[data-dept="security"]         { background: rgba(220, 53, 69, 0.12);  color: #b02a37; }
-.vs-dept-badge[data-dept="dropoff_pickup"]   { background: rgba(255, 193, 7, 0.2);   color: #997404; }
-.vs-dept-badge[data-dept="mobile_support"]   { background: rgba(13, 202, 240, 0.15); color: #087990; }
-.vs-dept-badge[data-dept="desk"]             { background: rgba(102, 16, 242, 0.12); color: #520dc2; }
+/* Crew badge tinted from the crew's own color (department-branded). */
+.vs-dept-badge {
+    background: color-mix(in srgb, var(--crew-color, #6c757d) 15%, transparent);
+    color: color-mix(in srgb, var(--crew-color, #6c757d) 70%, var(--bs-body-color));
+}
 
 .vs-assignment-body {
     padding: 0.55rem 0.75rem 0.65rem;
@@ -393,7 +409,8 @@
         gap: 0.5rem;
     }
 
-    .vs-search-box input {
+    .vs-search-box input,
+    .vs-volunteer-select {
         width: 160px;
     }
 
@@ -478,5 +495,55 @@
 
     a[href]::after {
         content: none !important;
+    }
+}
+
+/* Overlapping shifts (3.1.0): called out to the volunteer. */
+.vs-overlap-row {
+    margin-top: 0.4rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: #055160;
+    background: #cff4fc;
+    border: 1px solid #9eeaf9;
+    border-radius: 0.375rem;
+}
+
+/* Overlap the shifts don't allow: a scheduling conflict (amber). */
+.vs-overlap-row.is-conflict {
+    color: #664d03;
+    background: #fff3cd;
+    border-color: #ffe69c;
+}
+
+/* Oversight only: flags conflicts that need fixing. */
+.vs-overlap-tag {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #fff;
+    background: #b02a37;
+    border-radius: 0.2rem;
+}
+
+@media print {
+    .vs-overlap-row.is-conflict {
+        color: #332701;
+    }
+
+    .vs-overlap-tag {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .vs-overlap-row {
+        color: #032830;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 }

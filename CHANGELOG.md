@@ -3,6 +3,133 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.1.0] — 2026-11-30
+
+Scheduler release: double booking is now chosen per shift and crew instead
+of hard-coded, the conflict box says exactly what clashes, and the server
+uses the same slot rule as the Scheduler grid (TODO #11).
+
+### Upgrading
+- Run, locally first and then on production, **before deploying**:
+  1. `scripts/migrations/slot_assignment_cleanup.sql` — the new code relies
+     on its unique index. It prints who it moved or returned to the pool;
+     re-place anyone returned.
+  2. `scripts/migrations/shift_double_booking.sql` — the code reads the new
+     table on every Timelines and Scheduler load.
+- **Overlaps start disallowed.** Security and Signs used to be allowed to
+  overlap any shift; from 3.1.0 no overlap is allowed until a shift is set
+  to allow it (Timelines → edit the shift → Allow double booking → tick the
+  crews). Set this up before scheduling.
+
+### Added
+- **Allow double booking (by crew).** In the Timelines shift form, the new
+  switch shows a list of the department's crews (scheduler categories); tick
+  the ones this shift may overlap with. "Manage crews" links to the
+  Scheduler Categories page for anyone who can manage them. Shift cards show
+  "may overlap: …". Stored in `shift_double_booking` (department row under
+  row-level security; copied by Copy Day and the year rollover).
+  - Scheduler rule (`overlapAllowed()` in `public/js/schedulerConflicts.js`):
+    two overlapping placements may both stand when **either** shift allows
+    the other's crew. Replaces the hard-coded Security / Signs exemption in
+    `schedulerDomActions.js` and `schedulerDraggable.js`.
+  - The shift's own crew is greyed out in the list (it follows the
+    Scheduler Dept picker); **Allow overlapping shifts of the same crew** is
+    a separate switch (stored as the own crew's row, rebuilt from the shift's
+    current crew on every save).
+  - Shift cards show a **May overlap:** line with one coloured chip per crew.
+  - **Schedule Analysis** no longer reports allowed double bookings as Time
+    Overlap violations, and the **Master Conflict Grid** shows them as **DB**
+    (allowed double booking) instead of SC (`getConflictGridData()` returns
+    each shift's allowed crews).
+
+### Changed
+- **Allowed overlaps are still called out** (an allowed double booking
+  splits a person between two shifts, which affects manpower on both):
+  - Scheduler: the box is titled **Allowed Double Booking**; the person's
+    pills get a light-blue **double booked** badge (the red `⚠` stays for
+    overlaps the shifts don't allow).
+  - Schedule Report (printed and published PDF): "Double booked — also …"
+    (or "Conflict — also …") under the person's name, and a "N double
+    booked" count on each shift header (`getSchedulerReportData()`).
+  - Schedule Analysis: allowed overlaps are reported as the new
+    informational type **Double Booking** (`double_booking`; the type check
+    on `schedule_violations` is widened by `shift_double_booking.sql`);
+    descriptions and Remove buttons name the crew with the shift
+    ("Signs · Morning").
+  - Volunteers are told about overlaps, split by whether the shifts allow
+    them (`markOverlappingAssignments()` / `overlapAllowedByCrews()` in
+    `lib/dbSync.js`, shared with the Schedule Report):
+    - Allowed (double booked): blue "Double booked with Signs · Morning.
+      Please see overseer(s) to coordinate between conflicting shifts." on
+      the Volunteer Schedule; publish texts add "(overlaps …)" and emails
+      "— DOUBLE BOOKED with …", plus that sentence.
+    - Not allowed (a scheduling conflict): amber "Schedule conflict with …
+      Your overseer(s) will confirm which shift to work — please check
+      with them before the convention."; texts add "(conflict w/ …)" and
+      emails "— SCHEDULE CONFLICT with …", plus that notice. The oversight
+      view of the page also tags these "Not allowed".
+- **Volunteer Schedule:** a dropdown of the department's volunteers
+  active this year sits beside the search box, and the search now returns
+  only active volunteers (it listed inactive ones too). The Crew chips,
+  card stripes and crew badges come from the department's own crews and
+  colors instead of a fixed Parking list. The saved "Overlap: …" note is
+  no longer repeated under the overlap callout (`scheduleDisplayNote()`
+  in `lib/dbSync.js`); other notes still show.
+- **Timelines shift cards:** the May overlap line spans the full card
+  width, and the time row's "·" separators no longer dangle at the end.
+- **Timelines sessions:** Manage Sessions & Shifts jumps down to the day's
+  sessions; they all start collapsed (the first used to open), and opening
+  one closes the others. A saved edit still reopens its session.
+- **Clearer conflict box.** It names the crew, shift and location of each
+  clash ("Already assigned to Signs · Morning at Signs Install/Remove
+  (5:30 – 6:30 AM)"), or says "this shift" when the overlap is on the same
+  shift. Place Anyway appears only when every overlap is allowed (blackouts
+  can always be overridden); otherwise only Return to Pool, with a line
+  saying which crews don't allow double booking and where to change it.
+  Placing a person twice on the same location is refused here too. The box
+  is built with text only (names were inserted as HTML before).
+- **Overlaps are no longer blocked silently.** A drop that overlaps a shift
+  it isn't allowed to now lands and opens the conflict box with Return to
+  Pool, instead of the drop zone simply not highlighting.
+- Conflict notes and badge tooltips name the crew and location
+  ("Overlap: Signs · Morning at Signs Install/Remove (5:30 AM–6:30 AM)").
+
+### Fixed
+- **Schedule Report left out the Keyman** unless a Keyman Assistant was
+  also placed (and would have crashed with an assistant but no Keyman); the
+  printed and published schedule now always shows the Keyman.
+- Master Conflict Grid showed allowed overlaps as SC (each person's shift
+  list lacked the crew data); Schedule Analysis Remove buttons showed
+  "Shift #19" instead of the shift's name.
+- **Slot assignments the grid didn't draw.** A location shows
+  max(0, Max − Keyman − Keyman Assistant) volunteer slots (Max falls back to
+  Target). Editing a shift compared against the shift's own volunteer need
+  (always empty) and ignored the Keyman slots, and editing a location's
+  numbers changed nothing, so people stayed saved in slots that no longer
+  existed ("_loadDayAssignments: no DZ found") and still counted for alerts
+  and reports. One person could also be saved twice on one location.
+  - `slot_assignment_cleanup.sql`: keeps one place per person per location;
+    moves anyone in a slot the grid doesn't draw into an empty slot on the
+    same location, or back to the pool; adds unique index
+    `uq_ssa_assignment_volunteer` (one place per person per location;
+    `uq_ssa_slot` already kept one person per slot).
+  - `lib/dbSync.js`: `slotCapacitySql()` mirrors the grid;
+    `reconcileSlotsSql()` runs after `updateShift()` and
+    `updateScheduleAssignment()` (replacing the old prune): people who no
+    longer fit move into an empty slot on the same location, or go back to
+    the pool. Both functions now return who was moved or returned, and take
+    `{ preview: true }` to roll back and only report.
+  - **Timelines asks first.** Saving a shift or a location's numbers that
+    would send anyone back to the Scheduler pool lists them in the form;
+    press Save again to go ahead. Moves into an empty slot need no
+    confirmation.
+  - **Slot saves are checked on the server.** `saveSlotAssignment()` refuses
+    a slot that doesn't exist, is taken, or a person already on that
+    location (`POST /api/scheduler/slots` answers 409 with the reason). The
+    Scheduler takes the pill back off the grid and says why, instead of
+    leaving an unsaved pill in place (before, a taken slot gave a plain
+    server error). Undo / redo show the same message.
+
 ## [3.0.1] — 2026-11-30
 
 Clean-up after the 3.0.0 cutover. No database migration.

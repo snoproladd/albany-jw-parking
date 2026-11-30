@@ -1971,6 +1971,25 @@ b {
 }
 
 /* ── Timelines page layout & sizing ─────────────────────────────────── */
+
+/* Timelines (3.1.0): "Manage Sessions & Shifts" jumps to #day-sessions —
+   leave room for the sticky navbar above it. */
+.timeline-day-sessions {
+  scroll-margin-top: 6rem;
+}
+
+/* Shift card meta row (3.1.0): "·" only between items, never trailing. */
+.shift-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.15rem;
+}
+
+.shift-meta-item + .shift-meta-item::before {
+  content: "\00b7";
+  margin: 0 0.4rem;
+}
 .timeline-card-full {
   max-width: none;
 }

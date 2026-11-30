@@ -51,6 +51,13 @@
                  value="<%= volunteer ? `${volunteer.lastName}, ${volunteer.firstName}` : '' %>" />
           <div id="vs-search-results" class="vs-search-results"></div>
         </div>
+        <%# ── Volunteer dropdown: department's active volunteers ── %>
+        <select id="vs-volunteer-picker" class="form-select form-select-sm vs-volunteer-select" aria-label="Choose a volunteer">
+          <option value="" <%= volunteer ? '' : 'selected' %>>Choose volunteer…</option>
+          <% (volunteers || []).forEach(v => { %>
+            <option value="<%= v.id %>" <%= volunteer && Number(volunteer.id) === Number(v.id) ? 'selected' : '' %>><%= v.name %></option>
+          <% }) %>
+        </select>
       </div>
     <% } %>
 
@@ -67,22 +74,12 @@
     <%# ── Crew / department filter ────────────────────────── %>
     <div class="vs-crew-filters">
       <span class="vs-filter-label">Crew:</span>
-      <% [
-        { key: 'lots_and_garages', label: 'L&G' },
-        { key: 'signs',            label: 'Signs' },
-        { key: 'security',         label: 'Security' },
-        { key: 'dropoff_pickup',   label: 'D/P' },
-        { key: 'mobile_support',   label: 'MS' },
-        { key: 'desk',             label: 'Desk' },
-      ].forEach(d => {
-        const present = scheduleData.days.some(day =>
-          day.assignments.some(a => a.dept_key === d.key)
-        );
-      %>
-        <label class="vs-filter-chip <%= present ? '' : 'is-empty' %>">
+      <%# Chips come from the department's own crews (3.1.0). %>
+      <% (crewFilters || []).forEach(d => { %>
+        <label class="vs-filter-chip <%= d.present ? '' : 'is-empty' %>" data-crew-color="<%= d.color %>">
           <input type="checkbox" class="vs-crew-cb"
                  data-dept="<%= d.key %>"
-                 <%= present ? 'checked' : 'disabled' %> />
+                 <%= d.present ? 'checked' : 'disabled' %> />
           <%= d.label %>
         </label>
       <% }) %>
@@ -168,7 +165,7 @@
         <i class="fa-solid fa-magnifying-glass fa-2x text-muted d-block mb-3"></i>
         <p class="text-muted mb-1">Search for a volunteer to view their schedule.</p>
         <p class="text-muted small">
-          Use the search bar above to find a volunteer by name.
+          Pick a name from the list above, or search by name.
         </p>
       </div>
 
@@ -225,7 +222,7 @@
 
               <div class="vs-assignment" data-dept="<%= a.dept_key %>">
                 <div class="vs-assignment-header">
-                  <span class="vs-dept-stripe" data-dept="<%= a.dept_key %>"></span>
+                  <span class="vs-dept-stripe" data-dept="<%= a.dept_key %>" data-crew-color="<%= a.dept_color || '#6c757d' %>"></span>
                   <div class="vs-shift-info">
                     <span class="vs-shift-label"><%= a.shift_label %></span>
                     <% if (a.start_time || a.end_time) { %>
@@ -234,7 +231,7 @@
                       </span>
                     <% } %>
                   </div>
-                  <span class="vs-dept-badge" data-dept="<%= a.dept_key %>"><%= a.dept_name %></span>
+                  <span class="vs-dept-badge" data-dept="<%= a.dept_key %>" data-crew-color="<%= a.dept_color || '#6c757d' %>"><%= a.dept_name %></span>
                 </div>
 
                 <div class="vs-assignment-body">
@@ -252,6 +249,26 @@
                       <span class="vs-role-badge role-vol">Volunteer</span>
                     <% } %>
                   </div>
+
+                  <%# Overlapping shifts (3.1.0): conflicts (not allowed) in amber, %>
+                  <%# allowed double bookings in blue. %>
+                  <% if (a.conflict_with) { %>
+                    <div class="vs-overlap-row is-conflict" role="note">
+                      <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                      Schedule conflict with <strong><%= a.conflict_with %></strong>.
+                      Your overseer(s) will confirm which shift to work &mdash; please check with them before the convention.
+                      <% if (mode === 'oversight') { %>
+                        <span class="vs-overlap-tag">Not allowed</span>
+                      <% } %>
+                    </div>
+                  <% } %>
+                  <% if (a.double_with) { %>
+                    <div class="vs-overlap-row" role="note">
+                      <i class="fa-solid fa-clone me-1" aria-hidden="true"></i>
+                      Double booked with <strong><%= a.double_with %></strong>.
+                      Please see overseer(s) to coordinate between conflicting shifts.
+                    </div>
+                  <% } %>
 
                   <% if (a.slot_type !== 'keyman' && a.keyman) { %>
                     <div class="vs-leader-row">
@@ -273,10 +290,11 @@
                     </div>
                   <% } %>
 
-                  <% if (a.note) { %>
+                  <%# display_note drops "Overlap:" parts already shown in the callout. %>
+                  <% if (a.display_note) { %>
                     <div class="vs-note-row">
                       <i class="fa-solid fa-circle-info"></i>
-                      <span><%= a.note %></span>
+                      <span><%= a.display_note %></span>
                     </div>
                   <% } %>
                 </div>

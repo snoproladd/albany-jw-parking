@@ -90,12 +90,18 @@ export function clearHistory() {
 // ─────────────────────────────────────────────
 
 /**
- * Save a new slot assignment to the DB and push an undo entry.
+ * Persist a new slot assignment to the DB and push an undo entry.
  * The pill must already be in the dropzone before this is called.
+ *
+ * The server can refuse the slot (3.1.0, TODO #11): it no longer exists,
+ * someone is already in it, or the person is already on that location.
+ * Then nothing is recorded, a `scheduler:slotRefused` event carries the
+ * reason, and the caller takes the pill back off the grid.
  *
  * @param {HTMLElement} pill
  * @param {HTMLElement} dz
- * @returns {Promise<void>}
+ * @param {string|null} [note]
+ * @returns {Promise<{ ok: boolean, reason?: string|null, message?: string }>}
  */
 export async function recordAssign(pill, dz, note = null) {
   const volunteerId  = Number(pill.dataset.id);
@@ -103,7 +109,9 @@ export async function recordAssign(pill, dz, note = null) {
   const slotType     = dz.dataset.slotType;
   const slotIndex    = Number(dz.dataset.slotIndex);
 
-  if (!assignmentId || !volunteerId || !slotType || isNaN(slotIndex)) return;
+  if (!assignmentId || !volunteerId || !slotType || isNaN(slotIndex)) {
+    return { ok: false, reason: null, message: "That slot could not be saved." };
+  }
 
   try {
     const id = await _apiSave({
@@ -118,8 +126,12 @@ export async function recordAssign(pill, dz, note = null) {
     _redoStack = [];
     _undoStack.push({ type: 'assign', volunteerId, dz, dbId: id, note });
     _syncButtons();
+    return { ok: true };
   } catch (err) {
     console.error('[scheduler] recordAssign error:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    _announceRefusal(volunteerId, message);
+    return { ok: false, reason: /** @type {any} */ (err)?.reason ?? null, message };
   }
 }
 
@@ -202,6 +214,7 @@ export async function undo() {
         _movePillToDz(pill, cmd.dz);
       } catch (err) {
         console.error("[scheduler] undo unassign error:", err);
+        _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
         _undoStack.push(cmd);
         _syncButtons();
         return;
@@ -240,6 +253,7 @@ export async function redo() {
         _movePillToDz(pill, cmd.dz);
       } catch (err) {
         console.error("[scheduler] redo assign error:", err);
+        _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
         _redoStack.push(cmd);
         _syncButtons();
         return;
@@ -331,9 +345,26 @@ async function _apiSave(data) {
     },
     body: JSON.stringify(data),  // note is included when present in data
   });
-  const json = await res.json();
-  if (!json.success) throw new Error(json.error || "Save failed");
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success) {
+    // 409 carries `reason` (see SLOT_REFUSAL_MESSAGES in lib/dbSync.js).
+    throw Object.assign(new Error(json.error || "Save failed"), { reason: json.reason ?? null });
+  }
   return json.id;
+}
+
+/**
+ * Tell the page a slot save failed, so it can show why (3.1.0, TODO #11).
+ * schedulerDomActions.js listens for `scheduler:slotRefused`.
+ *
+ * @param {number} volunteerId
+ * @param {string} message
+ * @returns {void}
+ */
+function _announceRefusal(volunteerId, message) {
+  document.dispatchEvent(new CustomEvent("scheduler:slotRefused", {
+    detail: { volunteerId, message },
+  }));
 }
 
 /**

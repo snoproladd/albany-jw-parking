@@ -264,7 +264,7 @@ function buildTimelinesSessionsTour() {
         steps.push({
             id: 'tls-accordion',
             title: 'Sessions accordion',
-            text: 'Each session is an expandable panel. The header shows the name, time range, and how many shifts it contains. The first session is expanded by default after a page load.',
+            text: 'Each session is an expandable panel. The header shows the name, time range, and how many shifts it contains. Sessions start collapsed — opening one closes any other that is open.',
             attachTo: { element: '#timelineAccordion .accordion-header', on: 'top' },
             beforeShowPromise: ensureFirstSessionOpen,
             buttons: null,
@@ -286,7 +286,7 @@ function buildTimelinesSessionsTour() {
         steps.push({
             id: 'tls-shift-form',
             title: 'Shift form',
-            text: '<strong>Event Type</strong> sets the badge color and category. <strong>Scheduler Dept</strong> is critical — it controls which column this shift appears in on the Scheduler page. <strong>SMS Code</strong> is the short code volunteers text back to confirm their assignment. Toggle <strong>Invitable</strong> to make this shift available in Campaign Center messaging.',
+            text: '<strong>Event Type</strong> sets the badge color and category. <strong>Scheduler Dept</strong> is critical — it controls which column this shift appears in on the Scheduler page. <strong>SMS Code</strong> is the short code volunteers text back to confirm their assignment. Toggle <strong>Invitable</strong> to make this shift available in Campaign Center messaging. <strong>Allow double booking</strong> opens a list of crews: tick the ones whose shifts may overlap this one in the Scheduler (the shift\'s own crew has its own switch, <strong>Allow overlapping shifts of the same crew</strong>).',
             attachTo: { element: '#shiftFormPanel .modal-dialog', on: 'right' },
             beforeShowPromise() { return clickToOpenModal('.add-shift-btn', 'shiftFormPanel'); },
             when: { hide() { closeTourModal('shiftFormPanel'); } },

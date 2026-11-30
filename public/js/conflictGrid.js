@@ -219,6 +219,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Helpers ─────────────────────────────────────────────────────
   /**
+   * Whether two overlapping shifts are an allowed double booking (3.1.0):
+   * either shift lists the other's crew (Timelines → Allow double booking).
+   *
+   * @param {{ department?: string, double_booking?: string[] }} a
+   * @param {{ department?: string, double_booking?: string[] }} b
+   * @returns {boolean}
+   */
+  function doubleBookingAllowed(a, b) {
+    const aKeys = a.double_booking || [];
+    const bKeys = b.double_booking || [];
+    return aKeys.includes(b.department) || bKeys.includes(a.department);
+  }
+
+  /**
    * Check whether two time ranges overlap (exclusive endpoints).
    *
    * @param {number} aStart
@@ -295,7 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Build lookup: volunteer → array of assigned shift objects
-    /** @type {Map<number, Array<{shift_id:number, day_id:number, start_mins:number, end_mins:number}>>} */
+    /** @type {Map<number, Array<{shift_id:number, shift_label:string, day_id:number, start_mins:number, end_mins:number, department:string, double_booking:string[]}>>} */
     const volShiftMap = new Map();
     for (const a of assignments) {
       const sh = shifts.find((s) => s.shift_id === a.shift_id);
@@ -305,9 +319,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       volShiftMap.get(a.volunteer_id).push({
         shift_id: sh.shift_id,
+        shift_label: sh.shift_label,
         day_id: sh.day_id,
         start_mins: sh.start_mins,
         end_mins: sh.end_mins,
+        // Needed by doubleBookingAllowed() (3.1.0).
+        department: sh.department,
+        double_booking: sh.double_booking || [],
       });
     }
 
@@ -456,7 +474,10 @@ document.addEventListener("DOMContentLoaded", () => {
           );
 
           // Shift conflict: assigned to another shift on same day that overlaps.
+          // Overlaps the shifts allow (double booking by crew, 3.1.0) are
+          // collected separately and shown as DB, not as a conflict.
           const scShifts = [];
+          const dbShifts = [];
           if (isAssigned) {
             for (const other of myShifts) {
               if (
@@ -469,7 +490,8 @@ document.addEventListener("DOMContentLoaded", () => {
                   other.end_mins,
                 )
               ) {
-                scShifts.push(other);
+                if (doubleBookingAllowed(sh, other)) dbShifts.push(other);
+                else scShifts.push(other);
               }
             }
           }
@@ -493,6 +515,12 @@ document.addEventListener("DOMContentLoaded", () => {
             td.classList.add("cg-cell-xpc");
             td.title = "Assigned during blackout";
             cgState = "xpc";
+          } else if (isAssigned && dbShifts.length > 0) {
+            td.textContent = "DB";
+            td.classList.add("cg-cell-db");
+            td.title =
+              "Allowed double booking — also on " +
+              dbShifts.map((s) => s.shift_label).join(", ");
           } else if (isAssigned) {
             td.textContent = "X";
             td.classList.add("cg-cell-assigned");

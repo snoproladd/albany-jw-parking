@@ -74,8 +74,18 @@ Schema highlights:
     former `department` (NVARCHAR) and `event_type_id` (INT FK) columns.
   - `schedule_assignments.vol_min / vol_max` — flanking `volunteer_need`
     (vol_ideal) for slot sizing and color-coding
+  - `shift_double_booking` — which crews (`scheduler_categories`) a shift may
+    overlap with in the Scheduler (3.1.0): `shift_id`, `category_id`,
+    `department_id` (row-level security); PK `(shift_id, category_id)`,
+    cascades on shift or crew delete. Two overlapping placements are allowed
+    when either shift lists the other's crew
   - `shift_slot_assignments` — live scheduler assignments (volunteer → slot);
-    one row per slot, cascades on schedule_assignment delete
+    one row per slot, cascades on schedule_assignment delete. Unique keys:
+    `uq_ssa_slot` (one person per slot) and `uq_ssa_assignment_volunteer`
+    (one place per person per location, 3.1.0). The slots a location has
+    follow the Scheduler grid: KM / KA slot 0 when the shift has them, and
+    volunteer slots 0..n-1 with n = max(0, Max (or Target) − KM − KA)
+    (`slotCapacitySql()` in `lib/dbSync.js`)
 - `scheduler_categories` — shift categories replacing `dbo.event_types`.
   Fields: `dept_key` (stable machine key, unique), `name` (editable display
   label), `color` (hex), `is_sensitive BIT` (controls schedule visibility),

@@ -448,3 +448,54 @@
         color: #78350f;
     }
 }
+
+/* Overlap callouts (3.1.0): the person is also on an overlapping shift.
+   "double" = allowed double booking (still affects manpower);
+   "conflict" = an overlap the shifts don't allow. */
+.report-vol-overlap {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.report-vol-overlap i {
+    font-size: 0.6rem;
+    margin-right: 0.15rem;
+}
+
+.report-vol-overlap.is-double {
+    color: #055160;
+}
+
+.report-vol-overlap.is-conflict {
+    color: #b02a37;
+}
+
+.report-shift-overlaps {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #055160;
+    background: #cff4fc;
+    border: 1px solid #9eeaf9;
+    border-radius: 0.75rem;
+    padding: 0.05rem 0.4rem;
+    margin-left: 0.4rem;
+    white-space: nowrap;
+}
+
+@media print {
+    .report-vol-overlap.is-double,
+    .report-shift-overlaps {
+        color: #032830;
+    }
+
+    .report-vol-overlap.is-conflict {
+        color: #58151c;
+    }
+
+    .report-shift-overlaps {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
