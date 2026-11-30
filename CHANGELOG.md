@@ -3,7 +3,7 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [3.0.0] — 2026-12-XX
+## [3.0.0] — 2026-11-30
 
 Multi-department release. Departments share one site and one database, kept
 apart by SQL Server row-level security; positions with a permission catalogue
