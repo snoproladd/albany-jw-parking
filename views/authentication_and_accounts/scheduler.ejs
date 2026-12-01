@@ -12,6 +12,7 @@
   <link rel="stylesheet" type="text/css" href="/styles/schedulerPublish.css" />
   <link rel="stylesheet" type="text/css" href="/styles/blackoutTimeline.css" />
   <link rel="stylesheet" type="text/css" href="/styles/rendezvous.css" />
+  <link rel="stylesheet" type="text/css" href="/styles/fixHandoff.css" />
   <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles/fonts.css" />
@@ -156,6 +157,8 @@
          MAIN SCHEDULE AREA
     ═══════════════════════════ --%>
     <div class="scheduler-content-area">
+      <%# Schedule Analysis "Go fix it" banner (3.5.0), filled by /js/schedulerFix.js %>
+      <div id="schedulerFixSlot" class="scheduler-fix-slot"></div>
       <div id="schedulerBannerSlot" class="scheduler-banner-slot d-none"></div>
       <main class="scheduler-main" id="schedulerMain">
       <div class="sched-peek sched-peek--left d-none" id="schedPeekLeft">
@@ -212,6 +215,7 @@
   <script src="/js/permissions.js" defer></script>
   <script src="/vendor/agnostic-draggable.js" defer></script>
   <script src="/js/crewColors.js" defer></script>
+  <script src="/js/fixHandoff.js" defer></script>
   <script type="module" src="/js/scheduler.js"></script>
   <script type="module" src="/js/tours/schedulerTour.js"></script>
 </body>

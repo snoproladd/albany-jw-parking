@@ -11,13 +11,16 @@
  *
  * The selected day and the pool's search, filters and sort are remembered
  * for the tab (schedulerState.js) and restored on load; a restored day takes
- * the place of auto-selecting today's convention day.
+ * the place of auto-selecting today's convention day. Opened from a Schedule
+ * Analysis "Go fix it" link (schedulerFix.js), the finding's day is selected
+ * instead.
  */
 
 import { initDomEvents } from "./schedulerDomEvents.js";
 import { initDomActions, refreshAttendanceBadges } from "./schedulerDomActions.js";
 import { preloadRendezvousForDay, clearRendezvousCache } from "./rendezvous.js";
 import { initSchedulerState, restoreSchedulerState } from "./schedulerState.js";
+import { startFixLanding } from "./schedulerFix.js";
 
 // ─────────────────────────────────────────────
 //  Attendance poller
@@ -134,5 +137,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDomEvents();
   initSchedulerState();
   await initDomActions();
+  // Opened from a Schedule Analysis finding (3.5.0): its day wins over the
+  // tab's saved day and today's.
+  if (startFixLanding()) return;
   if (!restoreSchedulerState()) _autoSelectTodayIfInConvention();
 });

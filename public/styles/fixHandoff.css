@@ -1,0 +1,99 @@
+/* =============================================================================
+   fixHandoff.css — "Go fix it" landings from Schedule Analysis (3.5.0)
+   Banner at the top of the Scheduler / Timelines, and the highlight on the
+   seats, people or locations a finding is about. Used with /js/fixHandoff.js.
+   ============================================================================= */
+
+.fix-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin: 0.5rem 0;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--bs-warning-border-subtle);
+    border-left: 4px solid var(--bs-warning);
+    border-radius: 0.375rem;
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-body-color);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.fix-banner-icon {
+    margin-top: 0.15rem;
+    color: var(--bs-warning-text-emphasis);
+}
+
+.fix-banner-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.fix-banner-todo,
+.fix-banner-ai,
+.fix-banner-note {
+    margin-top: 0.25rem;
+}
+
+.fix-banner-ai,
+.fix-banner-note {
+    color: var(--bs-secondary-color);
+}
+
+.fix-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.45rem;
+}
+
+.fix-banner-close {
+    flex-shrink: 0;
+}
+
+/* The seats, people or location a finding is about */
+.fix-target {
+    outline: 3px solid var(--bs-warning);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+}
+
+.fix-target-pulse {
+    animation: fix-target-pulse 0.9s ease-in-out 3;
+}
+
+@keyframes fix-target-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.65);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(255, 193, 7, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fix-target-pulse {
+        animation: none;
+    }
+}
+
+@media print {
+    .fix-banner {
+        display: none;
+    }
+
+    .fix-target {
+        outline: none;
+    }
+}
+
+/* Scheduler: the banner's place above the day banner */
+.scheduler-fix-slot {
+    flex-shrink: 0;
+    padding: 0 1.5rem;
+}
+
+.scheduler-fix-slot:empty {
+    display: none;
+}

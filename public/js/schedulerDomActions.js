@@ -1609,6 +1609,7 @@ export async function initDomActions() {
       if (!data.success) {
         console.error("[scheduler] schedule API error:", data.error);
         _setState("nodata");
+        _announceDayReady(dayId, false);
         return;
       }
 
@@ -1617,6 +1618,7 @@ export async function initDomActions() {
 
       if (dayLabels.length === 0) {
         _setState("nodata");
+        _announceDayReady(dayId, false);
         return;
       }
 
@@ -1627,6 +1629,7 @@ export async function initDomActions() {
       const _hasMeetingShifts = (dayData.meetings?.length || 0) > 0;
       if (!dayData || (!_hasDeptShifts && !_hasMeetingShifts)) {
         _setState("nodata");
+        _announceDayReady(dayId, false);
         return;
       }
 
@@ -1638,10 +1641,28 @@ export async function initDomActions() {
       await _loadDayBlackouts(_currentDayId);
       // Then load saved slot assignments — badges are applied using live conflict state
       await _loadDayAssignments(_currentDayId);
+      _announceDayReady(dayId, true);
     } catch (err) {
       console.error("[scheduler] schedule fetch error:", err);
       _setState("nodata");
+      _announceDayReady(dayId, false);
     }
+  }
+
+  /**
+   * Tell listeners a day has finished loading (3.5.0; schedulerFix.js waits
+   * for it before highlighting a Schedule Analysis finding).
+   *
+   * @param {number|string} dayId
+   * @param {boolean} hasGrid  False when the day has no shifts or failed to load.
+   * @returns {void}
+   */
+  function _announceDayReady(dayId, hasGrid) {
+    document.dispatchEvent(
+      new CustomEvent("scheduler:dayReady", {
+        detail: { dayId: Number(dayId), hasGrid },
+      }),
+    );
   }
 
   /**

@@ -1065,7 +1065,9 @@ Expand a session to manage its shifts. Each shift has:
   dedicated "Meetings" column in the Scheduler, and use the `MT` SMS code prefix.
   Toggling this on hides the department selector.
 - **Label** — display name for the shift
-- **Start / End time** — use the native time picker (AM/PM) to avoid ambiguity
+- **Start / End time** — use the native time picker (AM/PM) to avoid ambiguity.
+  The end must be after the start *(3.5.0)*; a shift can't run past midnight
+  (split it into two).
 - **Scheduler Dept** — which crew column the shift occupies in the Scheduler grid.
   Hidden when the Parking Meeting toggle is on.
 - **Schedule Assignments** — locations attached to this shift. *(3.4.0)*
@@ -1265,9 +1267,13 @@ color-coding renders correctly.
      else just took it, or the person is already on that location — the pill
      comes back off the grid and a **Not placed** box says why. Reload the
      Scheduler if someone else is scheduling at the same time.
+   - **Aiming (3.5.0):** a seat takes the drop when your **mouse pointer** is
+     over it, and the seat that will take it lights up blue and grows a little.
+     Over the grid the dragged name shrinks to a round chip with the person's
+     initials (full name in a label underneath), so it doesn't cover the seats.
    - **Auto-routing:** dropping a pill on an occupied seat places the person in
-     the next empty seat of the same role at that location. If that role has no
-     empty seat, the drop is rejected.
+     the next empty seat of the same role at that location — that seat lights
+     up while you hover. If that role has no empty seat, the drop is rejected.
    - **Short shifts:** shift blocks that are too short to display all their drop
      zones show a gradient fade at the bottom. Hover over the block for about one
      second and it expands to reveal the full set of slots. Moving the mouse away
@@ -1808,6 +1814,8 @@ changed since the last run, the cached result is returned immediately.
 | **Understaffed Slot** | A crew role at a location has fewer people than its Min (3.4.0: per role, e.g. "short of Wand: 1 of 2") |
 | **Missing Lead** | A lead role (e.g. Keyman) at a location is below its Min (3.4.0; high) |
 | **Role Requirement** | Someone is seated in a role whose requirement (permission or position) they don't meet — e.g. placed before the requirement was set (3.4.0; medium) |
+| **Bad Shift Times** | A shift ends at or before it starts, so the Scheduler draws it collapsed and its seats can't be reached (3.5.0; high; **Fix in Timelines** opens the shift with **Edit shift**) |
+| **Duplicate Location** | A location is attached to a shift twice; both copies are drawn on top of each other and one person can be placed in both (3.5.0; high; **Fix in Timelines** highlights the extra copy to remove) |
 | **AI Observation** | Patterns identified by AI not covered by the rules above |
 
 #### Severity and confidence
@@ -1835,6 +1843,25 @@ Click any violation header to expand and see:
   removes the volunteer from the named shift directly from the panel and
   refreshes the grid.
 - **View Blackouts** — opens the read-only blackout timeline for the volunteer.
+- **Fix in Scheduler** *(3.5.0)* — on every rule finding except the set-up
+  ones (Bad Shift Times, Duplicate Location), which get **Fix in Timelines**. Opens the Scheduler
+  in a new tab at the finding's day, with what it's about highlighted: the
+  location's seats of the role for **Missing Lead** and **Understaffed** (the
+  empty ones), or the person's name on the finding's shift(s) for overlaps,
+  blackouts, overloads and **Role Requirement**. A banner at the top repeats
+  the finding and says what to do (and the AI suggestion, if there is one);
+  close it with ✕. A shift too short to show all its seats is outlined too —
+  hover it to open it. If the person or location has moved since the
+  analysis ran, or its crew column is hidden, the banner says so.
+- **Change numbers in Timelines** *(3.5.0)* — on **Missing Lead** and
+  **Understaffed**, for when the fix is the numbers rather than a person.
+  Opens Timelines at the day with the shift's session open, the shift and
+  location highlighted, and an **Edit seats** button for that location's
+  Min / Target / Max. The Scheduler's banner has the same button, and
+  Timelines' has **Open in Scheduler**.
+- The finding's text is passed to the new tab privately (not in the page
+  address) and deleted once read. Findings from before 3.5.0 highlight the
+  whole shift instead of the location's seats.
 - **Acknowledge** — marks the violation as reviewed and moves it to the
   collapsed "N acknowledged" section at the bottom.
 

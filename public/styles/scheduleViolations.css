@@ -525,3 +525,13 @@
     color: var(--bs-body-color);
     text-decoration: none;
 }
+
+/* "Go fix it" links (3.5.0, /js/fixHandoff.js) */
+.sv-action-btn--fix {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+}
+
+.sv-action-btn--fix:hover {
+    background: var(--bs-primary-bg-subtle);
+}

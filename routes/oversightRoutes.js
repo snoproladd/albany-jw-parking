@@ -3271,6 +3271,15 @@ export function oversightRouter({
           error: "Invalid time format. Use HH:MM or H:MM AM/PM.",
         });
 
+      // A shift must end after it starts (3.5.0). Overnight shifts aren't
+      // supported: the Scheduler grid, conflicts and alerts all work within
+      // one convention day, and a backwards shift drew as a collapsed block.
+      if (normEnd <= normStart)
+        return res.status(400).json({
+          success: false,
+          error: "The shift must end after it starts. Shifts can't run past midnight — split it into two shifts on consecutive days.",
+        });
+
       try {
         const id = await createShift({
           session_id: Number(session_id),
@@ -3361,6 +3370,15 @@ export function oversightRouter({
         return res.status(400).json({
           success: false,
           error: "Invalid time format. Use HH:MM or H:MM AM/PM.",
+        });
+
+      // A shift must end after it starts (3.5.0). Overnight shifts aren't
+      // supported: the Scheduler grid, conflicts and alerts all work within
+      // one convention day, and a backwards shift drew as a collapsed block.
+      if (normEnd <= normStart)
+        return res.status(400).json({
+          success: false,
+          error: "The shift must end after it starts. Shifts can't run past midnight — split it into two shifts on consecutive days.",
         });
 
       try {
@@ -3472,6 +3490,9 @@ export function oversightRouter({
         });
         return res.json({ success: true, id });
       } catch (err) {
+        // 3.5.0: one location once per shift.
+        if (err?.code === "location_already_on_shift")
+          return res.status(409).json({ success: false, error: err.message });
         (logError || console.error)("timelines/assignments POST error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }

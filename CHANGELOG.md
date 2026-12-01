@@ -3,6 +3,72 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.5.0] — 2026-12-01
+
+Schedule Analysis findings link to where they can be fixed (TODO #27, the
+first piece of #22 Scheduler navigation).
+
+### Upgrading
+- Run `scripts/migrations/schedule_violation_links.sql` **before deploying**
+  (local, then production). It adds `schedule_violations.schedule_assignment_id`
+  and `.role_id`.
+
+### Added
+- **Fix in Scheduler** on every rule finding (Conflict Grid → Schedule
+  Analysis). Opens the Scheduler in a new tab at the finding's day and
+  highlights what it is about: the location's (empty) seats of the role for
+  Missing Lead and Understaffed, or the person's name on the finding's
+  shift(s) for overlaps, blackouts, overloads and Role Requirement.
+- **Change numbers in Timelines** on Missing Lead and Understaffed: opens
+  the day with the shift's session open, the shift and location highlighted,
+  and an **Edit seats** button for that location's seats by role.
+- **Banner** on the page it opens: the finding's type and text, what to do
+  there, the AI suggestion if any, a note when the person or location has
+  moved or its crew column is hidden, and buttons to the other page.
+- `public/js/fixHandoff.js` (shared: links, hand-over, banner, highlight),
+  `public/js/schedulerFix.js`, `public/js/timelinesFix.js`,
+  `public/styles/fixHandoff.css`. The Scheduler now announces
+  `scheduler:dayReady` when a day has finished loading.
+
+- **Schedule Analysis: Bad Shift Times and Duplicate Location** (high), with
+  **Fix in Timelines**. A shift that ends at or before it starts draws as a
+  collapsed block whose seats can't be reached; a location attached to a
+  shift twice draws both copies on top of each other, so one person can be
+  placed in both (found on Saturday Signs · Morning). `getShiftSetupProblemsForYear()`
+  in dbSync; the migration widens the type check.
+- **Easier drops in the Scheduler.** A seat now takes the drop when the
+  mouse pointer is over it (it went by the centre of the dragged name, which
+  is held by its left edge and is wider than a seat). The seat that will
+  take the drop lights up and grows a little; over a taken seat, the empty
+  seat of the same role the name will go to lights up instead. (The old
+  hover highlight was never shown: the library's class name didn't match the
+  stylesheet.)
+- **Compact drag over the grid.** A dragged name shrinks to a seat-sized
+  chip with the person's initials, centred on the pointer, with the full
+  name in a small label under it, so it no longer covers the seats being
+  aimed at. Over the pool it is the full card again.
+
+### Changed
+- Schedule Analysis saves the location and crew role of Missing Lead,
+  Understaffed and Role Requirement findings (`insertScheduleViolation`,
+  `getLatestScheduleViolationRun`, `getRoleRequirementGapsForYear`).
+- **Timelines refuses a shift that doesn't end after it starts** ("Shifts
+  can't run past midnight — split it into two shifts"), on create and edit.
+- **A location can be on a shift only once.** Adding it again is refused
+  ("That location is already on this shift."); Copy Day copies a location
+  attached twice on the source shift once.
+
+### Fixed
+- Highlighting a finding in the Scheduler scrolled the whole page, which put
+  drag-and-drop out of line with the pointer until the window was resized.
+  Only the grid area scrolls now.
+
+### Privacy
+- The page address carries ids only. The finding's text (which can name
+  people) goes to the new tab through browser storage under a one-time key,
+  is deleted as soon as it is read, and unread hand-overs are cleared after
+  an hour.
+
 ## [3.4.0] — 2026-12-01
 
 Crew roles: every seat on a shift location belongs to one of the crew's

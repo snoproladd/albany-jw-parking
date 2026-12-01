@@ -63,7 +63,7 @@ function buildConflictGridTour() {
     steps.push({
         id: "cg-violations-detail",
         title: "Working through violations",
-        text: "Violations are grouped by severity and surfaced as an actionable list instead of a grid. Each entry can include an AI suggestion, and some let you respond to a clarifying question and re-analyze. <strong>Acknowledge</strong> dismisses a violation without changing the schedule; the remove buttons pull a volunteer directly out of the conflicting shift. Standing rules that shape the AI's analysis are listed at the top, with a link to manage them.",
+        text: "Violations are grouped by severity and surfaced as an actionable list instead of a grid. Each entry can include an AI suggestion, and some let you respond to a clarifying question and re-analyze. <strong>Acknowledge</strong> dismisses a violation without changing the schedule; the remove buttons pull a volunteer directly out of the conflicting shift; <strong>Fix in Scheduler</strong> (and, for staffing, <strong>Change numbers in Timelines</strong>) opens that page in a new tab with the problem highlighted and the finding's text on top. Standing rules that shape the AI's analysis are listed at the top, with a link to manage them.",
         buttons: null,
     });
 

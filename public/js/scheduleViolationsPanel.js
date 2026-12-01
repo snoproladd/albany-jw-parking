@@ -8,7 +8,9 @@
  * Violations are grouped by severity (critical → high → medium → low → info),
  * each group collapsible. Critical and high start expanded; others start closed.
  *
- * Action buttons per violation type:
+ * Action buttons per violation type (every rule finding with a shift also
+ * gets "Fix in Scheduler", and staffing findings "Change numbers in
+ * Timelines" — 3.5.0, /js/fixHandoff.js):
  *  - time_overlap:         Remove from ShiftA / Remove from ShiftB
  *  - double_booking:       same as time_overlap (allowed overlap, 3.1.0)
  *  - blackout_violation:   Remove from Shift (the conflicting assignment)
@@ -470,6 +472,25 @@
    * @param {HTMLElement} container
    */
   function _buildScheduleActions(v, container) {
+    // "Go fix it" (3.5.0): open the Scheduler (and Timelines for staffing
+    // numbers) in a new tab at this finding, with its text carried over.
+    if (window.FixHandoff) {
+      window.FixHandoff.linksFor(v).forEach(function (link) {
+        var fixBtn = document.createElement("button");
+        fixBtn.type = "button";
+        fixBtn.className = "sv-action-btn sv-action-btn--fix";
+        fixBtn.title = "Opens in a new tab, at this finding";
+        fixBtn.innerHTML =
+          '<i class="fa-solid ' + link.icon + ' me-1"></i>' + _esc(link.label) +
+          '<i class="fa-solid fa-arrow-up-right-from-square ms-1 small"></i>';
+        fixBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          window.FixHandoff.open(v, link.target);
+        });
+        container.appendChild(fixBtn);
+      });
+    }
+
     if (v.acknowledged) return;
 
     var shifts = (window.cgData && window.cgData.shifts) || [];
@@ -778,6 +799,8 @@
       understaffed: "Understaffed Slot",
       missing_lead: "Missing Lead",
       role_requirement: "Role Requirement",
+      bad_shift_times: "Bad Shift Times",
+      duplicate_location: "Duplicate Location",
       daily_load: "Daily Load",
       coverage_gap: "Coverage Gap",
       ai_observation: "AI Observation",

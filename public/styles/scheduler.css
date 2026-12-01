@@ -181,6 +181,53 @@
     pointer-events: none;
 }
 
+/* Compact drag chip over the grid (3.5.0, schedulerDraggable.js): the
+   person's initials in a seat-sized circle, centred on the pointer, with
+   the full name in a label underneath. The drag keeps the helper's corner
+   where the name was grabbed, so schedulerDraggable.js measures that and
+   sets --chip-dx / --chip-dy to bring the chip's centre onto the pointer. */
+.pill-drag-helper.is-compact {
+    width: 34px !important;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    transform: translate(var(--chip-dx, 0px), var(--chip-dy, 0px));
+}
+
+.pill-drag-helper.is-compact > * {
+    display: none !important;
+}
+
+.pill-drag-helper.is-compact::before {
+    content: attr(data-initials);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--bs-primary-text-emphasis);
+    letter-spacing: 0.02em;
+}
+
+.pill-drag-helper.is-compact::after {
+    content: attr(data-full-name);
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.05rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--bs-body-color);
+    color: var(--bs-body-bg);
+}
+
 .pill-name {
     font-size: 0.72rem;
     font-weight: 500;
@@ -593,16 +640,39 @@
     justify-content: center;
     flex: 0 0 calc((100% - 4px) / 3);
     font-size: 0.7rem;
-    transition: background-color 0.1s, border-color 0.1s;
+    transition: background-color 0.1s, border-color 0.1s, transform 0.1s;
     overflow: hidden;
 }
 
-/* Highlight applied by agnostic-draggable when the drag is over
-   an accepting drop zone */
-.scheduler-dropzone.drop-target {
+/* The seat that will take the drop (3.5.0): the seat under the pointer
+   (agnostic-draggable adds .ui-droppable-hover), or — over a taken seat —
+   the empty seat of the same role the name is routed to
+   (.drop-target-routed, schedulerDraggable.js). It grows a little and
+   comes to the front so it is easy to see. */
+.scheduler-dropzone.drop-target,
+.scheduler-dropzone.ui-droppable-hover:not(:has(.name-pill)),
+.scheduler-dropzone.drop-target-routed {
     background: var(--bs-primary-bg-subtle);
     border-color: var(--bs-primary);
     border-style: solid;
+    box-shadow: 0 0 0 2px var(--bs-primary);
+    transform: scale(1.06);
+    position: relative;
+    z-index: 5;
+}
+
+/* A taken seat under the pointer: the name goes to the routed seat */
+.scheduler-dropzone.ui-droppable-hover:has(.name-pill) {
+    border-style: dotted;
+    border-color: var(--bs-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scheduler-dropzone.drop-target,
+    .scheduler-dropzone.ui-droppable-hover,
+    .scheduler-dropzone.drop-target-routed {
+        transform: none;
+    }
 }
 
 /* Required slot — must be filled */
@@ -1925,4 +1995,4 @@
 .scheduler-quick-link:hover {
     background: rgba(255, 255, 255, 0.12);
     color: var(--bs-body-color);
-}
+}

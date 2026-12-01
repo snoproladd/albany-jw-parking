@@ -11,6 +11,19 @@
  * Upgrade, or a lower seat). A drop on a taken seat goes to the next empty
  * seat of the same role.
  *
+ * Aiming (3.5.0): a seat takes the drop when the mouse pointer is over it
+ * (tolerance 'pointer'; the library's default 'intersect' went by the
+ * centre of the dragged name, which is held by its left edge and is wider
+ * than a seat, so small seats were easy to miss). The seat under the pointer
+ * lights up (the library's .ui-droppable-hover, styled in scheduler.css);
+ * over a taken seat, the empty seat the name will be routed to lights up
+ * instead (.drop-target-routed).
+ *
+ * Compact drag (3.5.0): over the grid area (#schedulerMain) the dragged name
+ * shrinks to a seat-sized chip with the person's initials, centred on the
+ * pointer, with the full name in a small label under it, so it no longer
+ * covers the seats being aimed at. Over the pool it is the full card again.
+ *
  * Depends on agnostic-draggable.js being loaded as a UMD script before
  * this module executes (i.e. before scheduler.js is imported).
  */
@@ -87,11 +100,37 @@ export function makeDroppable(el, options = {}, handlers = {}) {
   boundDroppables.add(el);
 
   const mergedOptions = {
+    tolerance: "pointer",
     ...options,
     accept: (draggable) => canDrop(draggable, el),
   };
 
-  return new Droppable(el, mergedOptions, handlers);
+  const mergedHandlers = { ...handlers };
+  if (el.classList.contains("scheduler-dropzone")) {
+    mergedHandlers["droppable:over"] = (event) => {
+      _clearRouted();
+      const target = _resolveDropTarget(event.draggable.element, el);
+      if (target !== el) target.classList.add("drop-target-routed");
+      handlers["droppable:over"]?.(event);
+    };
+    mergedHandlers["droppable:out"] = (event) => {
+      _clearRouted();
+      handlers["droppable:out"]?.(event);
+    };
+  }
+
+  return new Droppable(el, mergedOptions, mergedHandlers);
+}
+
+/**
+ * Remove the "will land here" mark from any routed seat.
+ *
+ * @returns {void}
+ */
+function _clearRouted() {
+  document.querySelectorAll(".drop-target-routed").forEach((dz) => {
+    dz.classList.remove("drop-target-routed");
+  });
 }
 
 /**
@@ -155,10 +194,94 @@ export function onDragStart(event) {
   if (helper !== pill) {
     helper.style.width = `${pill.offsetWidth}px`;
     helper.classList.add("pill-drag-helper");
-
+    helper.dataset.initials = _initials(pill);
+    helper.dataset.fullName = _fullName(pill);
+    _startCompactTracking(helper);
   }
 
   pill.classList.add("pill-dragging");
+}
+
+/** The pointermove listener of the drag in progress, if any. @type {((e: PointerEvent) => void)|null} */
+let _compactListener = null;
+
+/**
+ * Switch the drag helper between the full card and the compact initials
+ * chip as the pointer enters and leaves the grid area.
+ *
+ * @param {HTMLElement} helper
+ * @returns {void}
+ */
+function _startCompactTracking(helper) {
+  _stopCompactTracking();
+  const grid = document.getElementById("schedulerMain");
+  if (!grid) return;
+  /** Where the name was grabbed, from its top-left corner. @type {{x:number,y:number}|null} */
+  let grab = null;
+  let frame = 0;
+  _compactListener = (e) => {
+    const r = grid.getBoundingClientRect();
+    const inside =
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const x = e.clientX;
+    const y = e.clientY;
+    cancelAnimationFrame(frame);
+    // After the library has moved the helper for this pointer position.
+    frame = requestAnimationFrame(() => {
+      // The library keeps the helper at the point where the name was
+      // grabbed, which differs each drag (its cursorAt option isn't
+      // supported). Measure it once, before the chip is drawn, and shift the
+      // chip by it so the chip's centre sits on the pointer.
+      if (!grab && !helper.classList.contains("is-compact")) {
+        const h = helper.getBoundingClientRect();
+        grab = { x: x - h.left, y: y - h.top };
+        helper.style.setProperty("--chip-dx", `${Math.round(grab.x - COMPACT_CHIP_PX / 2)}px`);
+        helper.style.setProperty("--chip-dy", `${Math.round(grab.y - COMPACT_CHIP_PX / 2)}px`);
+      }
+      helper.classList.toggle("is-compact", inside && !!grab);
+    });
+  };
+  document.addEventListener("pointermove", _compactListener, { passive: true });
+}
+
+/** Size of the compact drag chip in px (matches .pill-drag-helper.is-compact). */
+const COMPACT_CHIP_PX = 34;
+
+/**
+ * Stop switching the drag helper (drag ended).
+ *
+ * @returns {void}
+ */
+function _stopCompactTracking() {
+  if (_compactListener) document.removeEventListener("pointermove", _compactListener);
+  _compactListener = null;
+}
+
+/**
+ * Initials for the compact drag chip: first and last name, suffix left out
+ * ("Alan Page Jr." → "AP").
+ *
+ * @param {HTMLElement} pill
+ * @returns {string}
+ */
+function _initials(pill) {
+  const first = String(pill.dataset.firstName || "").trim();
+  const last = String(pill.dataset.lastName || "").trim();
+  const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+  return initials || "?";
+}
+
+/**
+ * "First Last" for the label under the compact drag chip.
+ *
+ * @param {HTMLElement} pill
+ * @returns {string}
+ */
+function _fullName(pill) {
+  return [pill.dataset.firstName, pill.dataset.lastName]
+    .map((n) => String(n || "").trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -169,6 +292,8 @@ export function onDragStart(event) {
  */
 export function onDragStop(event) {
   event.source.classList.remove("pill-dragging");
+  _clearRouted();
+  _stopCompactTracking();
 }
 
 /**
