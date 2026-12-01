@@ -4,7 +4,9 @@
     Colours are applied by /js/crewColors.js (or the page's own script) from
     data-crew-color, so there is no inline style.
 
-    @param {Array<{key:string, name:string, color:string|null}>} crews
+    Since 3.7.0 a crew's icon (set on crew setup) shows before its name.
+
+    @param {Array<{key:string, name:string, color:string|null, icon?:string|null}>} crews
     @param {string} [crewsLabel]  Text before the chips (default "Your crews").
     @param {string} [crewsEmpty]  Text when there are none.
 %>
@@ -13,7 +15,7 @@
     <span class="crew-chips-label"><%= (typeof crewsLabel !== 'undefined' && crewsLabel) || 'Your crews' %>:</span>
     <% if (_crewList.length) { %>
         <% _crewList.forEach(function(c) { %>
-            <span class="crew-chip" data-crew-color="<%= c.color || '#6c757d' %>"><%= c.name %></span>
+            <span class="crew-chip" data-crew-color="<%= c.color || '#6c757d' %>"><% if (c.icon) { %><i class="fa-solid <%= c.icon %> crew-icon" aria-hidden="true"></i><% } %><%= c.name %></span>
         <% }); %>
     <% } else { %>
         <span class="crew-chips-empty"><%= (typeof crewsEmpty !== 'undefined' && crewsEmpty) || 'Not on a crew yet. Your overseers assign crews.' %></span>

@@ -10,6 +10,7 @@
     <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
     <link rel="stylesheet" type="text/css" href="/styles/rendezvous.css" />
     <link rel="stylesheet" type="text/css" href="/styles/schedulerCategories.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/iconPicker.css" />
     <link rel="stylesheet" type="text/css" href="/styles/fixHandoff.css" />
     <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -42,7 +43,7 @@
                   </a>
                 </div>
               </div>
-              <p class="mb-0 mt-1 text-muted small">Your department's crews: each one is a Scheduler column and a crew people can be on. Set names, short labels, colours, order and schedule visibility, and each crew's <strong>roles</strong> — the seats on its shifts.</p>
+              <p class="mb-0 mt-1 text-muted small">Your department's crews: each one is a Scheduler column and a crew people can be on. Set names, short labels, icons, colours, order and schedule visibility, and each crew's <strong>roles</strong> — the seats on its shifts.</p>
             </header>
 
             <div class="card-body py-4">
@@ -73,6 +74,13 @@
                           <label for="etShortLabel" class="form-label small">Short Label</label>
                           <input type="text" id="etShortLabel" class="form-control" maxlength="12" placeholder="e.g. L&amp;G" />
                           <div class="form-text">Blank = first 4 letters of the name.</div>
+                        </div>
+                        <%# Icon (3.7.0): shown before the crew's name in the Scheduler,
+                            crew chips, Crew Assignments and reports. Picker from /js/iconPicker.js. %>
+                        <div class="col-12 col-md-4">
+                          <span class="form-label small d-block" id="etIconLabel">Icon</span>
+                          <div id="etIconPicker" role="group" aria-labelledby="etIconLabel"></div>
+                          <div class="form-text">Shown before the name. Optional.</div>
                         </div>
                         <div class="col-12 col-md-2">
                           <label for="etColor" class="form-label small">Color</label>
@@ -233,6 +241,20 @@
 
               <div id="etSensitivityStatus" class="mb-3"></div>
 
+              <%# The department's icon (3.7.0, TODO #24): shown in the site header for
+                  everyone in the department. Lives here until there is a Department
+                  Settings page. Saved by /js/timelines.js through PUT /api/department/icon. %>
+              <% if (typeof department !== 'undefined' && department) { %>
+                <div class="dept-icon-row" id="deptIconRow" data-icon="<%= department.icon || '' %>">
+                  <span class="dept-icon-row-label" id="deptIconLabel">
+                    <i class="fa-solid <%= department.icon || 'fa-car-side' %> me-1" id="deptIconPreview" aria-hidden="true"></i><%= department.name %> icon
+                  </span>
+                  <div id="deptIconPicker" role="group" aria-labelledby="deptIconLabel"></div>
+                  <span class="text-muted small">Shown in the site header for everyone in this department. No icon = the car.</span>
+                  <span class="dept-icon-row-status" id="deptIconStatus" role="status" aria-live="polite"></span>
+                </div>
+              <% } %>
+
               <div class="d-flex justify-content-end gap-2 mb-3">
                 <button type="button" class="btn btn-outline-secondary btn-sm crew-roles-btn" id="etSharedRolesBtn"
                         data-id="" data-name="">
@@ -251,6 +273,7 @@
                     <thead class="table-light">
                       <tr>
                         <th>Color</th>
+                        <th class="text-center">Icon</th>
                         <th>Name</th>
                         <th class="text-center">Order</th>
                         <th>Roles</th>
@@ -266,12 +289,20 @@
                             data-et-short-label="<%= et.short_label || '' %>"
                             data-et-dept-key="<%= et.dept_key %>"
                             data-et-color="<%= et.color || '#6c757d' %>"
+                            data-et-icon="<%= et.icon || '' %>"
                             data-et-sort-order="<%= et.sort_order ?? 0 %>"
                             data-et-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"
                             data-et-active="<%= et.active ? 'true' : 'false' %>"
                             class="<%= !et.active ? 'table-secondary text-muted' : '' %>">
                           <td>
                             <span class="et-color-swatch" data-color="<%= et.color || '#6c757d' %>"></span>
+                          </td>
+                          <td class="et-icon-cell">
+                            <% if (et.icon) { %>
+                              <i class="fa-solid <%= et.icon %>" title="<%= et.icon %>" aria-hidden="true"></i>
+                            <% } else { %>
+                              <span class="text-muted small" title="No icon">—</span>
+                            <% } %>
                           </td>
                           <td>
                             <strong><%= et.name %></strong>
@@ -1064,6 +1095,7 @@
     <%- include('../partials/permissionsData') %>
     <script src="/js/permissions.js" defer></script>
     <script src="/js/fixHandoff.js" defer></script>
+    <script src="/js/iconPicker.js" defer></script>
     <script type="module" src="/js/timelines.js"></script>
     <script type="module" src="/js/timelinesFix.js"></script>
     <% if (view === 'event-types') { %>

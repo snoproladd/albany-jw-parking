@@ -2523,10 +2523,32 @@ body.page-fill > main {
   flex-shrink: 0;
 }
 
+/* Crew and department icons (3.7.0, TODO #24): a Font Awesome solid icon
+   set on crew setup. Fixed width so names line up whether or not a crew
+   has one. In a crew chip the icon takes the crew colour and replaces the
+   dot. */
+.crew-icon {
+  width: 1.15em;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.crew-chip .crew-icon {
+  color: var(--crew-color, #6c757d);
+}
+
+.crew-chip:has(.crew-icon)::before {
+  display: none;
+}
+
+.crew-badge .crew-icon {
+  width: auto;
+  margin-right: 0.15rem;
+}
+
 @media print {
   .crew-chip::before {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 }
-

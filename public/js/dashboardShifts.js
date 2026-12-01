@@ -16,7 +16,7 @@
  * @typedef {{ firstName: string, lastName: string, phone: string|null,
  *             role_name: string, role_short: string, role_tier: string }} Leader
  * @typedef {{ shift_label: string, dept_key: string, dept_name: string,
- *             dept_color: string|null,
+ *             dept_color: string|null, dept_icon: string|null,
  *             start_time: string, end_time: string, location_name: string,
  *             role_name: string, role_short: string, role_tier: string,
  *             member_roles: number, duty: string|null,
@@ -140,6 +140,10 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
               // Crew name and colour from crew setup (3.3.0; was a fixed list).
               const deptName = _esc(shift.dept_name || shift.dept_key || "");
               const crewColor = _safeColor(shift.dept_color);
+              // The crew's icon (3.7.0); the server sends only icon names.
+              const crewIcon = /^fa-[a-z0-9-]+$/.test(shift.dept_icon || "")
+                ? `<i class="fa-solid ${shift.dept_icon} crew-icon me-1" aria-hidden="true"></i>`
+                : "";
 
               const leaders =
                 shift.leaders && shift.leaders.length
@@ -161,7 +165,7 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
                     <div class="text-muted small">
                       <i class="fa-solid fa-location-dot me-1"></i>${_esc(shift.location_name)}
                       &nbsp;&middot;&nbsp;
-                      <span class="db-dept-pill db-dept-crew" data-crew-color="${crewColor}">${deptName}</span>
+                      <span class="db-dept-pill db-dept-crew" data-crew-color="${crewColor}">${crewIcon}${deptName}</span>
                     </div>
                   </div>
                   <div class="db-shift-time text-end text-nowrap">

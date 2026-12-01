@@ -50,6 +50,8 @@ import {
   getSchedulerCategories,
   createSchedulerCategory,
   updateSchedulerCategory,
+  getDepartmentIcon,
+  setDepartmentIcon,
   toggleSchedulerCategorySensitivity,
   getVolunteersForSchedulerCategory,
   grantSchedulerCategoryAccess,
@@ -2440,15 +2442,22 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const [schedulerCategories, crewRoleData] = await Promise.all([
+        const [schedulerCategories, crewRoleData, departmentIcon] = await Promise.all([
           getSchedulerCategories(),
           getCrewRoles(),
+          getDepartmentIcon(req.departmentId),
         ]);
         return res.render("authentication_and_accounts/timelines", {
           csrfToken: req.csrfToken(),
           view: "event-types",
           eventTypes: schedulerCategories,
           crewRoles: crewRoleData.roles,
+          // The department's own row on the Crews page (3.7.0).
+          department: {
+            id: req.departmentId,
+            name: req.session.departmentName || "Your department",
+            icon: departmentIcon,
+          },
           conventionDays: [],
           timeline: [],
           year: await getActiveYear(),
@@ -2469,7 +2478,7 @@ export function oversightRouter({
   /**
    * POST /oversight/tools/timelines/event-types
    * Create a scheduler category.
-   * Body: { dept_key, name, color, sort_order }
+   * Body: { dept_key, name, short_label, color, icon, sort_order }
    */
   router.post(
     "/oversight/tools/timelines/event-types",
@@ -2477,7 +2486,7 @@ export function oversightRouter({
     requirePermission("eventTypes.manage"),
     csrfProtection,
     async (req, res) => {
-      const { dept_key, name, short_label, color, sort_order } = req.body || {};
+      const { dept_key, name, short_label, color, icon, sort_order } = req.body || {};
       if (!dept_key?.trim() || !name?.trim())
         return res
           .status(400)
@@ -2488,6 +2497,7 @@ export function oversightRouter({
           name,
           short_label,
           color,
+          icon,
           sort_order: sort_order != null ? Number(sort_order) : 0,
         });
         return res.json({ success: true, id });
@@ -2504,7 +2514,7 @@ export function oversightRouter({
   /**
    * PUT /oversight/tools/timelines/event-types/:id
    * Update a scheduler category's display fields.
-   * Body: { name, color, active, sort_order }
+   * Body: { name, short_label, color, icon, active, sort_order }
    */
   router.put(
     "/oversight/tools/timelines/event-types/:id",
@@ -2513,7 +2523,7 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       const id = Number(req.params.id);
-      const { name, short_label, color, active, sort_order } = req.body || {};
+      const { name, short_label, color, icon, active, sort_order } = req.body || {};
       if (!id || !name?.trim())
         return res
           .status(400)
@@ -2523,6 +2533,7 @@ export function oversightRouter({
           name,
           short_label,
           color,
+          icon,
           active: active !== false && active !== "false",
           sort_order: sort_order != null ? Number(sort_order) : 0,
         });
@@ -2534,6 +2545,38 @@ export function oversightRouter({
           "timelines/scheduler-categories PUT error:",
           err,
         );
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
+
+  /**
+   * PUT /api/department/icon
+   * Set the current department's icon (3.7.0, TODO #24): shown in the site
+   * header for everyone working in the department. Set from the Crews page
+   * until there is a Department Settings page.
+   * Body: { icon: string|null }  a Font Awesome solid icon name such as
+   * 'fa-car-side'; null or "" for none (the header shows the car).
+   */
+  router.put(
+    "/api/department/icon",
+    requireAuth,
+    requirePermission("eventTypes.manage"),
+    csrfProtection,
+    async (req, res) => {
+      const raw = req.body?.icon;
+      const icon = raw == null || raw === "" ? null : String(raw);
+      if (icon !== null && !/^fa-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(icon))
+        return res
+          .status(400)
+          .json({ success: false, error: "That is not an icon name." });
+      try {
+        const ok = await setDepartmentIcon(req.departmentId, icon);
+        if (!ok)
+          return res.status(404).json({ success: false, error: "Department not found." });
+        return res.json({ success: true, icon });
+      } catch (err) {
+        (logError || console.error)("department icon PUT error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
     },

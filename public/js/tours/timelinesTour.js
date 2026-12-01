@@ -101,6 +101,16 @@ function buildEventTypesTour() {
         buttons: startButtons(tour),
     });
 
+    if (document.getElementById('deptIconRow')) {
+        tour.addStep({
+            id: 'et-dept-icon',
+            title: 'Your department\'s icon',
+            text: 'The icon shown in the site header for everyone in your department. Pick one from the list (search by word, e.g. <em>car</em> or <em>help</em>) — it saves straight away. <strong>No icon</strong> shows the car.',
+            attachTo: { element: '#deptIconRow', on: 'bottom' },
+            buttons: navButtons(tour),
+        });
+    }
+
     tour.addStep({
         id: 'et-add',
         title: 'Add a crew',
@@ -112,7 +122,7 @@ function buildEventTypesTour() {
     tour.addStep({
         id: 'et-form',
         title: 'Crew form',
-        text: 'A new crew needs a <strong>Machine Key</strong> (fixed once saved) and a <strong>Display Name</strong>. Add a <strong>Short Label</strong> (e.g. L&amp;G) for badges and tight spaces, a <strong>Color</strong> and a <strong>Sort Order</strong>. When editing a crew, an <strong>Active</strong> toggle appears — make crews you no longer use inactive rather than deleting them, to keep their history.',
+        text: 'A new crew needs a <strong>Machine Key</strong> (fixed once saved) and a <strong>Display Name</strong>. Add a <strong>Short Label</strong> (e.g. L&amp;G) for badges and tight spaces, an <strong>Icon</strong> (shown before the crew\'s name in the Scheduler, crew chips, Crew Assignments and schedules), a <strong>Color</strong> and a <strong>Sort Order</strong>. When editing a crew, an <strong>Active</strong> toggle appears — make crews you no longer use inactive rather than deleting them, to keep their history.',
         attachTo: { element: '#etFormPanel .modal-dialog', on: 'right' },
         beforeShowPromise() { return clickToOpenModal('#etAddBtn', 'etFormPanel'); },
         when: { hide() { closeTourModal('etFormPanel'); } },
@@ -123,7 +133,7 @@ function buildEventTypesTour() {
         tour.addStep({
             id: 'et-table',
             title: 'Your crews',
-            text: 'Each row shows the colour, name with its short label, order, the crew\'s <strong>roles</strong> (short labels), status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
+            text: 'Each row shows the colour, icon, name with its short label, order, the crew\'s <strong>roles</strong> (short labels), status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
             attachTo: { element: 'table.table-hover.align-middle', on: 'top' },
             buttons: navButtons(tour),
         });

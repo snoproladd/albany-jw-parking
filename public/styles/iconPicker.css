@@ -1,0 +1,115 @@
+/**
+ * @file iconPicker.css
+ * @description Icon picker for crews and departments (3.7.0, TODO #24),
+ * built by /js/iconPicker.js: a button showing the current icon and a panel
+ * under it with search and the grouped icons.
+ */
+
+.icon-picker {
+    position: relative;
+}
+
+.icon-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    max-width: 100%;
+}
+
+.icon-picker-preview {
+    display: inline-flex;
+    justify-content: center;
+    width: 1.25em;
+    color: var(--bs-body-color);
+}
+
+.icon-picker-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.icon-picker-panel {
+    position: absolute;
+    z-index: 1060;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    width: min(26rem, 90vw);
+    padding: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.15);
+}
+
+.icon-picker-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.icon-picker-search {
+    flex: 1 1 auto;
+}
+
+.icon-picker-none {
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.icon-picker-none.selected {
+    font-weight: 700;
+}
+
+.icon-picker-list {
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.icon-picker-group + .icon-picker-group {
+    margin-top: 0.5rem;
+}
+
+.icon-picker-group-title {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.icon-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+    gap: 0.25rem;
+}
+
+.icon-picker-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--bs-body-color);
+    font-size: 1.05rem;
+}
+
+.icon-picker-tile:hover,
+.icon-picker-tile:focus-visible {
+    border-color: var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+}
+
+.icon-picker-tile.selected {
+    border-color: var(--bs-secondary);
+    background: var(--bs-secondary);
+    color: #fff;
+}
+
+.icon-picker-empty {
+    margin: 0.5rem 0 0;
+}

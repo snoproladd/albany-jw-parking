@@ -12,7 +12,8 @@
 
 /**
  * @typedef {{ id: number, key: string, name: string, shortLabel: string,
- *             color: string|null }} Crew
+ *             color: string|null, icon: string|null }} Crew
+ * `icon` (3.7.0) is a Font Awesome solid icon name, or null.
  */
 
 /** @type {Crew[]} */

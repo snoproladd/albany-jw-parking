@@ -1644,6 +1644,11 @@ here instead of a fixed list. Each category has:
   where the name is too long: Scheduler pill badges and column buttons,
   Crew Assignments column headers, Conflict Grid. Blank = the first four
   letters of the name.
+- **Icon** *(3.7.0)* — optional. Pick from the list (about 160 icons in
+  groups; search by word, e.g. *sign*, *car*, *help*) or **No icon**. Shown
+  before the crew's name: Scheduler column headers, column buttons and
+  legend, crew chips (My Account, dashboard, My Schedule), Crew Assignments
+  headers, the Schedule Report, My Schedule and the dashboard's shifts.
 - **Color** — hex color used for shift badges, scheduler column headers and
   everywhere crews are shown (crew badges, chips, Crew Assignments, Conflict
   Grid, Schedule Report).
@@ -1651,6 +1656,11 @@ here instead of a fixed list. Each category has:
   Scheduler grid (lower = further left).
 - **Active / Inactive** — inactive categories are hidden from the shift
   creation dropdown.
+
+**Department icon** *(3.7.0)* — the row above the crew list sets your
+department's icon, shown in the site header for everyone working in the
+department (signed-out pages keep the car). It saves as soon as you pick;
+**No icon** shows the car. This moves to a Department Settings page later.
 
 Eight categories are seeded at setup. The parking crew categories
 (Lots & Garages, Signs, Security, Drop-off/Pickup, Mobile Support) default

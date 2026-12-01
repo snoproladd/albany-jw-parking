@@ -30,6 +30,11 @@ Schema highlights:
   departments; each department sees its own rows.
 - `scheduler_categories.short_label NVARCHAR(12) NULL` *(3.3.0)* — a crew's
   abbreviation (e.g. `L&G`); blank = first four letters of the name.
+- `scheduler_categories.icon` and `departments.icon NVARCHAR(60) NULL`
+  *(3.7.0, `crew_icons.sql`)* — a Font Awesome solid icon name such as
+  `fa-sign-hanging` (the page adds `fa-solid`); NULL = none. A department's
+  icon is shown in the site header (NULL = the car). The app keeps only
+  values shaped like an icon name (`normalizeIconName()` in `lib/dbSync.js`).
   - Access comes from positions (`positions`, `member_positions`,
     `position_permissions`), not from this table. The old role and the
     `extra_signs_placement` / `extra_parking_count` flags were dropped by

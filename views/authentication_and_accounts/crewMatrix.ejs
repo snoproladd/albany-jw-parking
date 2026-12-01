@@ -107,7 +107,7 @@
                       <%# One column per active crew of the department (3.3.0; was a fixed six). %>
                       <% crews.forEach(function (crew) { %>
                         <th class="crew-col-crew text-center" data-crew="<%= crew.id %>">
-                          <span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><%= crew.shortLabel %></span>
+                          <span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><% if (crew.icon) { %><i class="fa-solid <%= crew.icon %> crew-icon" aria-hidden="true"></i><% } %><%= crew.shortLabel %></span>
                           <div class="crew-col-label"><%= crew.name %></div>
                           <button class="crew-toggle-all-btn" type="button" data-crew="<%= crew.id %>" title="Toggle all visible">
                             <i class="fa-regular fa-square"></i>

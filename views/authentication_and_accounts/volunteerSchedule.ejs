@@ -241,7 +241,7 @@
                       </span>
                     <% } %>
                   </div>
-                  <span class="vs-dept-badge" data-dept="<%= a.dept_key %>" data-crew-color="<%= a.dept_color || '#6c757d' %>"><%= a.dept_name %></span>
+                  <span class="vs-dept-badge" data-dept="<%= a.dept_key %>" data-crew-color="<%= a.dept_color || '#6c757d' %>"><% if (a.dept_icon) { %><i class="fa-solid <%= a.dept_icon %> crew-icon me-1" aria-hidden="true"></i><% } %><%= a.dept_name %></span>
                 </div>
 
                 <div class="vs-assignment-body">

@@ -105,6 +105,21 @@ function _paintCrew(el, crew) {
 }
 
 /**
+ * Put a crew's icon (3.7.0, TODO #24) before an element's text. Nothing
+ * happens when the crew has no icon.
+ *
+ * @param {HTMLElement} el
+ * @param {{ icon?: string|null }|null} crew
+ */
+function _prependCrewIcon(el, crew) {
+  if (!crew?.icon) return;
+  const icon = document.createElement("i");
+  icon.className = `fa-solid ${crew.icon} crew-icon me-1`;
+  icon.setAttribute("aria-hidden", "true");
+  el.prepend(icon);
+}
+
+/**
  * Department column metadata — set each time a day grid is built.
  * Mutated in-place when columns are reordered or visibility changes.
  * @type {Array<{deptKey:string, deptData:object, subCols:(string|null)[], startCol:number, endCol:number}>}
@@ -1965,6 +1980,7 @@ export async function initDomActions() {
       deptHeader.classList.add("sched-dept-header");
       deptHeader.dataset.dept = deptKey;
       deptHeader.textContent = deptData.dpt_name;
+      _prependCrewIcon(deptHeader, crewByKey(deptKey));
       _deptNames.set(deptKey, deptData.dpt_name || deptKey);
       deptHeader.style.gridRow = "1";
       deptHeader.style.gridColumn = `${startCol} / ${endCol}`;
@@ -2437,6 +2453,7 @@ export async function initDomActions() {
       btn.dataset.dept = deptKey;
       btn.title = `${deptData.dpt_name} — click to hide/show · drag to reorder`;
       btn.textContent = crew?.shortLabel || deptData.dpt_name;
+      _prependCrewIcon(btn, crew);
       btn.classList.toggle("dept-hidden", _hiddenDepts.has(deptKey));
 
       btn.addEventListener("pointerdown", _onTogglePointerDown);

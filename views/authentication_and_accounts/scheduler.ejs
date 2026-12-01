@@ -135,10 +135,10 @@
       <%#-- Crew badge legend --%>
       <div class="scheduler-sidebar-section border-top py-2">
         <span class="small fw-semibold text-muted d-block mb-1">Crew Legend</span>
-        <%# From the department's crews (3.3.0): short label badge, then "= name". %>
+        <%# From the department's crews (3.3.0): short label badge (with the crew's icon, 3.7.0), then "= name". %>
         <div class="crew-legend-labels">
           <% (crews || []).forEach(function (crew, i) { %>
-            <span class="text-nowrap"><span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><%= crew.shortLabel %></span>
+            <span class="text-nowrap"><span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><% if (crew.icon) { %><i class="fa-solid <%= crew.icon %> crew-icon" aria-hidden="true"></i><% } %><%= crew.shortLabel %></span>
               = <%= crew.name %></span><%= i < crews.length - 1 ? ' · ' : '' %>
           <% }) %>
         </div>

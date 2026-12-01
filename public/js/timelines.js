@@ -309,6 +309,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const etFormClose    = document.getElementById("etFormClose");
     const etAddBtn       = document.getElementById("etAddBtn");
 
+    /**
+     * The crew's icon (3.7.0, TODO #24), from /js/iconPicker.js. Null when
+     * the picker script did not load: the form then leaves icons alone.
+     * @type {{ getValue: () => string|null, setValue: (v: string|null) => void, close: () => void }|null}
+     */
+    const etIconPicker = window.IconPicker && document.getElementById("etIconPicker")
+      ? window.IconPicker.mount(document.getElementById("etIconPicker"), { label: "Crew icon" })
+      : null;
+
     /** Reset category form to blank add state. */
     function resetEtForm() {
       etEditId.value      = "";
@@ -318,6 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
       etColor.value       = "#6c757d";
       etSortOrder.value   = "0";
       etActive.checked    = true;
+      etIconPicker?.setValue(null);
       etDeptKeyWrap.classList.remove("d-none");
       etActiveWrap.classList.add("d-none");
       etFormStatus.innerHTML = "";
@@ -338,6 +348,7 @@ document.addEventListener("DOMContentLoaded", () => {
         etColor.value     = tr.dataset.etColor    || "#6c757d";
         etSortOrder.value = tr.dataset.etSortOrder ?? "0";
         etActive.checked  = tr.dataset.etActive   !== "false";
+        etIconPicker?.setValue(tr.dataset.etIcon || null);
         etDeptKeyWrap.classList.add("d-none");
         etActiveWrap.classList.remove("d-none");
         etFormTitle.textContent = `Edit — ${tr.dataset.etName}`;
@@ -349,6 +360,9 @@ document.addEventListener("DOMContentLoaded", () => {
     [etCancelBtn, etFormClose].forEach((el) =>
       el.addEventListener("click", () => closePanel(etFormPanel)),
     );
+
+    // Close an open icon panel when the form closes.
+    etFormPanel.addEventListener("hide.bs.modal", () => etIconPicker?.close());
 
     etSaveBtn.addEventListener("click", () =>
       withSpinner(etSaveBtn, async () => {
@@ -380,6 +394,11 @@ document.addEventListener("DOMContentLoaded", () => {
               sort_order: Number(etSortOrder.value) || 0,
             };
 
+        // Without the picker, send the icon the crew already has.
+        body.icon = etIconPicker
+          ? etIconPicker.getValue()
+          : (id ? document.querySelector(`tr[data-et-id="${id}"]`)?.dataset.etIcon || null : null);
+
         if (!id && !body.dept_key) {
           showAlert(etFormStatus, "Machine key is required.");
           return;
@@ -392,6 +411,53 @@ document.addEventListener("DOMContentLoaded", () => {
           showAlert(etFormStatus, err.message);
         }
       }),
+    );
+  }
+
+  // ── Department icon (3.7.0, TODO #24) ─────────────────────────────────
+
+  const deptIconRow = document.getElementById("deptIconRow");
+  if (deptIconRow && window.IconPicker) {
+    const deptIconPreview = document.getElementById("deptIconPreview");
+    const deptIconStatus  = document.getElementById("deptIconStatus");
+    /** The icon saved last, to go back to when a save fails. */
+    let savedIcon = deptIconRow.dataset.icon || null;
+
+    /**
+     * Show an icon in the row's label and the site header's brand. No icon
+     * shows the car, as the header does.
+     *
+     * @param {string|null} icon
+     */
+    function paintDeptIcon(icon) {
+      const cls = `fa-solid ${icon || "fa-car-side"}`;
+      deptIconPreview.className = `${cls} me-1`;
+      const brand = document.querySelector(".navbar-brand > i");
+      if (brand) brand.className = `${cls} me-1`;
+    }
+
+    const deptPicker = window.IconPicker.mount(
+      document.getElementById("deptIconPicker"),
+      {
+        value: savedIcon,
+        label: "Department icon",
+        onChange: async (icon) => {
+          deptIconStatus.className = "dept-icon-row-status text-muted";
+          deptIconStatus.textContent = "Saving…";
+          try {
+            await apiFetch("/api/department/icon", "PUT", { icon });
+            savedIcon = icon;
+            deptIconRow.dataset.icon = icon || "";
+            paintDeptIcon(icon);
+            deptIconStatus.className = "dept-icon-row-status text-success";
+            deptIconStatus.textContent = "Saved.";
+          } catch (err) {
+            deptPicker.setValue(savedIcon);
+            deptIconStatus.className = "dept-icon-row-status text-danger";
+            deptIconStatus.textContent = err.message;
+          }
+        },
+      },
     );
   }
 

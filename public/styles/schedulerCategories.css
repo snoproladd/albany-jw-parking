@@ -1,7 +1,8 @@
 /**
  * @file public/styles/schedulerCategories.css
  * @description Crews page and Timelines (3.4.0): the crew Roles box and the
- * location form's seats-by-role rows.
+ * location form's seats-by-role rows. 3.7.0: the department's icon row and
+ * the crew icon column.
  */
 
 /* Crews → Roles box */
@@ -26,4 +27,32 @@
 
 .assign-roles-table .assign-role-id {
     min-width: 12rem;
+}
+
+/* The department row on the Crews page (3.7.0). */
+.dept-icon-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.dept-icon-row-label {
+    font-weight: 600;
+}
+
+.dept-icon-row-status {
+    font-size: 0.85rem;
+}
+
+/* Crews list: icon column (3.7.0) */
+.et-icon-cell {
+    width: 2.5rem;
+    text-align: center;
+    font-size: 1.1rem;
 }

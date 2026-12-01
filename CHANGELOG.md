@@ -3,6 +3,55 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.7.0] — 2026-12-01
+
+Crew and department icons (TODO #24). **Migration:** run
+`scripts/migrations/crew_icons.sql` (local, then production) before
+deploying.
+
+### Added
+- **Crew icons**: the crew form on the Crews page has an **Icon** picker —
+  about 160 Font Awesome icons in groups (Parking and vehicles, Directions
+  and signs, People and help, Safety and security, Desk, counting and
+  admin, Places and things, Shapes) with search and **No icon**
+  (`public/js/iconPicker.js`, `public/styles/iconPicker.css`). The Crews
+  list has an Icon column.
+- Crew icons show before the crew's name in the Scheduler (column headers,
+  column buttons, Crew Legend), crew chips (My Account, dashboard, My
+  Schedule), Crew Assignments column headers, the Schedule Report's crew
+  headings, My Schedule's crew badges and the dashboard's shifts. A chip
+  with an icon shows the icon in the crew colour instead of the dot.
+- **Department icon**: a row on the Crews page sets the department's icon,
+  shown in the site header for everyone signed in to the department
+  (`PUT /api/department/icon`, `eventTypes.manage`; read through a
+  five-minute cache in `getDepartmentIcon()`). No icon, and signed-out
+  pages, keep the car. It moves to a Department Settings page later.
+- Parking's defaults (set by the migration, both schemas): department
+  `fa-car-side`; L&G `fa-square-parking`, Signs `fa-sign-hanging`, Security
+  `fa-shield-halved`, D/P `fa-person-walking-luggage`, MS `fa-van-shuttle`,
+  Desk `fa-circle-info`, Count `fa-calculator`, Support `fa-hands-helping`.
+
+### Changed
+- `lib/dbSync.js`: `getSchedulerCategories`, `getActiveCrews`,
+  `getVolunteerCrews`, the Schedule Report, My Schedule and dashboard shift
+  queries carry the crew's icon; `createSchedulerCategory` /
+  `updateSchedulerCategory` save it; new `normalizeIconName`,
+  `getDepartmentIcon`, `setDepartmentIcon`.
+- Crews tour, Oversight Guide (Crews), `DATABASE.md` and the migrations
+  README describe icons.
+
+## [3.6.1] — 2026-12-01
+
+No database migration.
+
+### Fixed
+- **Notes Report times showed hours ahead** (the same bug 3.5.1 fixed for
+  Schedule Analysis): note dismissed / read times, action created / solution
+  found / completed times, note analysis times, inbound text received times
+  and AI blackout suggestion times are saved in UTC but were sent without a
+  "Z", so the browser read them as local time. `lib/dbSync.js` now sends
+  them as UTC (`CONVERT(…, 127) + 'Z'`); no other code changes.
+
 ## [3.6.0] — 2026-12-01
 
 Scheduler navigation (TODO #22): right-click menus and prompts that send you

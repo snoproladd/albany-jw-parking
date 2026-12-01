@@ -177,7 +177,7 @@
                               <div class="text-muted small">
                                 <i class="fa-solid fa-location-dot me-1"></i><%= shift.location_name %>
                                 &nbsp;&middot;&nbsp;
-                                <span class="db-dept-pill db-dept-crew" data-crew-color="<%= shift.dept_color || '' %>"><%= shift.dept_name %></span>
+                                <span class="db-dept-pill db-dept-crew" data-crew-color="<%= shift.dept_color || '' %>"><% if (shift.dept_icon) { %><i class="fa-solid <%= shift.dept_icon %> crew-icon me-1" aria-hidden="true"></i><% } %><%= shift.dept_name %></span>
                               </div>
                             </div>
                             <div class="db-shift-time text-end text-nowrap">

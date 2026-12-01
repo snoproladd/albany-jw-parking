@@ -629,8 +629,23 @@ let mapsSyncHandle = null;
         isCountingAccount,
         showDepartmentSwitcher,
         departmentName: s.departmentName || null,
+        departmentIcon: null,
       };
 
+      next();
+    });
+
+    // The department's icon in the site header (3.7.0, TODO #24), for
+    // signed-in pages. Cached five minutes in lib/dbSync.js; a failed read
+    // leaves the site's car.
+    app.use(async (req, res, next) => {
+      if (res.locals.nav?.isLoggedIn && req.session?.departmentId) {
+        try {
+          res.locals.nav.departmentIcon = await db.getDepartmentIcon(req.session.departmentId);
+        } catch (err) {
+          logError("Department icon read failed:", err);
+        }
+      }
       next();
     });
 

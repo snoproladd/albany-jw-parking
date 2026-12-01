@@ -100,7 +100,7 @@
         <section class="report-dept" data-dept="<%= dept.key %>" data-crew-color="<%= dept.color || '' %>">
 
           <div class="report-dept-header">
-            <h2><%= dept.name %></h2>
+            <h2><% if (dept.icon) { %><i class="fa-solid <%= dept.icon %> crew-icon me-1" aria-hidden="true"></i><% } %><%= dept.name %></h2>
             <span class="dept-badge"><%= dept.shifts.length %> shift<%= dept.shifts.length !== 1 ? 's' : '' %></span>
           </div>
 
