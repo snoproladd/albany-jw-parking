@@ -8,27 +8,42 @@
  *
  *   Safe to re-run — clears all demo tables before inserting.
  *
- *   Crew roles (3.4.0): seeded shifts are linked to their crew, crews
- *   without roles get Lead / Assistant / Volunteer, and each location gets
- *   a Lead seat plus member seats (step 8b). Run
- *   scripts/migrations/crew_roles.sql before the first seed.
+ *   Shifts belong to crews (3.8.1): each shift's crew comes from its crew
+ *   key (`dept`), or, where the source left it blank, from its old event
+ *   type (EVENT_TYPE_CREW); "Meeting" shifts are meetings with no crew.
+ *   The demo no longer writes event_types or shifts.department /
+ *   event_type_id. Crews without roles get Lead / Assistant / Volunteer,
+ *   each location gets a Lead seat plus member seats (step 8b), and crews
+ *   without an icon get Parking's defaults (step 8c). A check at the end
+ *   prints what was seeded.
+ *
+ *   Needs, in the demo schema: crew_roles.sql (3.4.0); crew_icons.sql
+ *   (3.7.0) for icons (skipped without it). The demo department's crews
+ *   (scheduler_categories) and positions are kept between runs.
  *
  * Usage (from project root):
- *   node scripts/seedDemo.js
+ *   node scripts/seedDemo.js          seed (clears the demo tables first)
+ *   node scripts/seedDemo.js --plan   print the clear order only
  *
- * Required env vars:
- *   AZSQLServer / AZURE_SQL_SERVER   - SQL server FQDN
- *   AZSQLDB / AZURE_SQL_DATABASE     - Database name
- *   DEMO_DB_USER                     - parking_demo
- *   DEMO_DB_PASSWORD                 - password set in setupDemoSchema scripts
+ * Env vars (from .env):
+ *   AZSQLServer / AZURE_SQL_SERVER / SQL_SERVER   - SQL server (localhost locally)
+ *   AZSQLDB / AZURE_SQL_DATABASE / SQL_DATABASE   - Database name
+ *   SQL_PORT (1433), SQL_INSTANCE                 - as lib/sql.js
+ *   SQL_ENCRYPT=0, SQL_TRUST_SERVER_CERT=1        - as lib/sql.js; a local
+ *                                                   SQL Server's self-signed
+ *                                                   certificate needs
+ *                                                   SQL_TRUST_SERVER_CERT=1
+ *   DEMO_DB_USER                                  - parking_demo
+ *   DEMO_DB_PASSWORD                              - password set in setupDemoSchema scripts
+ *   DEMO_YEAR                                     - convention year (default: this year)
  *
- * Named login accounts (password: Demo@2026!):
- *   admin@demo.com          ADMIN           (mirrors Barrett Bainbridge)
- *   asstadmin@demo.com      ASSISTANT_ADMIN (mirrors Arlo Wakefield)
- *   overseer@demo.com       OVERSEER        (mirrors Tristan Hawthorne)
- *   keyman@demo.com         KEYMAN          (mirrors Carson Barlowe)
- *   desk@demo.com           DESK            (mirrors Ross Bainbridge)
- *   volunteer@demo.com      REGISTERED      (mirrors Rufus Thackeray)
+ * Named login accounts (password: Demo@2026!), with their demo position:
+ *   admin@demo.com          Admin            (Barrett Bainbridge)
+ *   asstadmin@demo.com      Assistant Admin  (Arlo Wakefield)
+ *   overseer@demo.com       Overseer         (Tristan Hawthorne)
+ *   keyman@demo.com         Keyman           (Carson Barlowe)
+ *   desk@demo.com           Desk             (Ross Bainbridge)
+ *   volunteer@demo.com      default position (Rufus Thackeray)
  */
 
 import sql from "mssql";
@@ -80,6 +95,17 @@ const SQL_DB =
 const DEMO_USER = process.env.DEMO_DB_USER || "parking_demo";
 const DEMO_PASS = process.env.DEMO_DB_PASSWORD || "";
 
+/**
+ * Port, named instance and TLS, read the way lib/sql.js reads them, so the
+ * seed connects wherever the app does (3.8.1). A local SQL Server's
+ * self-signed certificate needs SQL_TRUST_SERVER_CERT=1; leave it off for
+ * Azure.
+ */
+const SQL_PORT = Number(process.env.AZURE_SQL_PORT || process.env.SQL_PORT || 1433);
+const SQL_INSTANCE = process.env.SQL_INSTANCE || "";
+const SQL_ENCRYPT = process.env.SQL_ENCRYPT !== "0";
+const SQL_TRUST_SERVER_CERT = process.env.SQL_TRUST_SERVER_CERT === "1";
+
 const missing = [
   !SQL_SERVER && "AZSQLServer",
   !SQL_DB && "AZSQLDB",
@@ -93,14 +119,15 @@ if (missing.length) {
 const poolConfig = {
   server: SQL_SERVER,
   database: SQL_DB,
-  port: 1433,
+  ...(SQL_INSTANCE ? {} : { port: SQL_PORT }),
   authentication: {
     type: "default",
     options: { userName: DEMO_USER, password: DEMO_PASS },
   },
   options: {
-    encrypt: true,
-    trustServerCertificate: false,
+    encrypt: SQL_ENCRYPT,
+    trustServerCertificate: SQL_TRUST_SERVER_CERT,
+    ...(SQL_INSTANCE ? { instanceName: SQL_INSTANCE } : {}),
     connectTimeout: 30_000,
     requestTimeout: 30_000,
   },
@@ -160,50 +187,42 @@ const NAMED_EMAIL_MAP = {
 // Source data — mirrors dbo exactly
 // ---------------------------------------------------------------------------
 
-const EVENT_TYPES = [
-  {
-    oldId: 1,
-    name: "Ingress",
-    description: "Morning shift of incoming cars",
-    color: "#6c757d",
-  },
-  {
-    oldId: 2,
-    name: "Park Assistance",
-    description: "Assist friends with parking in lots/garages",
-    color: "#b0dd97",
-  },
-  {
-    oldId: 3,
-    name: "Security",
-    description: "Garage Security",
-    color: "#ffc35c",
-  },
-  {
-    oldId: 4,
-    name: "Pickup/Drop-off",
-    description: "Assistance in front of building",
-    color: "#6e5bfb",
-  },
-  {
-    oldId: 5,
-    name: "Parking Meeting",
-    description: "Meeting for Parking Department",
-    color: "#e23c3c",
-  },
-  {
-    oldId: 6,
-    name: "Signs",
-    description: "Place, remove, replace signage",
-    color: "#318081",
-  },
-  {
-    oldId: 7,
-    name: "Mobile Support",
-    description: "Assist w/ flats, batteries, lockouts",
-    color: "#f0eb4c",
-  },
-];
+/**
+ * The crew of a shift whose source row left the crew key (`dept`) blank,
+ * by the shift's old event type id (3.8.1: event types are gone; shifts
+ * belong to crews). Event type 5 ("Parking Meeting") is a meeting: no crew.
+ *
+ * @type {Readonly<Record<number, string|null>>}
+ */
+const EVENT_TYPE_CREW = Object.freeze({
+  1: "lots_and_garages",  // Ingress
+  2: "lots_and_garages",  // Park Assistance
+  3: "security",          // Security
+  4: "dropoff_pickup",    // Pickup/Drop-off
+  5: null,                // Parking Meeting
+  6: "signs",             // Signs
+  7: "mobile_support",    // Mobile Support
+});
+
+/** The old event type id of meeting shifts. */
+const MEETING_EVENT_TYPE = 5;
+
+/**
+ * Parking's crew icons (same defaults as
+ * scripts/migrations/crew_icons.sql), set on demo crews without one.
+ *
+ * @type {ReadonlyArray<[string, string]>}
+ */
+const CREW_ICONS = Object.freeze([
+  ["lots_and_garages", "fa-square-parking"],
+  ["signs", "fa-sign-hanging"],
+  ["security", "fa-shield-halved"],
+  ["dropoff_pickup", "fa-person-walking-luggage"],
+  ["mobile_support", "fa-van-shuttle"],
+  ["desk", "fa-circle-info"],
+  ["count", "fa-calculator"],
+  ["support", "fa-hands-helping"],
+]);
 
 const LOCATIONS = [
   {
@@ -3327,7 +3346,7 @@ async function planClearOrder(pool, baseTables) {
 }
 
 async function seed() {
-  log("Connecting as", DEMO_USER, "...");
+  log(`Connecting as ${DEMO_USER} to ${SQL_SERVER}${SQL_INSTANCE ? "\\" + SQL_INSTANCE : ""} / ${SQL_DB} ...`);
   const pool = await new sql.ConnectionPool(poolConfig).connect();
   // System scope (row-level security sees every row) and department 1, so
   // every department_id default resolves: the defaults have no fallback
@@ -3365,7 +3384,6 @@ async function seed() {
       "bug_reports",
       "message_templates",
       "convention_days",
-      "event_types",
       "locations_tasks",
       "volunteer_in",
       "congregations",
@@ -3375,6 +3393,13 @@ async function seed() {
     // ...) would block the DELETEs, so work the order out from the demo
     // schema's own foreign keys: everything above plus anything that
     // references it, children before parents.
+    // demo.event_types is a leftover (3.8.1 no longer seeds it): emptied
+    // while it still exists, so its old rows don't linger.
+    const etTable = await pool.request().query(
+      `SELECT OBJECT_ID(SCHEMA_NAME() + '.event_types', 'U') AS id;`,
+    );
+    if (etTable.recordset[0]?.id) clears.push("event_types");
+
     const order = await planClearOrder(pool, clears);
     const extra = order.filter((t) => !clears.includes(t));
     log(`  Clearing ${order.length} tables` +
@@ -3405,23 +3430,15 @@ async function seed() {
     log(`  ${CONGREGATIONS.length} congregations.`);
 
     // -------------------------------------------------------------------
-    // 3. Event types — build oldId → newId map
+    // 3. Crews — the demo department's own, kept between runs (3.8.1:
+    //    replaces the event types step). Shifts are linked to them by key.
     // -------------------------------------------------------------------
-    log("Seeding event types...");
-    const etMap = {}; // oldId → newId
-    for (const et of EVENT_TYPES) {
-      const r = await pool
-        .request()
-        .input("name", sql.NVarChar(100), et.name)
-        .input("desc", sql.NVarChar(500), et.description)
-        .input("color", sql.NVarChar(7), et.color)
-        .input("by", sql.NVarChar(100), "admin@demo.com")
-        .query(
-          `INSERT INTO event_types (name, description, color, created_by) OUTPUT INSERTED.id VALUES (@name, @desc, @color, @by);`,
-        );
-      etMap[et.oldId] = r.recordset[0].id;
-    }
-    log(`  ${EVENT_TYPES.length} event types. Map:`, etMap);
+    const crewKeyRes = await pool.request().query(
+      `SELECT id, dept_key FROM scheduler_categories WHERE department_id = 1;`,
+    );
+    /** Crew key → crew id. @type {Map<string, number>} */
+    const crewIdByKey = new Map(crewKeyRes.recordset.map((c) => [c.dept_key, c.id]));
+    log(`  ${crewIdByKey.size} demo crews: ${[...crewIdByKey.keys()].join(", ")}.`);
 
     // -------------------------------------------------------------------
     // 4. Locations — build oldId → newId map
@@ -3509,41 +3526,48 @@ async function seed() {
     log(`  ${Object.keys(sessMap).length} sessions.`);
 
     // -------------------------------------------------------------------
-    // 7. Shifts — build oldId → newId map
+    // 7. Shifts — build oldId → newId map. Each shift belongs to its crew
+    //    (category_id) or is a meeting (3.8.1), as the app saves them.
     // -------------------------------------------------------------------
     log("Seeding shifts...");
     const shiftMap = {}; // oldId → newId
+    let meetingCount = 0;
+    const noCrew = [];
     for (const sh of SHIFTS) {
       const newSessId = sessMap[sh.oldSessId];
-      const newEtId = etMap[sh.oldEtId];
       if (!newSessId) {
         log(
           `  WARN: no session mapping for shift oldId=${sh.oldId} oldSessId=${sh.oldSessId}`,
         );
         continue;
       }
-      if (!newEtId) {
-        log(
-          `  WARN: no event_type mapping for shift oldId=${sh.oldId} oldEtId=${sh.oldEtId}`,
-        );
-        continue;
-      }
+      const isMeeting = sh.oldEtId === MEETING_EVENT_TYPE;
+      const crewKey = isMeeting ? null : (sh.dept || EVENT_TYPE_CREW[sh.oldEtId] || null);
+      const categoryId = crewKey ? (crewIdByKey.get(crewKey) ?? null) : null;
+      if (!isMeeting && !categoryId) noCrew.push(`${sh.label} (oldId ${sh.oldId}, crew "${crewKey}")`);
+      if (isMeeting) meetingCount++;
+
       const r = await pool
         .request()
         .input("sessId", sql.Int, newSessId)
-        .input("etId", sql.Int, newEtId)
+        .input("categoryId", sql.Int, categoryId)
         .input("label", sql.NVarChar(50), sh.label)
         .input("start", sql.NVarChar(8), sh.start)
         .input("end", sql.NVarChar(8), sh.end)
-        .input("dept", sql.NVarChar(50), sh.dept)
         .input("need", sql.Int, sh.need)
         .input("code", sql.NVarChar(8), sh.code)
+        .input("isMeeting", sql.Bit, isMeeting ? 1 : 0)
         .query(
-          `INSERT INTO shifts (session_id, event_type_id, label, start_time, end_time, department, volunteer_need, sms_code) OUTPUT INSERTED.id VALUES (@sessId, @etId, @label, @start, @end, @dept, @need, @code);`,
+          `INSERT INTO shifts (session_id, category_id, label, start_time, end_time, volunteer_need, sms_code, is_meeting)
+           OUTPUT INSERTED.id
+           VALUES (@sessId, @categoryId, @label, @start, @end, @need, @code, @isMeeting);`,
         );
       shiftMap[sh.oldId] = r.recordset[0].id;
     }
-    log(`  ${Object.keys(shiftMap).length} shifts.`);
+    log(`  ${Object.keys(shiftMap).length} shifts (${meetingCount} meetings).`);
+    if (noCrew.length) {
+      log(`  WARN: ${noCrew.length} shift(s) have no demo crew and draw no seats: ${noCrew.join("; ")}`);
+    }
 
     // -------------------------------------------------------------------
     // 8. Schedule assignments
@@ -3580,22 +3604,12 @@ async function seed() {
     // -------------------------------------------------------------------
     // Clearing schedule_assignments removed the old shift_role_slots rows
     // (cascade); crew_roles hang off scheduler_categories, which this
-    // script keeps. So: link the seeded shifts to their crew (the SHIFTS
-    // list still names the crew key in `dept`), give any crew without roles
-    // the demo set (Lead / Assistant / Volunteer, the same set
-    // scripts/migrations/crew_roles.sql seeds), then give every seeded
-    // location a Lead seat plus member seats from its old numbers.
+    // script keeps. Shifts already carry their crew (step 7). So: give any
+    // crew without roles the demo set (Lead / Assistant / Volunteer, the
+    // same set scripts/migrations/crew_roles.sql seeds), then give every
+    // seeded location a Lead seat plus member seats from its old numbers.
     log("Seeding crew roles...");
     const roleRes = await pool.request().query(`
-      IF COL_LENGTH('shifts', 'department') IS NOT NULL
-        EXEC sp_executesql N'
-          UPDATE sh
-          SET    category_id = sc.id
-          FROM   shifts sh
-          JOIN   scheduler_categories sc
-                 ON sc.dept_key = sh.department AND sc.department_id = 1
-          WHERE  sh.category_id IS NULL;';
-
       INSERT INTO crew_roles
           (department_id, category_id, name, short_label, tier, required_permission, default_count, sort_order)
       SELECT sc.department_id, sc.id, v.name, v.short_label, v.tier, v.required_permission, v.default_count, v.sort_order
@@ -3649,13 +3663,42 @@ async function seed() {
       FROM   shifts sh;
 
       SELECT @rolesAdded AS roles_added, @slotsAdded AS slot_rows_added,
-             (SELECT COUNT(*) FROM shifts WHERE category_id IS NULL) AS shifts_without_crew;
+             (SELECT COUNT(*) FROM shifts WHERE category_id IS NULL AND is_meeting = 0) AS shifts_without_crew;
     `);
     const rr = roleRes.recordset?.[0] || {};
     log(
       `  ${rr.roles_added ?? 0} crew roles added, ${rr.slot_rows_added ?? 0} role slot rows` +
       (rr.shifts_without_crew ? ` (${rr.shifts_without_crew} shifts have no crew and draw no seats).` : "."),
     );
+
+    // -------------------------------------------------------------------
+    // 8c. Crew and department icons (3.7.0) — Parking's defaults where the
+    //     demo has none yet; skipped before crew_icons.sql has run.
+    // -------------------------------------------------------------------
+    const iconCols = await pool.request().query(
+      `SELECT COL_LENGTH(SCHEMA_NAME() + '.scheduler_categories', 'icon') AS crew_icon,
+              COL_LENGTH(SCHEMA_NAME() + '.departments', 'icon') AS dept_icon;`,
+    );
+    if (iconCols.recordset[0]?.crew_icon && iconCols.recordset[0]?.dept_icon) {
+      let crewIcons = 0;
+      for (const [key, icon] of CREW_ICONS) {
+        const r = await pool
+          .request()
+          .input("key", sql.NVarChar(50), key)
+          .input("icon", sql.NVarChar(60), icon)
+          .query(
+            `UPDATE scheduler_categories SET icon = @icon
+             WHERE department_id = 1 AND dept_key = @key AND icon IS NULL;`,
+          );
+        crewIcons += r.rowsAffected?.[0] ?? 0;
+      }
+      const d = await pool.request().query(
+        `UPDATE departments SET icon = N'fa-car-side' WHERE id = 1 AND icon IS NULL;`,
+      );
+      log(`  Icons: ${crewIcons} crew icon(s) set, department icon ${d.rowsAffected?.[0] ? "set" : "kept"}.`);
+    } else {
+      log("  Icons skipped: run scripts/migrations/crew_icons.sql on the demo schema first.");
+    }
 
     // -------------------------------------------------------------------
     // 9. Volunteers — fictional roster
@@ -3926,6 +3969,31 @@ async function seed() {
     log(`  Batch ${batchId} with ${invCount} invitations (4 yes, 4 pending).`);
 
     // -------------------------------------------------------------------
+    // 13. Check (3.8.1) — what the demo now holds
+    // -------------------------------------------------------------------
+    const check = await pool.request().input("year", sql.Int, YEAR).query(`
+      SELECT
+        (SELECT COUNT(*) FROM convention_days WHERE year = @year)              AS days,
+        (SELECT COUNT(*) FROM convention_days WHERE year = @year AND schedulable = 1) AS schedulable_days,
+        (SELECT COUNT(*) FROM sessions)                                         AS sessions,
+        (SELECT COUNT(*) FROM shifts WHERE category_id IS NOT NULL)             AS crew_shifts,
+        (SELECT COUNT(*) FROM shifts WHERE is_meeting = 1)                      AS meetings,
+        (SELECT COUNT(*) FROM shifts WHERE category_id IS NULL AND is_meeting = 0) AS shifts_without_crew,
+        (SELECT COUNT(*) FROM locations_tasks WHERE year = @year)               AS locations,
+        (SELECT COUNT(*) FROM schedule_assignments)                             AS shift_locations,
+        (SELECT ISNULL(SUM(max_count), 0) FROM shift_role_slots)                AS role_seats,
+        (SELECT COUNT(*) FROM volunteer_in)                                     AS volunteers,
+        (SELECT COUNT(*) FROM volunteer_crews)                                  AS crew_memberships,
+        (SELECT COUNT(*) FROM member_positions)                                 AS positions_held;
+    `);
+    const c = check.recordset[0] || {};
+    log("Check:");
+    log(`  Days ${c.days} (${c.schedulable_days} schedulable) · sessions ${c.sessions}`);
+    log(`  Shifts: ${c.crew_shifts} with a crew, ${c.meetings} meetings, ${c.shifts_without_crew} without a crew (should be 0)`);
+    log(`  Locations ${c.locations} · shift locations ${c.shift_locations} · role seats ${c.role_seats}`);
+    log(`  Volunteers ${c.volunteers} · crew memberships ${c.crew_memberships} · positions held ${c.positions_held}`);
+
+    // -------------------------------------------------------------------
     // Done
     // -------------------------------------------------------------------
     log("");
@@ -3939,12 +4007,12 @@ async function seed() {
     log("=========================================");
     log("");
     log("Login credentials (password: Demo@2026!):");
-    log("  admin@demo.com        ADMIN           (Barrett Bainbridge)");
-    log("  asstadmin@demo.com    ASSISTANT_ADMIN (Arlo Wakefield)");
-    log("  overseer@demo.com     OVERSEER        (Tristan Hawthorne)");
-    log("  keyman@demo.com       KEYMAN          (Carson Barlowe)");
-    log("  desk@demo.com         DESK            (Ross Bainbridge)");
-    log("  volunteer@demo.com    REGISTERED      (Rufus Thackeray)");
+    log("  admin@demo.com        Admin            (Barrett Bainbridge)");
+    log("  asstadmin@demo.com    Assistant Admin  (Arlo Wakefield)");
+    log("  overseer@demo.com     Overseer         (Tristan Hawthorne)");
+    log("  keyman@demo.com       Keyman           (Carson Barlowe)");
+    log("  desk@demo.com         Desk             (Ross Bainbridge)");
+    log("  volunteer@demo.com    default position (Rufus Thackeray)");
   } finally {
     await pool.close();
     log("Connection closed.");

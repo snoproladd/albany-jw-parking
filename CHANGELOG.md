@@ -3,6 +3,34 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.8.1] — 2026-12-01
+
+Demo seed brought up to date. No migration needed to deploy; an optional
+demo clean-up migration is included.
+
+### Fixed
+- **`scripts/seedDemo.js` could not connect to a local SQL Server**
+  (self-signed certificate): it now reads `SQL_PORT`, `SQL_INSTANCE`,
+  `SQL_ENCRYPT` and `SQL_TRUST_SERVER_CERT` the way `lib/sql.js` does, and
+  names the server and database it seeds.
+
+### Changed
+- `seedDemo.js` no longer uses event types or `shifts.department` /
+  `event_type_id`: each shift is inserted with its crew (`category_id`,
+  from its crew key, or its old event type when the key is blank) or as a
+  meeting (`is_meeting`), as the app saves shifts. `demo.event_types` is
+  emptied while it still exists (a later migration can drop it and the two
+  old shift columns).
+- New step 8c: Parking's crew icons and the department icon on the demo
+  where none is set (skipped before `crew_icons.sql`).
+- A check at the end prints days, sessions, shifts with / without a crew,
+  meetings, locations, role seats, volunteers, crew memberships and
+  positions held. Logins are listed by position.
+- New migration `scripts/migrations/demo_drop_event_types.sql` (demo
+  schema only, optional): drops `demo.event_types`,
+  `demo.event_view_sensitivity` and `demo.shifts.department` /
+  `event_type_id`, which nothing uses any more.
+
 ## [3.8.0] — 2026-12-01
 
 Department Settings. **Migration:** run
