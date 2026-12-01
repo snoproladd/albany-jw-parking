@@ -475,6 +475,21 @@
     cursor: not-allowed;
 }
 
+/* Result of an Analyze All run, next to the button (3.5.1, notesReport.js) */
+.nr-batch-status {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.nr-batch-status-close {
+    width: 0.6em;
+    height: 0.6em;
+    padding: 0.15em;
+    font-size: 0.7rem;
+}
+
 .nr-ai-batch-btn {
     font-size: 0.78rem;
     padding: 0.25rem 0.75rem;

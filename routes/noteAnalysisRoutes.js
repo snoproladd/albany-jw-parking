@@ -167,7 +167,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
             // Persist AI-suggested blackouts as pending scheduling constraints.
             if (Array.isArray(result.suggestedBlackouts) && result.suggestedBlackouts.length > 0) {
               const year = await getActiveYear();
-              await db.clearUnappliedIntakeNoteSuggestions(volunteerId);
+              await db.clearUnappliedIntakeNoteSuggestions(volunteer.id);
               for (const b of result.suggestedBlackouts) {
                 try {
                   const resolved = await db.resolveBlackoutHints(b.dayHint, b.timeHint, b.type, year);

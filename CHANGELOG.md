@@ -3,6 +3,29 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.5.1] — 2026-12-01
+
+No database migration.
+
+### Fixed
+- **Schedule Analysis showed the run time (and acknowledged times) hours
+  ahead**, labelled with your own time zone. The times are saved in UTC but
+  were sent without a "Z", so the browser read them as local time.
+  `getLatestScheduleViolationRun()` now sends them as UTC (`…Z`), and they
+  show in your own time.
+- **Analyze all notes skipped saving suggested blackouts.** The batch route
+  (`POST /api/notes/analyze/batch`) used an undefined `volunteerId` when the
+  AI suggested blackout times, so the volunteer was counted as failed after
+  the analysis was already saved, and their suggestions were lost (a later
+  batch skips them because their note counts as analyzed). Fixed; re-run
+  **Analyze** on those people one by one to get their suggestions.
+- **Analyze All said nothing.** Its result only went into the button's
+  tooltip, so a run with nothing to analyze, a failed run and a successful
+  one all looked the same. A short message next to the button now says what
+  happened ("Nothing to analyze — every note is up to date.", "Analyzed 5
+  notes.", "Analyzed 4 of 5 — 1 failed", or why it didn't run), and the list
+  reloads after a run that analyzed something.
+
 ## [3.5.0] — 2026-12-01
 
 Schedule Analysis findings link to where they can be fixed (TODO #27, the

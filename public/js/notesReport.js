@@ -1539,7 +1539,39 @@ async function onAcceptActionItem(analysisId, volunteerId, description) {
 }
 
 /**
- * Triggers a batch AI analysis run. Clears local cache on completion.
+ * Show the result of an Analyze All run next to the button (3.5.1; before,
+ * it only went into the button's tooltip, so a run that found nothing — or
+ * failed — looked like nothing happened). Replaces any earlier message.
+ *
+ * @param {HTMLElement} btn
+ * @param {'success'|'warning'|'danger'|'secondary'} kind
+ * @param {string} text
+ * @returns {void}
+ */
+function showBatchStatus(btn, kind, text) {
+  document.getElementById("analyzeAllStatus")?.remove();
+  const box = document.createElement("span");
+  box.id = "analyzeAllStatus";
+  box.className = `nr-batch-status small text-${kind} ms-2`;
+  box.setAttribute("role", "status");
+  const icon = document.createElement("i");
+  icon.className =
+    kind === "success" ? "fa-solid fa-circle-check me-1"
+    : kind === "secondary" ? "fa-solid fa-circle-info me-1"
+    : "fa-solid fa-triangle-exclamation me-1";
+  icon.setAttribute("aria-hidden", "true");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "btn-close btn-close-sm ms-1 nr-batch-status-close";
+  close.setAttribute("aria-label", "Dismiss");
+  close.addEventListener("click", () => box.remove());
+  box.append(icon, document.createTextNode(text), close);
+  btn.after(box);
+}
+
+/**
+ * Triggers a batch AI analysis run, says what it did (3.5.1), and reloads
+ * the list when something was analyzed. Clears local cache on completion.
  * @returns {Promise<void>}
  */
 async function onBatchAnalyze() {
@@ -1548,19 +1580,40 @@ async function onBatchAnalyze() {
 
   batchAnalyzing = true;
   btn.disabled = true;
+  document.getElementById("analyzeAllStatus")?.remove();
   btn.innerHTML =
     '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Analyzing…';
 
   try {
     const res = await fetch("/api/notes/analyze/batch", { method: "POST" });
-    if (res.ok) {
-      const data = await res.json();
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null; // e.g. a styled error page instead of JSON
+    }
+    if (!res.ok || !data?.success) {
+      const why = data?.error || (res.status === 403 ? "you don't have permission" : `server error ${res.status}`);
+      showBatchStatus(btn, "danger", `Analysis didn't run: ${why}.`);
+    } else {
       const { analyzed = 0, failed = 0, total = 0 } = data.data || {};
       btn.title = `Last run: ${analyzed} analyzed, ${failed} failed of ${total} total`;
       analyses.clear();
+      if (total === 0) {
+        showBatchStatus(btn, "secondary", "Nothing to analyze — every note is up to date.");
+      } else if (failed === 0) {
+        showBatchStatus(btn, "success", `Analyzed ${analyzed} note${analyzed === 1 ? "" : "s"}.`);
+      } else {
+        showBatchStatus(
+          btn,
+          "warning",
+          `Analyzed ${analyzed} of ${total} — ${failed} failed (see the server log).`,
+        );
+      }
+      if (analyzed > 0) await reload();
     }
   } catch {
-    /* Non-fatal */
+    showBatchStatus(btn, "danger", "Analysis didn't run: the server couldn't be reached.");
   } finally {
     batchAnalyzing = false;
     btn.disabled = false;
