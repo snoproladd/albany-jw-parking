@@ -211,7 +211,7 @@ export function createRegistrationRouter(deps) {
       });
     } catch (err) {
       logError("Error rendering /volunteerSummary:", err);
-      res.status(500).send("Internal Server Error");
+      res.errorPage(500, "Internal Server Error");
     }
   });
 
@@ -442,7 +442,7 @@ export function createRegistrationRouter(deps) {
       if (dobirthRaw) {
         const parsed = new Date(dobirthRaw);
         if (isNaN(parsed.valueOf())) {
-          return res.status(400).send("Invalid date of birth.");
+          return res.errorPage(400, "Invalid date of birth.");
         }
         dobirth = parsed;
       }
@@ -461,7 +461,7 @@ export function createRegistrationRouter(deps) {
       return res.redirect("/congregationInfo");
     } catch (err) {
       console.error("submit-personalInfo error:", err);
-      return res.status(500).send("Server error.");
+      return res.errorPage(500, "Server error.");
     }
   });
 
@@ -494,7 +494,7 @@ export function createRegistrationRouter(deps) {
 
         // Block empty or whitespace-only values
         if (!congregationTrimmed) {
-          return res.status(400).send(getBrand().text("Congregation selection is required."));
+          return res.errorPage(400, getBrand().text("Congregation selection is required."));
           // (Optional: instead of .send, you could re-render the form with an error)
         }
 
@@ -506,9 +506,7 @@ export function createRegistrationRouter(deps) {
         const lang = (congregationOtherLang || "").trim().toUpperCase();
 
         if (!city || !state || !lang) {
-          return res
-            .status(400)
-            .send(getBrand().text("Visiting congregation details are required."));
+          return res.errorPage(400, getBrand().text("Visiting congregation details are required."));
         }
 
         congregationValue = `${city}, ${state} - ${lang}`;
@@ -525,7 +523,7 @@ export function createRegistrationRouter(deps) {
       return res.redirect("/spiritualInfo");
     } catch (err) {
       console.error("submit-congregationInfo error:", err);
-      return res.status(500).send(getBrand().text("Failed to save congregation information."));
+      return res.errorPage(500, getBrand().text("Failed to save congregation information."));
     }
   });
 
@@ -552,7 +550,7 @@ export function createRegistrationRouter(deps) {
       return res.redirect("/notes");
     } catch (err) {
       console.error("submitSpiritual error:", err);
-      return res.status(500).send(getBrand().text("Failed to save spiritual information."));
+      return res.errorPage(500, getBrand().text("Failed to save spiritual information."));
     }
   });
 
@@ -573,7 +571,7 @@ export function createRegistrationRouter(deps) {
       return res.redirect("/volunteerSummary");
     } catch (err) {
       console.error("submitNotes error:", err);
-      return res.status(500).send("Failed to save extra notes.");
+      return res.errorPage(500, "Failed to save extra notes.");
     }
   });
 
@@ -605,9 +603,7 @@ export function createRegistrationRouter(deps) {
               "Your registration could not be finalized. Please restart the process.",
           });
         }
-        return res
-          .status(400)
-          .send("Your registration could not be finalized. Please restart.");
+        return res.errorPage(400, "Your registration could not be finalized. Please restart.");
       }
 
       // Stop background DB updater for this app instance
@@ -640,7 +636,7 @@ export function createRegistrationRouter(deps) {
         });
       }
 
-      return res.status(500).send("Failed to finalize registration.");
+      return res.errorPage(500, "Failed to finalize registration.");
     }
   });
 

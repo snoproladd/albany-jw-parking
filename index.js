@@ -78,6 +78,7 @@ import { getActiveYear, distributionFolderPath } from "./lib/conventionYear.js";
 import { getConventionTimeZone, conventionToday, momentTag } from "./lib/conventionTime.js";
 import { conventionYearStateMiddleware } from "./middleware/conventionYearState.js";
 import { closedYearGuard } from "./middleware/closedYearGuard.js";
+import { errorPageMiddleware, wantsJson } from "./middleware/errorPage.js";
 import { conventionYearRouter } from "./routes/conventionYearRoutes.js";
 
 
@@ -391,6 +392,10 @@ app.use((req, res, next) => {
   next();
 });
 
+// res.errorPage(status, message): styled error page, or JSON for API
+// callers (3.1.1). Routes use it instead of res.status(n).send("…").
+app.use(errorPageMiddleware);
+
 // SQL activity tracker — updates the keep-alive window on every request
 // so the DB only stays warm while real users are active.
 app.use((req, res, next) => {
@@ -563,7 +568,8 @@ let mapsSyncHandle = null;
         req.path.startsWith("/images") ||
         req.path.startsWith("/api") ||
         req.path === "/health" ||
-        req.path === "/favicon.ico";
+        req.path === "/favicon.ico" ||
+        req.path === "/favicon.svg";
       const isAuthed = !!req.session?.userId;
 
       if (isGet && !isLoginPage && !isLogoutPage && !isStatic && !isAuthed) {
@@ -1079,13 +1085,13 @@ app.use(
       const token = String(req.query.t || "");
 
       if (!saId || !token || !verifyRvToken(saId, token)) {
-        return res.status(403).send("Invalid or expired link.");
+        return res.errorPage(403, "Invalid or expired link.");
       }
 
       try {
         const rv = await getShiftRendezvous(saId);
         if (!rv) {
-          return res.status(404).send("Rendezvous point not found.");
+          return res.errorPage(404, "Rendezvous point not found.");
         }
 
         // Absolute addresses for the link preview (Open Graph), built from
@@ -1113,7 +1119,7 @@ app.use(
         });
       } catch (err) {
         logError("rv/:saId GET error:", err);
-        return res.status(500).send("Server error.");
+        return res.errorPage(500, "Server error.");
       }
     });
 
@@ -1209,7 +1215,7 @@ app.use(
         });
       } catch (err) {
         logError("invite/respond GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     });
 
@@ -1261,7 +1267,7 @@ app.use(
         return back(result.changed ? "?changed=1" : "?responded=1");
       } catch (err) {
         logError("invite/respond POST error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     });
 
@@ -1602,6 +1608,9 @@ app.use(
     app.get("/health", publicRoute("health check"), (req, res) => res.send("OK"));
 
     app.use((req, res) => {
+      if (wantsJson(req)) {
+        return res.status(404).json({ success: false, error: "Not found." });
+      }
       res.status(404);
       res.render("404", { url: req.originalUrl });
     });
@@ -1625,18 +1634,15 @@ app.use(
      * @returns {boolean}
      */
     function _wantsJsonError(req) {
-      return (
-        !!req.is("application/json") ||
-        req.path.startsWith("/api/") ||
-        !!req.xhr
-      );
+      return wantsJson(req);
     }
 
     /**
      * Global error handler.
      * Handles CSRF token expiry with a user-friendly re-render (or a JSON
      * error for AJAX/API callers). All other errors are logged and
-     * surfaced as a 500 (JSON for AJAX/API callers, plain text otherwise).
+     * surfaced as a 500 (JSON for AJAX/API callers, the styled error page
+     * otherwise — res.errorPage(), middleware/errorPage.js).
      * @param {any} err
      * @param {import("express").Request} req
      * @param {import("express").Response} res
@@ -1691,10 +1697,11 @@ app.use(
           });
         }
 
-        // Fallback for any other CSRF-protected route
-        return res.status(403).render("404", {
-          url: req.originalUrl,
-          error: "Your session expired. Please go back and try again.",
+        // Fallback for any other CSRF-protected route. (Before 3.1.1 this
+        // rendered the 404 page, which showed "Page Not Found".)
+        return res.errorPage(403, "Your session expired. Please go back, refresh the page and try again.", {
+          title: "Session expired",
+          icon: "fa-clock-rotate-left",
         });
       }
 
@@ -1707,6 +1714,9 @@ app.use(
           .json({ success: false, error: "Server error." });
       }
 
+      if (typeof res.errorPage === "function") {
+        return res.errorPage(500, "An unexpected error occurred. Please try again.");
+      }
       res.status(500).send("An unexpected error occurred. Please try again.");
     });
 

@@ -3,6 +3,50 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.1.1] — 2026-11-30
+
+Polish release: site icon, faster first paint, styled error pages and a
+Save bar on Positions → People.
+
+### Added
+- **Site icon** (TODO #18): `public/favicon.svg` (a "P" parking sign) with a
+  `favicon.ico` fallback, linked from the shared head partial
+  (`views/partials/metaDescription.ejs`) so every page has it. Ends the
+  `/favicon.ico` 404 in the console (Lighthouse Best Practices).
+- **Styled error pages** (TODO #17): `res.errorPage(status, message, options)`
+  (`middleware/errorPage.js`) renders `views/errors/error.ejs` — same look as
+  the 403 page, the route's own message, Go Back (`public/js/errorPage.js`),
+  My Account and Home — or JSON `{ success: false, error }` for API / AJAX
+  callers (`wantsJson()`, now shared with the global error handler). 78
+  `res.status(n).send("…")` responses across the routes and `index.js` use
+  it; the global 500 handler too. Left as plain responses: `/health`, the
+  Twilio webhook, and photo proxies used in `<img>` tags.
+- **Positions → People Save bar** (TODO #21): the change summary and Save
+  changes / Undo all sit in a bar stuck to the bottom of the screen while the
+  form is in view, highlighted when there are unsaved changes. Leaving with
+  unsaved changes asks first — links and other forms on the page (the
+  volunteer picker's Open, Log out) open a Save / Discard / Stay dialog;
+  closing the tab, reloading or typing an address gets the browser's own
+  prompt (`public/js/positionsPeople.js`, `public/styles/positions.css`).
+
+### Changed
+- **Faster first paint** (TODO #19, from a Lighthouse report on the home
+  page): every classic `<script src>` in the views (152 tags, 67 pages and
+  the footer) now has `defer` — they were all at the end of `<body>` but
+  still counted as render-blocking; order is unchanged (deferred scripts and
+  modules run in page order, before DOMContentLoaded). The Font Awesome solid
+  icon font is preloaded from the shared head partial (its CSS uses
+  `font-display: block`, which held up first paint ~400 ms); PDF templates
+  skip it (`skipIconFontPreload`).
+- The 404 page is rebuilt on the error page template, with a proper title
+  (it said "Convention Volunteer Home Page"). Unknown `/api/…` addresses
+  answer JSON.
+
+### Fixed
+- An expired session on a form outside registration showed **"Page Not
+  Found"** (the CSRF fallback rendered the 404 page, which ignored its
+  message). It now shows **Session expired** with what to do.
+
 ## [3.1.0] — 2026-11-30
 
 Scheduler release: double booking is now chosen per shift and crew instead

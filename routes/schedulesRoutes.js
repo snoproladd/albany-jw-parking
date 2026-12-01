@@ -104,10 +104,10 @@ export function schedulesRouter({ csrfProtection, logError, graphConfig }) {
     const { blobName } = req.params;
     if (req.isDemo) {
       // Blob storage is shared with production; never serve it on the demo.
-      return res.status(404).send("File not found.");
+      return res.errorPage(404, "File not found.");
     }
     if (!blobName || /[/\\]/.test(blobName)) {
-      return res.status(400).send("Invalid file name.");
+      return res.errorPage(400, "Invalid file name.");
     }
     try {
       // Strip the random (or older timestamp) prefix for the user-facing filename
@@ -117,7 +117,7 @@ export function schedulesRouter({ csrfProtection, logError, graphConfig }) {
     } catch (err) {
       (logError || console.error)("/schedule/pdf/:blobName error:", err);
       if (!res.headersSent) {
-        res.status(404).send("File not found.");
+        res.errorPage(404, "File not found.");
       }
     }
   });
@@ -135,10 +135,10 @@ export function schedulesRouter({ csrfProtection, logError, graphConfig }) {
     "/schedule/demo-pdf/:dayId",
     requirePermission("schedules.view"),
     async (req, res) => {
-      if (!req.isDemo) return res.status(404).send("File not found.");
+      if (!req.isDemo) return res.errorPage(404, "File not found.");
       const dayId = Number(req.params.dayId);
       if (!Number.isInteger(dayId) || dayId <= 0) {
-        return res.status(400).send("Invalid day.");
+        return res.errorPage(400, "Invalid day.");
       }
       try {
         const pdf = await generateReportPDF(dayId, Number(process.env.PORT) || 3000);
@@ -147,7 +147,7 @@ export function schedulesRouter({ csrfProtection, logError, graphConfig }) {
         return res.send(pdf);
       } catch (err) {
         (logError || console.error)("/schedule/demo-pdf/:dayId error:", err);
-        if (!res.headersSent) res.status(500).send("Could not generate the schedule PDF.");
+        if (!res.headersSent) res.errorPage(500, "Could not generate the schedule PDF.");
       }
     },
   );

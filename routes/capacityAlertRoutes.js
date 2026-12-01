@@ -97,7 +97,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
         });
       } catch (err) {
         logError("[GET /oversight/tools/capacity-alerts]", err);
-        res.status(500).send("Failed to load capacity alerts page.");
+        res.errorPage(500, "Failed to load capacity alerts page.");
       }
     },
   );

@@ -133,16 +133,16 @@ export function mapsRouter({ csrfProtection, logError, graphConfig }) {
             const { blobName } = req.params;
             if (req.isDemo) {
                 // Blob storage is shared with production; never serve it on the demo.
-                return res.status(404).send("Map files are not available in the demo.");
+                return res.errorPage(404, "Map files are not available in the demo.");
             }
             if (!blobName || /[/\\]/.test(blobName)) {
-                return res.status(400).send("Invalid file name.");
+                return res.errorPage(400, "Invalid file name.");
             }
             try {
                 await streamMapFileToResponse(blobName, res);
             } catch (err) {
                 logError("[GET /maps/file/:blobName]", err);
-                if (!res.headersSent) return res.status(404).send("File not found.");
+                if (!res.headersSent) return res.errorPage(404, "File not found.");
             }
         },
     );

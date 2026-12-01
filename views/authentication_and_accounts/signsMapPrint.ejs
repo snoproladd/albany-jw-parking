@@ -194,8 +194,8 @@
     <script id="signsMapBootstrap" type="application/json"><%- JSON.stringify({ signs, locations, arrows: arrows || [], mapOverlays: mapOverlays || [] }) %></script>
 
     <%- include('../partials/footer') %>
-    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/signsMapOverlays.js"></script>
-    <script src="/js/signsMapPrint.js"></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/signsMapOverlays.js" defer></script>
+    <script src="/js/signsMapPrint.js" defer></script>
 </body>
 </html>

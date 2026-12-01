@@ -267,8 +267,55 @@
     border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
+/* Save bar (3.1.1, TODO #21): summary + Save / Undo all, stuck to the
+   bottom of the screen while the person's form is in view. */
+.pos-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pos-save-bar .pos-edit-summary {
+    flex: 1 1 16rem;
+    margin: 0;
+}
+
+/* Unsaved changes: a coloured edge and tint, plus the summary text. */
+.pos-save-bar.is-dirty {
+    border-color: var(--bs-primary-border-subtle);
+    background: var(--bs-primary-bg-subtle);
+    box-shadow: inset 4px 0 0 var(--bs-primary), 0 -4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* "Stay" in the leave dialog: point at the bar. */
+.pos-save-bar.is-flashing {
+    animation: pos-save-bar-flash 0.6s ease-in-out 2;
+}
+
+@keyframes pos-save-bar-flash {
+    50% {
+        box-shadow: inset 4px 0 0 var(--bs-primary), 0 0 0 0.3rem rgba(13, 110, 253, 0.35);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .pos-position-summary::before {
         transition: none;
+    }
+
+    .pos-save-bar.is-flashing {
+        animation: none;
+        outline: 3px solid var(--bs-primary);
     }
 }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%#
+    errors/error.ejs — styled error page (3.1.1, TODO #17).
+    Rendered by res.errorPage() (middleware/errorPage.js) and by the 404
+    page. Same look as errors/403.ejs.
+
+    @param {number} status  HTTP status code.
+    @param {string} title   Heading, e.g. "Something went wrong".
+    @param {string} icon    Font Awesome icon class, e.g. "fa-triangle-exclamation".
+    @param {string} message The route's own message (may be empty).
+%>
+<head>
+    <title><%= title %> — <%= brand.siteName %></title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex" />
+    <%- include('../partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css">
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css">
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+</head>
+
+<body>
+    <main>
+        <div class="error-page d-flex align-items-center justify-content-center">
+            <div class="error-container text-center p-4">
+
+                <i class="fa-solid <%= icon %> fa-3x mb-3 <%= status >= 500 ? 'text-danger' : 'text-warning' %>" aria-hidden="true"></i>
+
+                <h1 class="error-code mb-0"><%= status %></h1>
+                <h2 class="display-6 error-message mb-3"><%= title %></h2>
+                <% if (message) { %>
+                <p class="lead error-message mb-2"><%= message %></p>
+                <% } %>
+                <p class="error-message mb-5">
+                    <% if (status >= 500) { %>
+                        Please try again in a moment. If it keeps happening, use Report a Bug or tell your department's oversight.
+                    <% } else if (status === 404) { %>
+                        Check the address, or head back and try another way.
+                    <% } else { %>
+                        Go back and try again.
+                    <% } %>
+                </p>
+
+                <div class="d-flex justify-content-center flex-wrap gap-3">
+                    <%# Shown by /js/errorPage.js when there is a page to go back to. %>
+                    <button type="button" class="btn btn-glass px-4 py-2" id="errorBackBtn" hidden>
+                        <i class="fa-solid fa-arrow-left me-1"></i>
+                        Go Back
+                    </button>
+                    <% if (typeof nav !== 'undefined' && nav && nav.isLoggedIn) { %>
+                        <a href="/my-account" class="btn btn-glass px-4 py-2">
+                            <i class="fa-solid fa-id-card me-1"></i>
+                            My Account
+                        </a>
+                    <% } %>
+                    <a href="/" class="btn btn-glass px-4 py-2">
+                        <i class="fa-solid fa-house me-1"></i>
+                        Return Home
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/errorPage.js" defer></script>
+</body>
+
+</html>

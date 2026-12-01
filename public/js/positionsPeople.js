@@ -23,7 +23,12 @@
  *       doesn't include it, and keep the rest of the old position as
  *       individual grants. Only the unticked permissions are really lost.
  * - A live summary of the changes, and Save (one request; the page then
- *   reloads on the People tab).
+ *   reloads on the People tab). Since 3.1.1 (TODO #21) the summary and the
+ *   Save / Undo all buttons sit in a bar stuck to the bottom of the screen
+ *   while the form is in view, highlighted when there are unsaved changes;
+ *   leaving with unsaved changes asks first: links and other forms on the
+ *   page open a Save / Discard / Stay dialog, and closing the tab, reloading
+ *   or typing an address gets the browser's own "Leave site?" prompt.
  *
  * The server checks everything again (lib/positionEditing.js
  * planPersonSave()).
@@ -501,6 +506,8 @@
         if (tierDown?.removed.length) out.push(`Loses: ${labels(tierDown.removed)}.`);
         summary.textContent = out.length ? out.join(" ") : "No changes yet.";
         saveButton.disabled = readOnly || out.length === 0;
+        dirty = !readOnly && out.length > 0;
+        saveBar.classList.toggle("is-dirty", dirty);
     }
 
     addButton.addEventListener("click", () => {
@@ -529,6 +536,18 @@
         note.textContent = "Changes undone.";
         render();
     });
+
+    /** True while there are unsaved changes (set by render()). */
+    let dirty = false;
+    /** True once the page is leaving on purpose (saved, or Discard chosen). */
+    let leaving = false;
+
+    // Summary + Save / Undo all, stuck to the bottom of the screen while the
+    // form is in view (3.1.1, TODO #21). "is-dirty" highlights it.
+    const saveBar = el("div", { className: "pos-save-bar", role: "region", "aria-label": "Save changes" }, [
+        summary,
+        el("div", { className: "d-flex gap-2" }, [saveButton, resetButton]),
+    ]);
 
     const form = /** @type {HTMLFormElement} */ (el("form", { className: "pos-people-form", novalidate: true }, [
         errors,
@@ -559,13 +578,17 @@
         ]),
         accordion,
         note,
-        summary,
-        el("div", { className: "d-flex gap-2" }, [saveButton, resetButton]),
+        saveBar,
     ]));
 
-    form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (readOnly) return;
+    /**
+     * Save the person's changes (one request). Shows the error in the form
+     * when it fails.
+     *
+     * @returns {Promise<boolean>} True when the server saved them.
+     */
+    async function save() {
+        if (readOnly) return false;
         errors.classList.add("d-none");
         saveButton.disabled = true;
         try {
@@ -591,18 +614,152 @@
             if (!res.ok || payload.success === false) {
                 throw new Error(payload.error || `The server answered ${res.status}.`);
             }
-            try {
-                sessionStorage.setItem("positions:flash", `Saved ${personName}'s access.`);
-            } catch {
-                // Storage unavailable: reload without the message.
-            }
-            location.reload();
+            dirty = false;
+            return true;
         } catch (err) {
             errors.textContent = err instanceof Error ? err.message : String(err);
             errors.classList.remove("d-none");
             errors.focus();
             saveButton.disabled = false;
+            return false;
         }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!(await save())) return;
+        try {
+            sessionStorage.setItem("positions:flash", `Saved ${personName}'s access.`);
+        } catch {
+            // Storage unavailable: reload without the message.
+        }
+        leaving = true;
+        location.reload();
+    });
+
+    // ── Leaving with unsaved changes (3.1.1) ────────────────────────────
+
+    /** @type {(() => void) | null} What to do once the person decides to leave. */
+    let pendingLeave = null;
+
+    const leaveTitle = el("h2", { className: "modal-title h5 mb-0", id: "posLeaveTitle", text: "Unsaved changes" });
+    const leaveText = el("p", { className: "mb-0" });
+    const leaveSave = el("button", { type: "button", className: "btn btn-primary", text: "Save" });
+    const leaveDiscard = el("button", { type: "button", className: "btn btn-outline-danger", text: "Discard" });
+    const leaveStay = el("button", { type: "button", className: "btn btn-secondary", text: "Stay" });
+    const leaveModalEl = el("div", {
+        className: "modal fade", id: "posLeaveModal", tabindex: -1,
+        "aria-labelledby": "posLeaveTitle", "aria-hidden": "true",
+    }, [
+        el("div", { className: "modal-dialog modal-dialog-centered" }, [
+            el("div", { className: "modal-content" }, [
+                el("div", { className: "modal-header" }, [
+                    leaveTitle,
+                    el("button", { type: "button", className: "btn-close", "data-bs-dismiss": "modal", "aria-label": "Close" }),
+                ]),
+                el("div", { className: "modal-body" }, [leaveText]),
+                el("div", { className: "modal-footer" }, [leaveStay, leaveDiscard, leaveSave]),
+            ]),
+        ]),
+    ]);
+    document.body.append(leaveModalEl);
+
+    /**
+     * The Bootstrap modal for the leave dialog, or null if Bootstrap isn't
+     * loaded (then links simply go ahead; the browser prompt still guards
+     * closing the tab).
+     *
+     * @returns {any}
+     */
+    function leaveModal() {
+        const bs = /** @type {any} */ (window).bootstrap;
+        return bs?.Modal ? bs.Modal.getOrCreateInstance(leaveModalEl) : null;
+    }
+
+    /**
+     * Bring the Save bar into view and flash it, so the person sees where
+     * their unsaved changes are.
+     *
+     * @returns {void}
+     */
+    function showSaveBar() {
+        saveBar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        saveBar.classList.remove("is-flashing");
+        void saveBar.offsetWidth; // restart the animation
+        saveBar.classList.add("is-flashing");
+        saveButton.focus({ preventScroll: true });
+    }
+
+    /**
+     * Ask before leaving: open the dialog, and run `go` if the person
+     * chooses Save (after a successful save) or Discard.
+     *
+     * @param {() => void} go Navigates away.
+     * @returns {boolean} True when the dialog opened (the caller should stop
+     *          the navigation); false when it couldn't, so it goes ahead.
+     */
+    function askBeforeLeaving(go) {
+        const modal = leaveModal();
+        if (!modal) return false;
+        pendingLeave = go;
+        leaveText.textContent = `You have unsaved changes to ${personName}'s access. ${summary.textContent}`;
+        modal.show();
+        return true;
+    }
+
+    leaveSave.addEventListener("click", async () => {
+        leaveModal()?.hide();
+        const go = pendingLeave;
+        pendingLeave = null;
+        if (await save()) {
+            leaving = true;
+            go?.();
+        } else {
+            showSaveBar();
+        }
+    });
+    leaveDiscard.addEventListener("click", () => {
+        const go = pendingLeave;
+        pendingLeave = null;
+        leaving = true;
+        leaveModal()?.hide();
+        go?.();
+    });
+    leaveStay.addEventListener("click", () => {
+        pendingLeave = null;
+        leaveModal()?.hide();
+        showSaveBar();
+    });
+
+    // Links anywhere on the page (header, footer, tabs' links, history).
+    document.addEventListener("click", (event) => {
+        if (!dirty || leaving || event.defaultPrevented) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = /** @type {HTMLAnchorElement|null} */ (
+            event.target instanceof Element ? event.target.closest("a[href]") : null
+        );
+        if (!link || leaveModalEl.contains(link) || form.contains(link)) return;
+        if (link.target && link.target !== "_self") return;
+        if (link.hasAttribute("download")) return;
+        const url = new URL(link.href, location.href);
+        if (url.protocol === "javascript:") return;
+        const samePage = url.origin === location.origin && url.pathname === location.pathname && url.search === location.search;
+        if (samePage && url.hash) return;
+        if (askBeforeLeaving(() => location.assign(url.href))) event.preventDefault();
+    }, true);
+
+    // Other forms on the page (the person picker's Open, Log out, …).
+    document.addEventListener("submit", (event) => {
+        const other = /** @type {HTMLFormElement} */ (event.target);
+        if (!dirty || leaving || other === form || !(other instanceof HTMLFormElement)) return;
+        if (askBeforeLeaving(() => other.submit())) event.preventDefault();
+    }, true);
+
+    // Closing the tab, reloading, typing an address: the browser's own prompt.
+    window.addEventListener("beforeunload", (event) => {
+        if (!dirty || leaving) return;
+        event.preventDefault();
+        event.returnValue = "";
     });
 
     // Open the categories where the person holds something.

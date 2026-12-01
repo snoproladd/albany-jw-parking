@@ -268,7 +268,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
           "GET /oversight/tools/schedule-rules error:",
           err,
         );
-        return res.status(500).send("Server error.");
+        return res.errorPage(500, "Server error.");
       }
     },
   );

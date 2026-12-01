@@ -1,32 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
+<%#
+    errors/404.ejs — Page Not Found (restyled 3.1.1 on errors/error.ejs).
+    Rendered by the catch-all 404 handler and a few routes:
+    res.render("404", { url }). Uses `error` as the message when given.
 
-<head>
-    <title>Convention Volunteer Home Page</title>
-  <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <%- include('../partials/metaDescription') %>
-    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles/fontawesome/css/all.css">
-    <link rel="stylesheet" type="text/css" href="/styles/styles.css">
-    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/styles/fonts.css" />
-</head>
-<body>
-    <main>  
-<div class="error-page d-flex align-items-center justify-content-center">
-    <div class="error-container text-center p-4">
-        <h1 class="error-code mb-0">404</h1>
-        <h2 class="display-6 error-message mb-3">Page Not Found</h2>
-        <p class="lead error-message mb-5">We can't seem to find the page you're looking for.</p>
-        <div class="d-flex justify-content-center gap-3">
-            <a href="/" class="btn btn-glass px-4 py-2">Return Home</a>
-        </div>
-    </div>
-</div>
-
-    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-
-</body>
-</html>
+    @param {string} [url]   The address that wasn't found.
+    @param {string} [error] Optional message instead of the default.
+%>
+<%- include('error', {
+    status: 404,
+    title: 'Page not found',
+    icon: 'fa-signs-post',
+    message: (typeof error === 'string' && error) ? error : "We can't seem to find the page you're looking for.",
+}) %>

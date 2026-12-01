@@ -192,11 +192,11 @@
     </main>
 
     <!-- Required Scripts -->
-    <script src="/js/formListeners.js"></script>
+    <script src="/js/formListeners.js" defer></script>
     <script nonce="<%= nonce %>">
       window.PRIVILEGE_RULES = <%- privilegeRulesJSON %>;
     </script>
-    <script src="/js/privilegeEnforcer.js"></script>
-    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/privilegeEnforcer.js" defer></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
   </body>
 </html>

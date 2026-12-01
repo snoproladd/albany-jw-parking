@@ -684,13 +684,13 @@
     %></script>
 
     <%- include('../partials/footer') %>
-    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/signsMap.js"></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/signsMap.js" defer></script>
     <script type="module" src="/js/tours/signsMapTour.js"></script>
-        <script src="/js/signsMapOverlays.js"></script>
+        <script src="/js/signsMapOverlays.js" defer></script>
 
     <% if (canManage) { %>
-        <script src="/js/signsGeofence.js"></script>
+        <script src="/js/signsGeofence.js" defer></script>
     <% } %>
 </body>
 </html>

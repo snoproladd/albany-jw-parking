@@ -499,7 +499,7 @@ export function positionsRouter({ csrfProtection, logError }) {
                     department = departments.find((d) => d.slug === req.query.department) ?? department;
                 }
                 if (!department) {
-                    return res.status(404).send("Department not found");
+                    return res.errorPage(404, "Department not found");
                 }
 
                 const canEdit = sessionHasPermission(req.session, "positions.manage")
@@ -562,7 +562,7 @@ export function positionsRouter({ csrfProtection, logError }) {
                 });
             } catch (err) {
                 log("positions GET error:", err);
-                return res.status(500).send("Server error");
+                return res.errorPage(500, "Server error");
             }
         },
     );

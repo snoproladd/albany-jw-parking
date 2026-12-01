@@ -165,7 +165,7 @@ export default function upgradeRoutes({
       });
     } catch (err) {
       console.error("[GET /upgrade/name] error:", err);
-      return res.status(500).send("Server error.");
+      return res.errorPage(500, "Server error.");
     }
   });
 
@@ -236,7 +236,7 @@ export default function upgradeRoutes({
       });
     } catch (err) {
       console.error("[GET /upgrade/send] error:", err);
-      return res.status(500).send("Server error.");
+      return res.errorPage(500, "Server error.");
     }
   });
 
@@ -261,7 +261,7 @@ export default function upgradeRoutes({
       });
     } catch (err) {
       console.error("[GET /upgrade/sent] error:", err);
-      return res.status(500).send("Server error.");
+      return res.errorPage(500, "Server error.");
     }
   });
 
@@ -364,7 +364,7 @@ export default function upgradeRoutes({
       });
     } catch (err) {
       console.error("[GET /reset-password/:hash] error:", err);
-      return res.status(500).send("Server error.");
+      return res.errorPage(500, "Server error.");
     }
   });
 
@@ -381,7 +381,7 @@ export default function upgradeRoutes({
         !confirmPasswordInput ||
         password !== confirmPasswordInput
       ) {
-        return res.status(400).send("Passwords do not match or are missing.");
+        return res.errorPage(400, "Passwords do not match or are missing.");
       }
 
       const pwd = hashPassword(password);
@@ -391,7 +391,7 @@ export default function upgradeRoutes({
       return res.redirect("/login?pwSuccess=1");
     } catch (err) {
       console.error("[POST /reset-password/:hash] error:", err);
-      return res.status(500).send("Failed to reset password.");
+      return res.errorPage(500, "Failed to reset password.");
     }
   });
 

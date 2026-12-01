@@ -694,6 +694,12 @@ old permission matrix (3.0). Three tabs:
   - Unticking a permission that comes from a position is a **tier-down**: the
     person moves to the highest lower position without it and keeps the rest
     as individual grants. The editor shows what will happen before you save.
+  - The summary of your changes and **Save changes** / **Undo all** stay in a
+    bar at the bottom of the screen while you scroll the permissions; it turns
+    blue when there's something to save. Leaving with unsaved changes asks
+    first: links and the volunteer picker open a **Save / Discard / Stay**
+    dialog (Stay points you back at the bar), and closing the tab or reloading
+    gets the browser's own "Leave site?" prompt.
   - **History** shows every grant, removal and tier-down.
 
 Rules the server enforces:

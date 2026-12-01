@@ -888,7 +888,7 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
                 });
             } catch (err) {
                 logError('[GET /lessons-learned]', err);
-                return res.status(500).send('Error loading Lessons Learned resources.');
+                return res.errorPage(500, 'Error loading Lessons Learned resources.');
             }
         },
     );
@@ -919,12 +919,12 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
             try {
                 const year = Number(req.params.year);
                 if (!Number.isInteger(year) || year < 2000 || year > 2999) {
-                    return res.status(400).send('Invalid year.');
+                    return res.errorPage(400, 'Invalid year.');
                 }
 
                 const report = await getLessonsLearnedReport(year);
                 if (!report?.blob_name) {
-                    return res.status(404).send('Report not found.');
+                    return res.errorPage(404, 'Report not found.');
                 }
 
                 res.setHeader(
@@ -942,7 +942,7 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
                 await streamPublishedFileToResponse(report.blob_name, res);
             } catch (err) {
                 logError('[GET /lessons-learned/pdf/:year]', err);
-                if (!res.headersSent) res.status(404).send('Report not found.');
+                if (!res.headersSent) res.errorPage(404, 'Report not found.');
             }
         },
     );

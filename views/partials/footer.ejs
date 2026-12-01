@@ -121,19 +121,19 @@
   </div>
 </div>
 <link rel="stylesheet" href="/styles/bugReport.css" />
-<script src="/js/bugReport.js"></script>
+<script src="/js/bugReport.js" defer></script>
 <% } %>
 
 <%- include('rolloverPrompt') %>
 
-<script src="/js/scrollToTop.js"></script>
-<script src="/js/navDropdown.js"></script>
-<script src="/js/cookieConsent.js"></script>
+<script src="/js/scrollToTop.js" defer></script>
+<script src="/js/navDropdown.js" defer></script>
+<script src="/js/cookieConsent.js" defer></script>
 <% if (typeof nav !== 'undefined' && nav && nav.isLoggedIn) { %>
-  <script src="/js/sessionKeepAlive.js"></script>
-  <script src="/js/bfcacheGuard.js"></script>
+  <script src="/js/sessionKeepAlive.js" defer></script>
+  <script src="/js/bfcacheGuard.js" defer></script>
 <% } %>
 <% if (typeof nav !== 'undefined' && nav && nav.showDepartmentSwitcher) { %>
   <link rel="stylesheet" href="/styles/departmentSwitcher.css" />
-  <script src="/js/departmentSwitcher.js"></script>
+  <script src="/js/departmentSwitcher.js" defer></script>
 <% } %>

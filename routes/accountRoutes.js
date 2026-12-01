@@ -462,7 +462,7 @@ export function loginRouter({ csrfProtection, logError }) {
       });
     } catch (err) {
       (logError || console.error)("[continue-registration GET] error:", err);
-      return res.status(500).send("Server error");
+      return res.errorPage(500, "Server error");
     }
   });
 
@@ -966,7 +966,7 @@ export function loginRouter({ csrfProtection, logError }) {
   // ==========================
 
   router.get("/logout", publicRoute("sign out"), (req, res) => {
-    res.status(405).send("Logout must be POST");
+    res.errorPage(405, "Logout must be POST");
   });
 
   // ===========================
@@ -1128,7 +1128,7 @@ export function loginRouter({ csrfProtection, logError }) {
       });
     } catch (err) {
       (logError || console.error)("myAccount GET error:", err);
-      res.status(500).send("Server error");
+      res.errorPage(500, "Server error");
     }
   });
 
@@ -1165,7 +1165,7 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/my-account");
       } catch (err) {
         (logError || console.error)("my-account contact update error:", err);
-        return res.status(500).send("Failed to update contact info.");
+        return res.errorPage(500, "Failed to update contact info.");
       }
     },
   );
@@ -1191,7 +1191,7 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/my-account");
       } catch (err) {
         (logError || console.error)("my-account personal update error:", err);
-        return res.status(500).send("Failed to update personal info.");
+        return res.errorPage(500, "Failed to update personal info.");
       }
     },
   );
@@ -1234,7 +1234,7 @@ export function loginRouter({ csrfProtection, logError }) {
           "my-account congregation update error:",
           err,
         );
-        return res.status(500).send("Failed to update congregation info.");
+        return res.errorPage(500, "Failed to update congregation info.");
       }
     },
   );
@@ -1260,7 +1260,7 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/my-account");
       } catch (err) {
         (logError || console.error)("my-account spiritual update error:", err);
-        return res.status(500).send("Failed to update spiritual info.");
+        return res.errorPage(500, "Failed to update spiritual info.");
       }
     },
   );
@@ -1282,7 +1282,7 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/my-account");
       } catch (err) {
         (logError || console.error)("my-account notes update error:", err);
-        return res.status(500).send("Failed to update notes.");
+        return res.errorPage(500, "Failed to update notes.");
       }
     },
   );

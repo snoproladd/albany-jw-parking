@@ -241,7 +241,7 @@ export function signsRouter({
         });
       } catch (err) {
         log("signs GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -288,7 +288,7 @@ export function signsRouter({
         });
       } catch (err) {
         log("signs/map GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -335,7 +335,7 @@ export function signsRouter({
         });
       } catch (err) {
         log("signs/map/print GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -478,7 +478,7 @@ export function signsRouter({
         });
       } catch (err) {
         log("signs/builder/:id GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -1177,13 +1177,13 @@ export function signsRouter({
     async (req, res) => {
       const locationId = Number(req.params.locationId);
       if (!locationId) {
-        return res.status(400).send("Invalid location id.");
+        return res.errorPage(400, "Invalid location id.");
       }
 
       try {
         const location = await getSignLocationById(locationId);
         if (!location) {
-          return res.status(404).send("Location not found.");
+          return res.errorPage(404, "Location not found.");
         }
         if (!location.photo_url) {
           return res.status(404).send("No photo for this location.");
@@ -1193,7 +1193,7 @@ export function signsRouter({
       } catch (err) {
         log("signs/locations/:id/photo GET error:", err);
         if (!res.headersSent) {
-          return res.status(500).send("Server error.");
+          return res.errorPage(500, "Server error.");
         }
       }
     },

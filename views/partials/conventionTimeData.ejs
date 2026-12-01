@@ -7,4 +7,4 @@
     and runs nothing; "<" is escaped so it can never close the tag.
 %>
 <script type="application/json" id="convention-time-data"><%- JSON.stringify({ timeZone: locals.conventionTimeZone || 'America/New_York' }).replace(/</g, '\\u003c') %></script>
-<script src="/js/conventionTime.js"></script>
+<script src="/js/conventionTime.js" defer></script>

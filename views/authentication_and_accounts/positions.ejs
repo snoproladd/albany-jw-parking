@@ -331,16 +331,16 @@
 
     <%- include('../partials/footer') %>
 
-    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/js/positionsPage.js"></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/positionsPage.js" defer></script>
     <% if (canEdit) { %>
       <%# JSON data, not script: "<" escaped so it can never close the tag. %>
       <script type="application/json" id="positions-editor-data"><%- JSON.stringify(editorData).replace(/</g, '\\u003c') %></script>
-      <script src="/js/positionsEditor.js"></script>
+      <script src="/js/positionsEditor.js" defer></script>
     <% } %>
     <% if (peopleData) { %>
       <script type="application/json" id="people-data"><%- JSON.stringify(peopleData).replace(/</g, '\\u003c') %></script>
-      <script src="/js/positionsPeople.js"></script>
+      <script src="/js/positionsPeople.js" defer></script>
     <% } %>
   </body>
 </html>

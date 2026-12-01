@@ -507,7 +507,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("editVolunteer GET error:", err);
-        res.status(500).send("Server error");
+        res.errorPage(500, "Server error");
       }
     },
   );
@@ -1116,7 +1116,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("admin/tools/send-reset GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -1295,7 +1295,7 @@ export function oversightRouter({
           "admin/tools/create-volunteer GET error:",
           err,
         );
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -1488,7 +1488,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("people-departments GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -2080,7 +2080,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("locationsAndTasks GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -2274,7 +2274,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("magicLinks GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -2449,7 +2449,7 @@ export function oversightRouter({
           "timelines/scheduler-categories GET error:",
           err,
         );
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -2704,7 +2704,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("timelines GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -4024,7 +4024,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("rendezvous landing GET error:", err);
-        return res.status(500).send("Server error.");
+        return res.errorPage(500, "Server error.");
       }
     },
   );
@@ -4145,7 +4145,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("campaigns GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -5422,7 +5422,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("campaigns/tracker GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -5709,7 +5709,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("contacts GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -5744,7 +5744,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("reports GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -5776,7 +5776,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("attendance/checkin GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -5801,7 +5801,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("attendance/report GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -6116,7 +6116,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("crew-assignments GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -6263,7 +6263,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("scheduler/report GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -6288,7 +6288,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("conflict-grid GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -6390,7 +6390,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("scheduler GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -7248,7 +7248,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("shift-alerts GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -7821,7 +7821,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("oversight structureGET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -8129,7 +8129,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("bug-reports GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -8218,7 +8218,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("my-schedule GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -8303,7 +8303,7 @@ export function oversightRouter({
         });
       } catch (err) {
         (logError || console.error)("volunteer-schedule GET error:", err);
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );
@@ -8548,7 +8548,7 @@ export function oversightRouter({
           "GET /oversight/tools/notes-report error:",
           err,
         );
-        return res.status(500).send("Server error");
+        return res.errorPage(500, "Server error");
       }
     },
   );

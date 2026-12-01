@@ -1,7 +1,10 @@
 <%#
     metaDescription.ejs
-    Prints the <meta name="description"> tag for a page <head>. Include it
-    right after the viewport meta tag, using the path that matches the view's
+    Shared <head> tags for every page: the <meta name="description"> tag,
+    the site icon (favicon.svg, favicon.ico fallback) and a preload of the
+    Font Awesome solid icon font (3.1.1 — its CSS uses font-display: block,
+    so icons held up first paint until the font arrived). Include it right
+    after the viewport meta tag, using the path that matches the view's
     folder: include('partials/metaDescription') for views in /views, or
     include('../partials/metaDescription') for views in a sub-folder.
 
@@ -11,6 +14,8 @@
     used. Keep custom text under about 155 characters.
 
     @param {string} [metaDescription] Text for this page.
+    @param {boolean} [skipIconFontPreload] True on pages without Font Awesome
+           (e.g. PDF templates), so the preload isn't wasted.
 %>
 <%
     const metaText =
@@ -18,3 +23,8 @@
         `${brand.siteName}: volunteer registration, scheduling, invitations and check-in for ${brand.conventionLabel} parking operations.`;
 -%>
 <meta name="description" content="<%= metaText %>" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+<% if (typeof skipIconFontPreload === 'undefined' || !skipIconFontPreload) { %>
+<link rel="preload" href="/styles/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin />
+<% } %>
