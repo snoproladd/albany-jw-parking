@@ -19,6 +19,64 @@
     box-shadow:      0 2px 16px rgba(0, 0, 0, 0.10);
 }
 
+/* ── From last year (3.2.0) ──────────────────────────────────── */
+
+.ll-last-year {
+    padding:       0.6rem 0.75rem;
+    border:        1px solid var(--bs-border-color);
+    border-radius: 10px;
+    background:    rgba(255, 255, 255, 0.7);
+}
+
+.ll-last-year-toggle {
+    display:     inline-flex;
+    align-items: center;
+    gap:         0.35rem;
+    padding:     0;
+    border:      0;
+    background:  none;
+    font-weight: 600;
+    color:       var(--bs-body-color);
+}
+
+.ll-last-year-chevron {
+    font-size:  0.75rem;
+    transition: transform 0.15s ease;
+}
+
+.ll-last-year-toggle.is-open .ll-last-year-chevron {
+    transform: rotate(90deg);
+}
+
+.ll-last-year-body {
+    margin-top: 0.6rem;
+}
+
+.ll-last-year-list {
+    max-height: 22rem;
+    overflow-y: auto;
+}
+
+.ll-last-year-item {
+    padding:       0.55rem 0;
+    border-top:    1px solid var(--bs-border-color-translucent);
+}
+
+.ll-last-year-notes {
+    white-space: pre-wrap;
+    font-size:   0.9rem;
+}
+
+.ll-last-year-comment {
+    color: var(--bs-secondary-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ll-last-year-chevron {
+        transition: none;
+    }
+}
+
 /* ── Year filter + tabs row ─────────────────────────────────── */
 
 .ll-year-select {

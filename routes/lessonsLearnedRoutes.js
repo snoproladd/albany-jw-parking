@@ -147,17 +147,20 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
     /**
      * GET /oversight/tools/lessons-learned
      * Renders the lessons-learned management page (lessons.submit; was KEYMAN+).
+     * `activeYear` (3.2.0) drives the "From last year" panel, which lists
+     * activeYear − 1's published lessons with a Carry forward button.
      */
     router.get(
         '/oversight/tools/lessons-learned',
         requireAuth,
         requirePermission('lessons.submit'),
         csrfProtection,
-        (req, res) => {
+        async (req, res) => {
             return res.render('lessonsLearned', {
                 csrfToken:  req.csrfToken(),
                 userId:     req.session.userId   || null,
                 isOverseer: isOverseer(req),
+                activeYear: await getActiveYear(),
             });
         },
     );

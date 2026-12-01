@@ -38,7 +38,10 @@ function buildCampaignTour() {
     steps.push({
         id: 'mc-aside',
         title: 'Volunteer list',
-        text: 'Click a row to add someone, or filter and use <strong>Select all visible</strong>. A text icon means the person can get texts; a crossed-out one means they haven\'t agreed to texts.',
+        text: 'Click a row to add someone, or filter and use <strong>Select all visible</strong>. A text icon means the person can get texts; a crossed-out one means they haven\'t agreed to texts.' +
+            (document.getElementById('mcLastYearFilter')
+                ? ' Once a year has been closed, each name shows that year\'s recruitment reply (<strong>Yes</strong>, <strong>Maybe</strong>, <strong>No</strong>, <strong>No reply</strong>, or <strong>New</strong> if they weren\'t in the department), and the reply filter narrows the list to one answer.'
+                : ''),
         attachTo: { element: '#mcAside', on: 'right' },
         buttons: null,
     });
@@ -50,6 +53,16 @@ function buildCampaignTour() {
         attachTo: { element: '#mcStepPurpose', on: 'bottom' },
         buttons: null,
     });
+
+    if (document.getElementById('mcDraftFromToggle')) {
+        steps.push({
+            id: 'mc-draft-from',
+            title: 'Start from a past campaign',
+            text: 'Copies an earlier campaign — this year\'s or a past year\'s — into a new draft: name (with the year updated), message, answer settings and the Recruitment box. Nobody is selected and nothing is sent; the note that appears offers <strong>Select the same people</strong>. The tracker\'s copy button does the same.',
+            attachTo: { element: '#mcDraftFromToggle', on: 'bottom' },
+            buttons: null,
+        });
+    }
 
     if (hasRecruit) {
         steps.push({

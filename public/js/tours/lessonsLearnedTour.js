@@ -111,6 +111,16 @@ function buildLessonsLearnedTour() {
         buttons: null,
     });
 
+    if (document.querySelector("#ll-last-year:not(.d-none)")) {
+        steps.push({
+            id: "ll-last-year",
+            title: "From last year",
+            text: "Last year's published lessons, so this year's planning starts from them. Open it to read each one; <strong>Carry forward</strong> starts a new lesson for this year with the same text and area, ready for you to add what to do about it now.",
+            attachTo: { element: "#ll-last-year", on: "bottom" },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: "ll-new-btn",
         title: "New Lesson",

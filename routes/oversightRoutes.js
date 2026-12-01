@@ -78,6 +78,8 @@ import {
   copyConventionDay,
   countRendezvousPhotoRefs,
   getVolunteersForMessaging,
+  getPreviousConventionYear,
+  getConventionYearsUpTo,
   createInvitation,
   remindInvitation,
   getInvitationByVolunteerBatch,
@@ -4043,6 +4045,13 @@ export function oversightRouter({
    * ?selectPending=1 (the tracker's "Remind pending") opens a Reminder with
    * the campaign's pending people selected; adding ?volunteerId= (the
    * tracker's per-person Remind) selects only that person, if still pending.
+   * ?draftFrom=<campaign id> (3.2.0, the tracker's "Use as new draft" or
+   * a link from a past year) opens a New invitation / Announcement filled
+   * in from that campaign — see draftFromCampaign().
+   *
+   * Each volunteer also carries their reply to the previous closed year's
+   * recruitment (3.2.0, getVolunteersForMessaging(lastYear)); `lastYear`
+   * is null until a year has been closed, and the page then hides it.
    *
    * @requires campaigns.send permission
    */
@@ -4059,14 +4068,22 @@ export function oversightRouter({
         // Per-person Remind from the tracker: only this volunteer, and only
         // if they are still pending.
         const onlyVolunteerId = req.query.volunteerId ? Number(req.query.volunteerId) : null;
+        const draftFromId = Number(req.query.draftFrom) || null;
 
-        const [volunteers, templates, conventionDays, batches] =
+        const [lastYear, pastYears] = await Promise.all([
+          getPreviousConventionYear(year),
+          getConventionYearsUpTo(year),
+        ]);
+        const [volunteers, templates, conventionDays, batches, draftSource] =
           await Promise.all([
-            getVolunteersForMessaging(),
+            getVolunteersForMessaging(lastYear),
             getMessageTemplates(),
             getInvitableDaysWithShifts(year),
             getInvitationBatches(year),
+            // Row-level security keeps this to the current department's campaigns.
+            draftFromId ? getInvitationBatch(draftFromId) : null,
           ]);
+        const draftFrom = draftSource ? draftFromCampaign(draftSource, year) : null;
 
         let preselectedBatch = null;
         let pendingVolunteerIds = [];
@@ -4138,6 +4155,10 @@ export function oversightRouter({
           preselectedBatch,
           pendingVolunteerIds,
           year,
+          lastYear,
+          pastYears,
+          draftFrom,
+          draftFromMissing: !!draftFromId && !draftFrom,
           success: req.query.success
             ? decodeURIComponent(req.query.success)
             : null,
@@ -4146,6 +4167,81 @@ export function oversightRouter({
       } catch (err) {
         (logError || console.error)("campaigns GET error:", err);
         return res.errorPage(500, "Server error");
+      }
+    },
+  );
+
+  /**
+   * The parts of a past campaign the Campaign Center copies into a new
+   * draft (3.2.0, "Use as new draft"). The name's year is moved to `year`
+   * ("2026 Recruitment" → "2027 Recruitment"); a campaign from another year
+   * drops its event (days and shifts belong to their year); the respond-by
+   * date is never copied. A follow-up becomes a stand-alone invitation.
+   *
+   * Shared with GET /oversight/tools/campaigns/batches/:id/draft so the
+   * page can load a draft without a reload.
+   *
+   * @param {object} batch Row from getInvitationBatch().
+   * @param {number} year  The active year.
+   * @returns {{
+   *   id: number, sourceName: string, sourceYear: number, name: string,
+   *   purpose: "invite"|"announce", responseNeeded: boolean,
+   *   isRecruitment: boolean, responseConfig: object|null,
+   *   subject: string, body: string,
+   *   conventionDayId: number|null, shiftId: number|null, eventDropped: boolean,
+   * }}
+   */
+  function draftFromCampaign(batch, year) {
+    const sourceYear = Number(batch.year);
+    const sameYear = sourceYear === Number(year);
+    const name = String(batch.name || "");
+    let responseConfig = null;
+    try {
+      responseConfig = batch.response_config ? JSON.parse(batch.response_config) : null;
+    } catch {
+      responseConfig = null;
+    }
+    const responseNeeded = batch.message_type !== "alert" && !!batch.response_needed;
+    return {
+      id: batch.id,
+      sourceName: name,
+      sourceYear,
+      name: sameYear ? name : name.replace(new RegExp(`\\b${sourceYear}\\b`, "g"), String(year)),
+      purpose: batch.message_type === "alert" ? "announce" : "invite",
+      responseNeeded,
+      isRecruitment: responseNeeded && !!batch.is_recruitment,
+      responseConfig,
+      subject: batch.message_subject || "",
+      body: batch.message_body || "",
+      conventionDayId: sameYear ? batch.convention_day_id || null : null,
+      shiftId: sameYear ? batch.shift_id || null : null,
+      eventDropped: !sameYear && !!(batch.convention_day_id || batch.shift_id),
+    };
+  }
+
+  /**
+   * GET /oversight/tools/campaigns/batches/:id/draft
+   * A campaign (any year, this department) shaped as a new draft for the
+   * Campaign Center's "Start from a past campaign" picker (3.2.0).
+   *
+   * Response: { success: true, draft } — see draftFromCampaign().
+   *
+   * @requires campaigns.send permission
+   */
+  router.get(
+    "/oversight/tools/campaigns/batches/:id/draft",
+    requireAuth,
+    requirePermission("campaigns.send"),
+    async (req, res) => {
+      const id = Number(req.params.id);
+      if (!id) return res.status(400).json({ success: false, error: "Invalid id." });
+      try {
+        const [batch, year] = await Promise.all([getInvitationBatch(id), getActiveYear()]);
+        if (!batch) return res.status(404).json({ success: false, error: "Campaign not found." });
+        return res.json({ success: true, draft: draftFromCampaign(batch, year) });
+      } catch (err) {
+        (logError || console.error)("campaigns/batches/:id/draft GET error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
       }
     },
   );

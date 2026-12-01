@@ -3,6 +3,38 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.2.0] — 2026-12-01
+
+Ready for 2027 recruitment: last year's replies in the Campaign Center,
+past campaigns as new drafts, and last year's lessons on Lessons Learned.
+No database migration.
+
+### Added
+- **Last year's recruitment reply in the Campaign Center.** Each name shows
+  the reply from the previous closed year's snapshot (`volunteer_year_status`,
+  taken at rollover, per department): Yes / Maybe / No / Other / No reply /
+  New (not in the department that year), with a matching "*year* reply"
+  filter. `getVolunteersForMessaging(lastYear)` and
+  `getPreviousConventionYear()` in `lib/dbSync.js`. Hidden until a year has
+  been closed (i.e. from 2027).
+- **Start from a past campaign.** Campaign Center step 1 (New invitation,
+  Announcement) can copy any campaign of this department — this year or a
+  past year — into a new draft: name with the year moved forward, message,
+  answer settings, Recruitment flag; the respond-by date is dropped, and so
+  is the event when it belongs to another year. Opt-in **Select the same
+  people** ticks the old campaign's recipients who can still be messaged.
+  The Invitation Tracker's cards get a **Use as new draft** (copy) button
+  (`?draftFrom=`). New `GET /oversight/tools/campaigns/batches/:id/draft`;
+  `draftFromCampaign()` in `routes/oversightRoutes.js`;
+  `getConventionYearsUpTo()` in `lib/dbSync.js`.
+- **Lessons Learned "From last year" panel**: last year's published lessons
+  (area, notes, overseer comments, link to that year's PDF) in a collapsible
+  panel at the top of the page, each with **Carry forward** — New Lesson for
+  this year, pre-filled "From *year*: …" with the same area. Uses the existing
+  lessons API; the page now gets `activeYear`.
+- Tours: Campaign Center (past-campaign drafts, last-year replies),
+  Invitation Tracker (Use as new draft), Lessons Learned (From last year).
+
 ## [3.1.1] — 2026-11-30
 
 Polish release: site icon, faster first paint, styled error pages and a

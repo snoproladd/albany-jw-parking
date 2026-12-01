@@ -97,6 +97,13 @@ function buildInvitationTrackerTour() {
       attachTo: { element: ".it-add-btn", on: "left" },
       buttons: null,
     });
+    steps.push({
+      id: "it-draft",
+      title: "Use as new draft",
+      text: "Copies this campaign into a new draft in Campaign Center — message, answer settings and Recruitment box, with the year in its name updated. Handy for next year's recruitment. Nothing is sent and nobody is selected until you choose.",
+      attachTo: { element: ".it-draft-btn", on: "left" },
+      buttons: null,
+    });
   }
 
   if (hasEdit) {

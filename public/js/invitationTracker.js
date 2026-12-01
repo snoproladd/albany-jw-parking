@@ -4,7 +4,7 @@
  *
  * The tracker shows one card per campaign (a top-level campaign together with
  * its follow-ups). Each card has the campaign's response bar and its actions
- * (Remind pending, Add people, Edit). Opening a card shows two lists:
+ * (Remind pending, Add people, Use as new draft, Edit). Opening a card shows two lists:
  *
  *  - Sends: every time the campaign went out, oldest first — the original,
  *    people added later, each reminder and each follow-up — with the message
@@ -514,6 +514,8 @@
             actions.push(`<a class="btn btn-warning btn-sm it-remind-btn" href="/oversight/tools/campaigns?batchId=${encodeURIComponent(rootId)}&selectPending=1"><i class="fa-solid fa-bell me-1" aria-hidden="true"></i>Remind ${counts.remindable} pending</a>`);
         }
         actions.push(`<a class="btn btn-outline-primary btn-sm it-add-btn" href="/oversight/tools/campaigns?batchId=${encodeURIComponent(rootId)}"><i class="fa-solid fa-user-plus me-1" aria-hidden="true"></i>Add people</a>`);
+        // 3.2.0: copy this campaign into a new draft in the Campaign Center.
+        actions.push(`<a class="btn btn-outline-secondary btn-sm it-draft-btn" href="/oversight/tools/campaigns?draftFrom=${encodeURIComponent(rootId)}" title="Use as new draft" aria-label="Use ${esc(info.name)} as a new draft"><i class="fa-solid fa-clone" aria-hidden="true"></i></a>`);
         if (canManage && campaignById.has(rootId)) {
             actions.push(`<button type="button" class="btn btn-outline-secondary btn-sm it-edit-btn" data-batch-id="${esc(rootId)}" aria-label="Edit campaign ${esc(info.name)}" title="Edit campaign"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>`);
         }

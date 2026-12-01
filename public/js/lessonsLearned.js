@@ -10,6 +10,9 @@
  *   init()
  *     └─ loadFilterOptions()   populate year select + modal year/dept selects
  *     └─ loadLessons()         render cards for current tab
+ *     └─ loadLastYear()        "From last year" panel (3.2.0): last year's
+ *                              published lessons, each with Carry forward
+ *                              (opens New Lesson for this year, pre-filled)
  *
  * User actions trigger:
  *   handleNewLesson()          create lesson then upload queued photos
@@ -32,8 +35,8 @@
     //  Meta / state
     // ─────────────────────────────────────────────
 
-    /** @type {{ csrfToken: string, userId: number|null, isOverseer: boolean }} */
-    let meta = { csrfToken: '', userId: null, isOverseer: false };
+    /** @type {{ csrfToken: string, userId: number|null, isOverseer: boolean, activeYear: number|null }} */
+    let meta = { csrfToken: '', userId: null, isOverseer: false, activeYear: null };
 
     /** Current active tab: 'proposed' | 'accepted' | 'published' | 'archived'. */
     let currentTab = 'proposed';
@@ -744,6 +747,132 @@
     }
 
     // ─────────────────────────────────────────────
+    //  From last year (3.2.0)
+    // ─────────────────────────────────────────────
+
+    /** Last year's published lessons, by id, for Carry forward. @type {Map<number, object>} */
+    const lastYearLessons = new Map();
+
+    /** localStorage key remembering whether the panel is open. */
+    const LAST_YEAR_OPEN_KEY = 'll:lastYearOpen';
+
+    /**
+     * Open or close the "From last year" panel, and remember the choice.
+     *
+     * @param {boolean} open
+     * @returns {void}
+     */
+    function setLastYearOpen(open) {
+        const body = document.getElementById('ll-last-year-body');
+        const toggle = document.getElementById('ll-last-year-toggle');
+        body?.classList.toggle('d-none', !open);
+        toggle?.setAttribute('aria-expanded', String(open));
+        toggle?.classList.toggle('is-open', open);
+        try {
+            localStorage.setItem(LAST_YEAR_OPEN_KEY, open ? '1' : '0');
+        } catch {
+            // Storage unavailable: the panel just won't remember.
+        }
+    }
+
+    /**
+     * Fill the "From last year" panel with activeYear − 1's published
+     * lessons (plus a link to that year's PDF report when there is one).
+     * The panel stays hidden when there are none.
+     *
+     * @returns {Promise<void>}
+     */
+    async function loadLastYear() {
+        const section = document.getElementById('ll-last-year');
+        const list = document.getElementById('ll-last-year-list');
+        if (!section || !list || !meta.activeYear) return;
+        const year = meta.activeYear - 1;
+
+        const [data, report] = await Promise.all([
+            apiFetch(`/api/lessons-learned?${new URLSearchParams({ tab: 'published', year: String(year) })}`),
+            apiFetch(`/api/lessons-learned/report/${year}`).catch(() => null),
+        ]);
+        const lessons = data?.success ? data.lessons || [] : [];
+        lastYearLessons.clear();
+        if (lessons.length === 0) {
+            section.classList.add('d-none');
+            return;
+        }
+
+        document.getElementById('ll-last-year-title').textContent = `From ${year}`;
+        document.getElementById('ll-last-year-count').textContent =
+            `${lessons.length} published lesson${lessons.length === 1 ? '' : 's'}`;
+        const reportEl = document.getElementById('ll-last-year-report');
+        reportEl.innerHTML = report?.success && report.report
+            ? `<a class="btn btn-sm btn-outline-secondary" href="/lessons-learned/pdf/${year}" target="_blank" rel="noopener">
+                 <i class="fa-solid fa-file-pdf me-1" aria-hidden="true"></i>${year} report</a>`
+            : '';
+
+        list.innerHTML = '';
+        lessons.forEach((l) => {
+            lastYearLessons.set(Number(l.id), l);
+            const area = l.department_name || l.department_other || 'General';
+            const li = document.createElement('li');
+            li.className = 'll-last-year-item';
+            li.innerHTML = `
+                <div class="d-flex gap-2 align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="small fw-semibold text-muted mb-1">${esc(area)}</div>
+                        <div class="ll-last-year-notes">${esc(l.notes)}</div>
+                        ${l.overseer_comments
+                            ? `<div class="ll-last-year-comment small mt-1"><i class="fa-solid fa-comment-dots me-1" aria-hidden="true"></i>${esc(l.overseer_comments)}</div>`
+                            : ''}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary text-nowrap ll-carry-btn"
+                            data-ll-carry="${esc(String(l.id))}">
+                        <i class="fa-solid fa-share me-1" aria-hidden="true"></i>Carry forward
+                    </button>
+                </div>`;
+            list.appendChild(li);
+        });
+
+        section.classList.remove('d-none');
+        let open = false;
+        try {
+            open = localStorage.getItem(LAST_YEAR_OPEN_KEY) === '1';
+        } catch {
+            open = false;
+        }
+        setLastYearOpen(open);
+    }
+
+    /**
+     * Carry forward: open New Lesson for this year, filled in from one of
+     * last year's lessons ("From 2026: …", same area). Nothing is saved
+     * until Submit.
+     *
+     * @param {number} id Last year's lesson id.
+     * @returns {void}
+     */
+    function carryForward(id) {
+        const l = lastYearLessons.get(Number(id));
+        if (!l || !meta.activeYear) return;
+        openNewModal();
+
+        const yearSel = /** @type {HTMLSelectElement} */ (document.getElementById('ll-new-year'));
+        if (!Array.from(yearSel.options).some((o) => Number(o.value) === meta.activeYear)) {
+            yearSel.add(new Option(String(meta.activeYear), String(meta.activeYear)), 1);
+        }
+        yearSel.value = String(meta.activeYear);
+
+        const deptSel = /** @type {HTMLSelectElement} */ (document.getElementById('ll-new-dept'));
+        if (l.department_id && Array.from(deptSel.options).some((o) => o.value === String(l.department_id))) {
+            deptSel.value = String(l.department_id);
+        } else if (l.department_other) {
+            deptSel.value = 'other';
+            document.getElementById('ll-new-dept-other').value = l.department_other;
+            document.getElementById('ll-new-dept-other-wrap').classList.remove('d-none');
+        }
+
+        document.getElementById('ll-new-notes').value = `From ${l.year}: ${l.notes}`;
+    }
+
+    // ─────────────────────────────────────────────
     //  New lesson
     // ─────────────────────────────────────────────
 
@@ -1356,6 +1485,16 @@
 
         // New lesson button
         document.getElementById('ll-new-btn').addEventListener('click', openNewModal);
+
+        // From last year (3.2.0)
+        document.getElementById('ll-last-year-toggle')?.addEventListener('click', () => {
+            const open = document.getElementById('ll-last-year-body')?.classList.contains('d-none');
+            setLastYearOpen(!!open);
+        });
+        document.getElementById('ll-last-year-list')?.addEventListener('click', (e) => {
+            const btn = e.target instanceof Element ? e.target.closest('[data-ll-carry]') : null;
+            if (btn) carryForward(Number(btn.getAttribute('data-ll-carry')));
+        });
         document.getElementById('ll-new-submit').addEventListener('click', handleNewLesson);
 
         // New dept — show/hide Other field
@@ -1507,7 +1646,7 @@
 
         attachListeners();
         await loadFilterOptions();
-        await loadLessons();
+        await Promise.all([loadLessons(), loadLastYear()]);
     }
 
     if (document.readyState === 'loading') {

@@ -244,6 +244,61 @@
     color: var(--bs-secondary-color, #6c757d);
 }
 
+/* Last year's recruitment reply (3.2.0). */
+.mc-last-year {
+    flex-shrink: 0;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+}
+
+.mc-last-year-yes {
+    color: var(--bs-success-text-emphasis);
+    background: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+}
+
+.mc-last-year-maybe {
+    color: var(--bs-warning-text-emphasis);
+    background: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+}
+
+.mc-last-year-no {
+    color: var(--bs-danger-text-emphasis);
+    background: var(--bs-danger-bg-subtle);
+    border-color: var(--bs-danger-border-subtle);
+}
+
+.mc-last-year-other {
+    color: var(--bs-info-text-emphasis);
+    background: var(--bs-info-bg-subtle);
+    border-color: var(--bs-info-border-subtle);
+}
+
+.mc-last-year-new {
+    color: var(--bs-primary-text-emphasis);
+    background: var(--bs-primary-bg-subtle);
+    border-color: var(--bs-primary-border-subtle);
+}
+
+/* Start from a past campaign (3.2.0). */
+.mc-draft-picker {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.mc-draft-picker .form-select {
+    min-width: 6rem;
+}
+
 
 /* ─────────────────────────────────────────────────────────────
    5. Main — header + cards

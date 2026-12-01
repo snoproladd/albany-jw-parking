@@ -810,12 +810,31 @@ volunteers by email and text. A campaign is sent in five steps, top to bottom:
 
    Add people, Reminder and Follow-up open once a campaign has been sent;
    pick the campaign, and its saved subject and message fill in.
+
+   **Start from a past campaign…** (New invitation and Announcement) copies
+   an earlier campaign — this year's or any past year's — into a new draft:
+   its name (with the year updated, e.g. "2026 Recruitment" → "2027
+   Recruitment"), message, answer settings and **Recruitment campaign** box.
+   The respond-by date is left blank, and a campaign from another year
+   leaves its event behind (pick this year's in step 2). Nobody is ticked
+   and nothing is sent; the note that appears offers **Select the same
+   people**, which ticks everyone the old campaign went to who can still be
+   messaged. The tracker's copy button opens the same draft.
 2. **Which event?** *(optional)* — the convention day and shift the
    campaign is about. Only shifts marked "invitable" in Timelines appear.
 3. **Who gets it?** — tick volunteers. Filter by **Active**, **Gender**,
    **Position** and **Crew**, and search by name; filters combine, and
    ticks are kept when filters change. People who haven't agreed to texts
    show **Texts off** and get the email only.
+
+   Once a convention year has been closed, each name also shows that
+   year's **recruitment reply** — Yes, Maybe, No, Other, No reply, or
+   **New** if they weren't in the department then — and a **"2026 reply"**
+   filter (named for the year) narrows the list to one answer. "Everyone
+   who said Maybe last year" is that filter plus **Select all visible**.
+   The reply comes from the snapshot taken when the year was closed (their
+   latest reply to a recruitment campaign, or to any campaign that asked
+   for a reply if none was flagged).
 4. **Message** — subject and body with a live preview and the number of
    SMS segments. Merge fields: `{{firstName}}`, `{{lastName}}`, and
    `{{rsvpLink}}` (the person's own answer link; required when a reply is
@@ -896,6 +915,8 @@ counts once, under their most definite answer.
   who hasn't answered already ticked. Only for campaigns that need a reply.
 - **Add people** — opens the Campaign Center to send the same campaign to
   more people.
+- **Use as new draft** (copy icon) — opens the Campaign Center with a new
+  campaign filled in from this one (see *Start from a past campaign* above).
 - **Edit** — rename the campaign, change its saved message (affects future
   sends only), its Respond-by date, parent campaign, **Response needed** or
   **Recruitment campaign**, or deactivate it.
@@ -1886,6 +1907,15 @@ should change for next year. Entries move through a three-state workflow:
 **Submitted → Approved → Published**.
 
 Lessons from a closed convention year can be read but not changed.
+
+#### From last year
+
+When last year has published lessons, a **From 2026** panel (named for the
+year) sits at the top of the page, closed until you open it (it remembers
+your choice). It lists each published lesson with its area and overseer
+comments, and links last year's PDF report. **Carry forward** opens a new
+lesson for this year with the same area and text ("From 2026: …"), so you
+can add what to do about it this time; nothing is saved until **Submit**.
 
 #### Who can do what
 

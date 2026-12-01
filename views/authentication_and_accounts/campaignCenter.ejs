@@ -98,6 +98,23 @@
                     </select>
                 </div>
 
+                <%# Last year's recruitment reply (3.2.0) — only once a year has
+                    been closed, so there is a snapshot to read. %>
+                <% if (lastYear) { %>
+                <div class="mc-filter-group">
+                    <label class="mc-filter-label" for="mcLastYearFilter"><%= lastYear %> reply</label>
+                    <select id="mcLastYearFilter" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        <option value="yes">Yes</option>
+                        <option value="maybe">Maybe</option>
+                        <option value="no">No</option>
+                        <option value="other">Other answer</option>
+                        <option value="none">No reply</option>
+                        <option value="new">New since <%= lastYear %></option>
+                    </select>
+                </div>
+                <% } %>
+
                 <div class="mc-filter-group">
                     <label class="mc-filter-label" for="mcSearch">Search</label>
                     <input
@@ -151,6 +168,7 @@
                         data-positions="|<%= (v.positions || '').split(', ').filter(Boolean).join('|') %>|"
                         data-tier="<%= v.tier || 0 %>"
                         data-crews="<%= crewKeys %>"
+                        data-last-year="<%= v.last_year_response || '' %>"
                         data-has-email="<%= hasEmail %>"
                         data-has-sms="<%= hasSms %>"
                         data-sms-opted-in="<%= smsConsent ? '1' : '0' %>"
@@ -165,6 +183,17 @@
                         <label class="mc-volunteer-name" for="mcVol_<%= v.id %>">
                             <%= displayName %>
                         </label>
+                        <% if (lastYear && v.last_year_response) { %>
+                            <%
+                                const lyLabels = { yes: 'Yes', no: 'No', maybe: 'Maybe', other: 'Other', none: 'No reply', new: 'New' };
+                                const lyTitle = v.last_year_response === 'new'
+                                    ? 'Not in this department in ' + lastYear
+                                    : lastYear + ' recruitment reply: ' + (v.last_year_response_text || 'none');
+                            %>
+                            <span class="mc-last-year mc-last-year-<%= v.last_year_response %>" title="<%= lyTitle %>">
+                                <span class="visually-hidden"><%= lastYear %>: </span><%= lyLabels[v.last_year_response] %>
+                            </span>
+                        <% } %>
                         <span class="mc-channel-icons">
                             <% if (hasEmail) { %>
                                 <i class="fa-solid fa-envelope mc-icon-email" title="Has email"></i>
@@ -236,6 +265,58 @@
                 <% if (batches.length === 0) { %>
                     <p class="text-muted small mt-2 mb-0">Add people, Reminder and Follow-up open once a campaign has been sent.</p>
                 <% } %>
+
+                <%# ── Start from a past campaign (3.2.0) — New invitation and
+                    Announcement only; filled by campaignCenter.js. %>
+                <div class="mc-draft-from mt-3" id="mcDraftFromWrap">
+                    <button type="button" class="btn btn-link btn-sm p-0" id="mcDraftFromToggle"
+                        aria-expanded="false" aria-controls="mcDraftFromPicker">
+                        <i class="fa-solid fa-clone me-1" aria-hidden="true"></i>Start from a past campaign…
+                    </button>
+                    <div class="mc-draft-picker d-none mt-2" id="mcDraftFromPicker">
+                        <div class="d-flex gap-2 flex-wrap align-items-end">
+                            <div>
+                                <label class="mc-filter-label mb-1" for="mcDraftYear">Year</label>
+                                <select class="form-select form-select-sm" id="mcDraftYear">
+                                    <% (pastYears || [year]).forEach(function(y) { %>
+                                        <option value="<%= y %>" <%= y === (lastYear || year) ? 'selected' : '' %>><%= y %></option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                            <div class="flex-grow-1">
+                                <label class="mc-filter-label mb-1" for="mcDraftCampaign">Campaign</label>
+                                <select class="form-select form-select-sm" id="mcDraftCampaign" disabled>
+                                    <option value="">Loading…</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="mcDraftUseBtn" disabled>
+                                Use as draft
+                            </button>
+                        </div>
+                        <div class="text-danger small mt-1 d-none" id="mcDraftError" role="alert"></div>
+                    </div>
+                    <%# Shown once a draft is loaded. %>
+                    <div class="alert alert-info mc-draft-banner d-none mt-2 mb-0 py-2" id="mcDraftBanner" role="status">
+                        <div class="d-flex gap-2 align-items-start">
+                            <i class="fa-solid fa-clone mt-1" aria-hidden="true"></i>
+                            <div class="flex-grow-1 small">
+                                <div id="mcDraftBannerText"></div>
+                                <div class="mt-1">
+                                    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="mcDraftSelectSame">
+                                        Select the same people
+                                    </button>
+                                    <span class="text-muted" id="mcDraftSelectSameNote"></span>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close btn-sm" id="mcDraftBannerClose" aria-label="Close"></button>
+                        </div>
+                    </div>
+                    <% if (draftFromMissing) { %>
+                        <div class="alert alert-warning mt-2 mb-0 py-2 small" role="alert">
+                            That campaign couldn't be found in this department, so nothing was copied.
+                        </div>
+                    <% } %>
+                </div>
 
                 <div class="mc-purpose-fields mt-3">
                     <%# Campaign name (New invitation, Follow-up, Announcement) %>
@@ -669,6 +750,12 @@
     </script>
     <script id="mc-select-pending" type="application/json" nonce="<%= nonce %>">
         <%- jsonForScript(!!selectPending) %>
+    </script>
+    <script id="mc-draft-from" type="application/json" nonce="<%= nonce %>">
+        <%- jsonForScript(draftFrom || null) %>
+    </script>
+    <script id="mc-year" type="application/json" nonce="<%= nonce %>">
+        <%- jsonForScript({ year, lastYear: lastYear || null }) %>
     </script>
 
     <%# ── Type / behavior confirmation modal ───────────────────────────────── %>

@@ -37,6 +37,29 @@
 
       <div class="ll-panel">
 
+      <%# ── From last year (3.2.0): last year's published lessons, each
+           with Carry forward. Filled by lessonsLearned.js; stays hidden when
+           last year has none. %>
+      <section class="ll-last-year d-none mb-3" id="ll-last-year" aria-labelledby="ll-last-year-toggle">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="ll-last-year-toggle" id="ll-last-year-toggle"
+                  aria-expanded="false" aria-controls="ll-last-year-body">
+            <i class="fa-solid fa-chevron-right ll-last-year-chevron" aria-hidden="true"></i>
+            <i class="fa-solid fa-clock-rotate-left me-1 text-primary" aria-hidden="true"></i>
+            <span id="ll-last-year-title">From last year</span>
+            <span class="badge rounded-pill text-bg-light border ms-1" id="ll-last-year-count"></span>
+          </button>
+          <span class="ms-auto" id="ll-last-year-report"></span>
+        </div>
+        <div class="ll-last-year-body d-none" id="ll-last-year-body">
+          <p class="text-muted small mb-2">
+            Published lessons from last year. <strong>Carry forward</strong> starts a new lesson for this
+            year with the same text, so you can say what to do about it now.
+          </p>
+          <ul class="list-unstyled mb-0 ll-last-year-list" id="ll-last-year-list"></ul>
+        </div>
+      </section>
+
       <%# ── Year filter + tab pills ────────────────────────────── %>
       <div class="d-flex align-items-center flex-wrap gap-3 mb-3">
         <div class="d-flex align-items-center gap-2">
@@ -287,7 +310,8 @@
     {
       "csrfToken":  "<%= csrfToken %>",
       "userId":     <%= userId !== null ? userId : 'null' %>,
-      "isOverseer": <%= isOverseer %>
+      "isOverseer": <%= isOverseer %>,
+      "activeYear": <%= Number(activeYear) || 'null' %>
     }
     </script>
 

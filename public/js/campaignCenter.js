@@ -44,6 +44,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("mcSearch");
   const roleFilter  = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcRoleFilter"));
   const crewFilter  = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcCrewFilter"));
+  // Last year's recruitment reply (3.2.0); absent until a year is closed.
+  const lastYearFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcLastYearFilter"));
   const sendEmailChk = /** @type {HTMLInputElement|null} */ (document.getElementById("mcSendEmail"));
   const sendSmsChk = /** @type {HTMLInputElement|null} */ (document.getElementById("mcSendSms"));
   const subjectWrap = document.getElementById("mcSubjectWrap");
@@ -235,12 +237,15 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeGender = "all";
   let activeRole   = "all";
   let activeCrew   = "";
+  let activeLastYear = "";
   let activeSearch = "";
 
 
   /**
    * Apply all active filters to the volunteer list.
-   * Filters: status, active, gender, position, crew, name search.
+   * Filters: status, active, gender, position, crew, last year's reply
+   * (3.2.0: data-last-year is yes / no / maybe / other / none / new),
+   * name search.
    * Position (phase 3d-8c; was role): "pos:<name>" matches people holding
    * that position (data-positions is "|A|B|"); "tier3" matches Overseer and
    * up (data-tier 3 or higher).
@@ -267,11 +272,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const matchCrew =
         !activeCrew ||
         (li.dataset.crews || "").split(",").includes(activeCrew);
+      const matchLastYear =
+        !activeLastYear || (li.dataset.lastYear || "") === activeLastYear;
       const matchSearch =
         activeSearch === "" ||
         li.dataset.name.includes(activeSearch.toLowerCase());
       const show =
-        matchStatus && matchActive && matchGender && matchRole && matchCrew && matchSearch;
+        matchStatus && matchActive && matchGender && matchRole && matchCrew &&
+        matchLastYear && matchSearch;
       li.hidden = !show;
 
       // Filtering only affects visibility — selections persist across filter
@@ -330,6 +338,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   crewFilter?.addEventListener("change", () => {
     activeCrew = crewFilter.value || "";
+    lastClickedIndex = -1;
+    applyFilters();
+  });
+
+  lastYearFilter?.addEventListener("change", () => {
+    activeLastYear = lastYearFilter.value || "";
     lastClickedIndex = -1;
     applyFilters();
   });
@@ -679,6 +693,8 @@ function updateChipAreaVisibility() {
     });
 
     campaignNameWrap?.classList.toggle("d-none", !cfg.name);
+    // "Start from a past campaign" only for a brand-new campaign (3.2.0).
+    draftFromWrap?.classList.toggle("d-none", cfg.mode !== "new");
     existingBatchWrap?.classList.toggle("d-none", cfg.picker !== "existing");
     parentBatchWrap?.classList.toggle("d-none", cfg.picker !== "parent");
 
@@ -1967,6 +1983,218 @@ function updateChipAreaVisibility() {
 
 
   // =========================================================
+  // Start from a past campaign (3.2.0)
+  // =========================================================
+
+  const draftFromWrap = document.getElementById("mcDraftFromWrap");
+  const draftToggle = document.getElementById("mcDraftFromToggle");
+  const draftPicker = document.getElementById("mcDraftFromPicker");
+  const draftYearSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcDraftYear"));
+  const draftCampaignSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcDraftCampaign"));
+  const draftUseBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById("mcDraftUseBtn"));
+  const draftBanner = document.getElementById("mcDraftBanner");
+  const draftBannerText = document.getElementById("mcDraftBannerText");
+  const draftSelectSameBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById("mcDraftSelectSame"));
+  const draftSelectSameNote = document.getElementById("mcDraftSelectSameNote");
+
+  /** The campaign the current draft was copied from, for "Select the same people". */
+  let draftSourceId = /** @type {number|null} */ (null);
+
+  /**
+   * @typedef {object} CampaignDraft
+   * @property {number} id
+   * @property {string} sourceName
+   * @property {number} sourceYear
+   * @property {string} name
+   * @property {"invite"|"announce"} purpose
+   * @property {boolean} responseNeeded
+   * @property {boolean} isRecruitment
+   * @property {{ type?: string, options?: string[], question?: string, allowOther?: boolean }|null} responseConfig
+   * @property {string} subject
+   * @property {string} body
+   * @property {number|null} conventionDayId
+   * @property {number|null} shiftId
+   * @property {boolean} eventDropped
+   */
+
+  /**
+   * Fill the campaign list for the picked year (GET
+   * /oversight/tools/campaigns/batches?year=).
+   * @returns {Promise<void>}
+   */
+  async function loadDraftCampaigns() {
+    if (!draftYearSelect || !draftCampaignSelect) return;
+    draftCampaignSelect.disabled = true;
+    if (draftUseBtn) draftUseBtn.disabled = true;
+    draftCampaignSelect.replaceChildren(new Option("Loading…", ""));
+    try {
+      const res = await fetch(`/oversight/tools/campaigns/batches?year=${encodeURIComponent(draftYearSelect.value)}`, {
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `The server answered ${res.status}.`);
+      const list = /** @type {Array<{id:number, name:string, parent_batch_id:number|null, day_label:string|null, volunteer_count:number}>} */ (data.batches || []);
+      draftCampaignSelect.replaceChildren(
+        new Option(list.length ? "— Choose a campaign —" : "No campaigns that year", ""),
+        ...list.map((b) => new Option(
+          `${b.parent_batch_id ? "↳ " : ""}${b.name}${b.day_label ? ` — ${b.day_label}` : ""} (${b.volunteer_count} sent)`,
+          String(b.id),
+        )),
+      );
+      draftCampaignSelect.disabled = list.length === 0;
+    } catch (err) {
+      console.error("[campaignCenter] past campaigns load error:", err);
+      draftCampaignSelect.replaceChildren(new Option("Couldn't load campaigns", ""));
+    }
+  }
+
+  /**
+   * Set the answer settings from a saved response_config (the reverse of
+   * buildResponseConfig). Null means the default Yes / No / Maybe.
+   * @param {CampaignDraft["responseConfig"]} cfg
+   * @returns {void}
+   */
+  function applyResponseConfig(cfg) {
+    const setChecked = (id, on) => {
+      const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+      if (el) el.checked = on;
+    };
+    const type = cfg?.type === "poll" || cfg?.type === "custom" ? cfg.type : "standard";
+    if (responseTypeSelect) responseTypeSelect.value = type;
+    const opts = Array.isArray(cfg?.options) ? cfg.options : null;
+    setChecked("mcOptYes", type !== "standard" || !opts || opts.includes("yes"));
+    setChecked("mcOptNo", type !== "standard" || !opts || opts.includes("no"));
+    setChecked("mcOptMaybe", type !== "standard" || !opts || opts.includes("maybe"));
+    setChecked("mcAllowOther", !!cfg?.allowOther);
+    const optionsEl = /** @type {HTMLTextAreaElement|null} */ (document.getElementById("mcResponseOptions"));
+    if (optionsEl) optionsEl.value = type === "standard" ? "" : (opts || []).join("\n");
+    const questionEl = /** @type {HTMLInputElement|null} */ (document.getElementById("mcPollQuestion"));
+    if (questionEl) questionEl.value = type === "poll" ? cfg?.question || "" : "";
+    syncResponseTypeUI();
+  }
+
+  /**
+   * Fill the form from a past campaign. Nothing is sent and nobody is
+   * selected; the banner offers "Select the same people".
+   * @param {CampaignDraft} draft
+   * @returns {void}
+   */
+  function applyDraft(draft) {
+    setPurpose(draft.purpose);
+    if (campaignNameInput) campaignNameInput.value = draft.name || "";
+    if (subjectInput) {
+      subjectInput.value = draft.subject || "";
+      subjectInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (bodyInput) {
+      bodyInput.value = draft.body || "";
+      bodyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    autoFilled = null;
+
+    if (responseNeededChk) responseNeededChk.checked = draft.responseNeeded;
+    syncRecruitmentState();
+    if (recruitmentChk && !recruitmentChk.disabled) recruitmentChk.checked = draft.isRecruitment;
+    applyResponseConfig(draft.responseConfig);
+    if (respondByInput) respondByInput.value = "";
+    syncResponseVisibility();
+
+    if (eventDaySelect) {
+      const hasDay = !!draft.conventionDayId &&
+        !!eventDaySelect.querySelector(`option[value="${draft.conventionDayId}"]`);
+      eventDaySelect.value = hasDay ? String(draft.conventionDayId) : "";
+      eventDaySelect.dispatchEvent(new Event("change", { bubbles: true }));
+      if (hasDay && draft.shiftId && eventShiftSelect?.querySelector(`option[value="${draft.shiftId}"]`)) {
+        eventShiftSelect.value = String(draft.shiftId);
+        eventShiftSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+
+    draftSourceId = draft.id;
+    if (draftBannerText) {
+      const notes = [`Draft from <strong>${escapeHtml(draft.sourceName)}</strong> (${escapeHtml(String(draft.sourceYear))}) — nothing is sent until you press Send.`];
+      notes.push("Check the name, message and answers; the respond-by date was left blank.");
+      if (draft.eventDropped) notes.push("Its event was in another year, so pick this year's in step 2.");
+      draftBannerText.innerHTML = notes.join(" ");
+    }
+    if (draftSelectSameBtn) draftSelectSameBtn.disabled = false;
+    if (draftSelectSameNote) draftSelectSameNote.textContent = "";
+    draftBanner?.classList.remove("d-none");
+    draftPicker?.classList.add("d-none");
+    draftToggle?.setAttribute("aria-expanded", "false");
+    updateEventStep();
+    updateSendButton();
+  }
+
+  draftToggle?.addEventListener("click", () => {
+    const open = draftPicker?.classList.contains("d-none");
+    draftPicker?.classList.toggle("d-none", !open);
+    draftToggle.setAttribute("aria-expanded", String(!!open));
+    if (open && draftCampaignSelect && draftCampaignSelect.options.length <= 1) loadDraftCampaigns();
+  });
+  draftYearSelect?.addEventListener("change", loadDraftCampaigns);
+  draftCampaignSelect?.addEventListener("change", () => {
+    if (draftUseBtn) draftUseBtn.disabled = !draftCampaignSelect.value;
+  });
+  draftUseBtn?.addEventListener("click", async () => {
+    const id = Number(draftCampaignSelect?.value);
+    if (!id) return;
+    document.getElementById("mcDraftError")?.classList.add("d-none");
+    draftUseBtn.disabled = true;
+    try {
+      const res = await fetch(`/oversight/tools/campaigns/batches/${id}/draft`, { headers: { Accept: "application/json" } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `The server answered ${res.status}.`);
+      applyDraft(data.draft);
+    } catch (err) {
+      console.error("[campaignCenter] draft load error:", err);
+      const errEl = document.getElementById("mcDraftError");
+      if (errEl) {
+        errEl.textContent = `Couldn't copy that campaign: ${err instanceof Error ? err.message : String(err)}`;
+        errEl.classList.remove("d-none");
+      }
+    } finally {
+      draftUseBtn.disabled = !draftCampaignSelect?.value;
+    }
+  });
+
+  // "Select the same people": everyone the source campaign (and its
+  // follow-ups) went to, minus revoked invitations and anyone no longer in
+  // this list (not completed, left the department).
+  draftSelectSameBtn?.addEventListener("click", async () => {
+    if (!draftSourceId) return;
+    draftSelectSameBtn.disabled = true;
+    try {
+      const res = await fetch(`/oversight/tools/campaigns/batches/${draftSourceId}/invited`, { headers: { Accept: "application/json" } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `The server answered ${res.status}.`);
+      const ids = new Set((data.invited || []).filter((i) => !i.revoked).map((i) => Number(i.volunteer_id)));
+      let added = 0;
+      getAllItems().forEach((li) => {
+        if (ids.has(Number(li.dataset.id))) {
+          if (!selectedIds.has(Number(li.dataset.id))) added++;
+          setItemSelected(li, true);
+          ids.delete(Number(li.dataset.id));
+        }
+      });
+      updateSelectionCount();
+      updateSendButton();
+      if (draftSelectSameNote) {
+        draftSelectSameNote.textContent = ` — ${added} selected` +
+          (ids.size ? `; ${ids.size} can't be messaged from here any more.` : ".");
+      }
+    } catch (err) {
+      console.error("[campaignCenter] select same people error:", err);
+      if (draftSelectSameNote) draftSelectSameNote.textContent = " — couldn't load the list.";
+      draftSelectSameBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("mcDraftBannerClose")?.addEventListener("click", () => {
+    draftBanner?.classList.add("d-none");
+  });
+
+  // =========================================================
   // Init
   // =========================================================
 
@@ -1986,5 +2214,8 @@ function updateChipAreaVisibility() {
     setPurpose(selectPending ? "remind" : "add");
   } else {
     setPurpose("invite");
+    // Opened with ?draftFrom= (the tracker's "Use as new draft", 3.2.0).
+    const draftFromData = parseJson("mc-draft-from");
+    if (draftFromData) applyDraft(draftFromData);
   }
 });
