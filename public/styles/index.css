@@ -368,6 +368,14 @@
     color: var(--bs-secondary-color, #6c757d);
 }
 
+/* "Updated h:mm" — shown only while the forecast is the last one kept
+   during an Open-Meteo outage (3.3.2). */
+.db-wx-updated {
+    font-size: 0.62rem;
+    font-style: italic;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
 /* Vertical divider between current and forecast */
 .db-wx-divider {
     width: 1px;

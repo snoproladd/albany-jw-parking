@@ -104,7 +104,9 @@ for the next convention day and the oversight structure. The greeting
 follows the convention's time zone, and under it are the **crews you're on**
 (as your department names and colours them; "Not on a crew yet" if none).
 Volunteers see the same crews on **My Account** and **My Schedule**, and the
-Volunteer Schedule shows them for whoever you look up. If your positions
+Volunteer Schedule shows them for whoever you look up. Beside the greeting
+is the weather at the convention venue (see
+[Convention venue & time zone](#convention-venue--time-zone)). If your positions
 include the oversight tools (Overseer and above by default), three additional
 cards appear below those:
 
@@ -2443,6 +2445,13 @@ shown). Convention admins edit it (`convention.manageDays`); others see it.
 
 Each convention year has its own venue and zone; starting the next year
 copies them. Until one is set, the zone is Eastern.
+
+The venue's city also sets the **dashboard weather** (3.3.2): the server
+finds the city (Open-Meteo, matched by ZIP, then state) and shows its
+forecast, refreshed every 30 minutes. With no city set it shows Albany, NY;
+if the city can't be found, the widget says "Weather unavailable". During a
+weather-service outage the last forecast stays up for up to 6 hours, marked
+"Updated *time*".
 
 #### Location Classifications
 

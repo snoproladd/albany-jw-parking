@@ -1,10 +1,13 @@
 /**
  * @file dashboardWeather.js
- * @description Fetches current conditions and a 3-day forecast for Albany, NY
- * from the Open-Meteo API and renders a frosted-glass widget.
+ * @description Renders the dashboard's frosted-glass weather widget:
+ * current conditions and a 3-day forecast for the convention venue.
  *
- * Open-Meteo is free, no API key required, CORS-enabled.
- * @see https://open-meteo.com/en/docs
+ * Since 3.3.2 the forecast comes from our own GET /api/dashboard/weather,
+ * which fetches it from Open-Meteo for the active year's venue (System
+ * Variables) and keeps it for 30 minutes (lib/weather.js). During an
+ * Open-Meteo outage it answers the last forecast with `stale: true`, shown
+ * here with an "Updated" time.
  */
 
 // ─────────────────────────────────────────────
@@ -12,19 +15,7 @@
 // ─────────────────────────────────────────────
 
 const WIDGET_ID = "dbWeatherWidget";
-const CITY = "Albany, NY";
-const LAT = 42.6526;
-const LON = -73.7562;
-
-const API_URL =
-  `https://api.open-meteo.com/v1/forecast` +
-  `?latitude=${LAT}&longitude=${LON}` +
-  `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
-  `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
-  `&temperature_unit=fahrenheit` +
-  `&wind_speed_unit=mph` +
-  `&timezone=America%2FNew_York` +
-  `&forecast_days=3`;
+const API_URL = "/api/dashboard/weather";
 
 // ─────────────────────────────────────────────
 //  Helpers
@@ -77,14 +68,43 @@ function _dayLabel(dateStr, index) {
 // ─────────────────────────────────────────────
 
 /**
+ * Escape text for HTML.
+ *
+ * @param {unknown} s
+ * @returns {string}
+ */
+function _esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
+}
+
+/**
+ * "Updated 9:41 AM" for a forecast older than the usual 30 minutes, or "".
+ *
+ * @param {boolean} stale
+ * @param {string}  fetchedAt - ISO time the forecast was fetched.
+ * @returns {string}
+ */
+function _staleNote(stale, fetchedAt) {
+  if (!stale) return "";
+  const t = new Date(fetchedAt);
+  if (Number.isNaN(t.getTime())) return "";
+  const time = t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `<div class="db-wx-updated">Updated ${_esc(time)}</div>`;
+}
+
+/**
  * Render the full weather widget into the container element.
  *
  * @param {HTMLElement} el
- * @param {object}      current - Open-Meteo current weather block.
- * @param {object}      daily   - Open-Meteo daily weather block.
+ * @param {{ city: string, current: object, daily: object,
+ *           fetchedAt: string, stale: boolean }} data - From /api/dashboard/weather
+ *        (current and daily are Open-Meteo's blocks).
  * @returns {void}
  */
-function _render(el, current, daily) {
+function _render(el, data) {
+  const { current, daily } = data;
   const currIcon = _wmoToIcon(current.weather_code);
   const currTemp = Math.round(current.temperature_2m);
   const feels = Math.round(current.apparent_temperature);
@@ -111,7 +131,7 @@ function _render(el, current, daily) {
     <div class="db-weather-inner">
       <div class="db-wx-current">
         <div class="db-wx-city">
-          <i class="fa-solid fa-location-dot fa-xs me-1"></i>${CITY}
+          <i class="fa-solid fa-location-dot fa-xs me-1"></i>${_esc(data.city)}
         </div>
         <div class="db-wx-now">
           <i class="fa-solid ${currIcon.icon} db-weather-icon"></i>
@@ -122,6 +142,7 @@ function _render(el, current, daily) {
           Feels ${feels}° &nbsp;&middot;&nbsp;
           <i class="fa-solid fa-wind fa-xs"></i> ${wind} mph
         </div>
+        ${_staleNote(data.stale, data.fetchedAt)}
       </div>
       <div class="db-wx-divider"></div>
       <div class="db-wx-forecast">
@@ -158,10 +179,13 @@ async function init() {
   if (!el) return;
 
   try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    _render(el, data.current, data.daily);
+    const res = await fetch(API_URL, {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || `HTTP ${res.status}`);
+    _render(el, data);
   } catch (err) {
     console.warn("[weather] fetch failed:", err);
     _renderError(el);

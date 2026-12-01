@@ -50,6 +50,7 @@ import upgradeRoutes from "./routes/upgradeRoutes.js";
 
 // Database helpers
 import * as db from "./lib/dbSync.js";
+import { getDashboardWeather } from "./lib/weather.js";
 
 import { oversightRouter } from "./routes/oversightRoutes.js";
 import { noteAnalysisRouter } from "./routes/noteAnalysisRoutes.js";
@@ -448,13 +449,12 @@ app.use(
       ],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
       "connect-src": isProd
-        ? ["'self'", "https:", "data:", "https://api.kickbox.com", "https://api.open-meteo.com"]
+        ? ["'self'", "https:", "data:", "https://api.kickbox.com"]
         : [
             "'self'",
             "data:",
             "http://localhost:3000",
             "https://api.kickbox.com",
-            "https://api.open-meteo.com",
             "https://maps.googleapis.com",
             "https://maps.gstatic.com",
             "https://*.googleapis.com",
@@ -1571,6 +1571,38 @@ app.use(
         return res.json({ success: true, shifts });
       } catch (err) {
         logError("dashboard shifts API error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    });
+
+    /**
+     * GET /api/dashboard/weather
+     * The dashboard weather widget's forecast (3.3.2): fetched by the server
+     * from Open-Meteo for the active year's venue (System Variables) and
+     * kept in memory (lib/weather.js), so page loads don't call Open-Meteo
+     * and a short outage shows the last forecast (stale: true).
+     *
+     * Response: { success, city, current, daily, fetchedAt, stale }, or
+     * 503 { success: false } when there is no forecast to show.
+     */
+    app.get("/api/dashboard/weather", signedInRoute("dashboard weather (checked in handler)"), async (req, res) => {
+      if (!req.session?.userId)
+        return res
+          .status(401)
+          .json({ success: false, error: "Not authenticated." });
+      try {
+        const venue = await db.getActiveConventionVenue().catch((err) => {
+          logError("dashboard weather venue read error:", err);
+          return null;
+        });
+        const weather = await getDashboardWeather(venue);
+        if (!weather)
+          return res
+            .status(503)
+            .json({ success: false, error: "Weather unavailable." });
+        return res.json({ success: true, ...weather });
+      } catch (err) {
+        logError("dashboard weather API error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
     });

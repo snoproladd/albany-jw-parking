@@ -3,6 +3,36 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.3.2] — 2026-12-01
+
+No database migration.
+
+### Changed
+- **Dashboard weather comes through the server** and follows the convention
+  venue. New `GET /api/dashboard/weather` (`lib/weather.js`,
+  `getActiveConventionVenue()` in `lib/dbSync.js`) finds the active year's
+  venue (System Variables city / state / ZIP) with Open-Meteo's geocoding,
+  fetches the forecast in the venue's time zone and keeps it for 30 minutes,
+  so page loads share one request. If Open-Meteo is down (as on 12/1, HTTP
+  503), the last forecast is shown for up to 6 hours with an "Updated *time*"
+  line, then "Weather unavailable". No venue city → Albany, NY as before; a
+  city that can't be found → "Weather unavailable".
+  `public/js/dashboardWeather.js` calls the new route (no more hard-coded
+  "Albany, NY" or coordinates), and the browser no longer needs
+  `api.open-meteo.com` in the CSP `connect-src`.
+
+## [3.3.1] — 2026-12-01
+
+No database migration.
+
+### Fixed
+- **The "Has the next convention year begun?" prompt** opened only on pages
+  that load Bootstrap before the footer (My Account, Edit Volunteer). Since
+  3.1.1 every script is deferred and runs in page order, and on most pages
+  (the dashboard included) the footer's `rolloverPrompt.js` ran before the
+  page's Bootstrap script, found no Bootstrap and gave up. It now starts on
+  `DOMContentLoaded`, after every deferred script has run.
+
 ## [3.3.0] — 2026-12-01
 
 Crews by data: crew membership is a table linked to each department's own
