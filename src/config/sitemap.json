@@ -417,6 +417,14 @@
       "icon": "fa-solid fa-gear",
       "pages": [
         {
+          "title": "Department Settings",
+          "path": "/oversight/tools/department",
+          "description": "The department's name, description and header icon, and its setup at a glance.",
+          "icon": "fa-solid fa-building-flag",
+          "permission": "department.manage",
+          "tourId": null
+        },
+        {
           "title": "Positions",
           "path": "/oversight/tools/positions",
           "description": "Each position and what it allows, which positions have a permission, and each person's positions and individual permissions.",

@@ -1657,10 +1657,8 @@ here instead of a fixed list. Each category has:
 - **Active / Inactive** — inactive categories are hidden from the shift
   creation dropdown.
 
-**Department icon** *(3.7.0)* — the row above the crew list sets your
-department's icon, shown in the site header for everyone working in the
-department (signed-out pages keep the car). It saves as soon as you pick;
-**No icon** shows the car. This moves to a Department Settings page later.
+The department's own name and header icon are on **Department Settings**
+(3.8.0; a link above the crew list goes there).
 
 Eight categories are seeded at setup. The parking crew categories
 (Lots & Garages, Signs, Security, Drop-off/Pickup, Mobile Support) default
@@ -2439,6 +2437,32 @@ by name, email and phone, and nothing changes until you click
 ---
 
 ## 9. Administration
+
+### Department Settings *(department.manage)*
+
+**Path:** Tools → Administration → **Department Settings**
+(`/oversight/tools/department`) · needs `department.manage` *(3.8.0;
+given to every position that could manage crews)*.
+
+**This department**
+
+- **Name** — shown in the department switcher. Must differ from every other
+  department's name.
+- **Icon** — shown in the site header for everyone signed in to the
+  department (signed-out pages keep the car). Same picker as crew icons;
+  **No icon** shows the car. A preview beside Save shows the header.
+- **Description** — up to 255 characters.
+
+**Save** applies at once for you; everyone else sees a new name or icon
+within five minutes.
+
+**Setup** — a card per setup page you can open, with a count: Crews &
+Roles (crews, department roles), Positions (positions, people holding
+one), Layers of Oversight, Locations & Tasks and Shift Alerts (this
+convention year), Schedule Rules (rules on) and Capacity Alerts (rules on).
+A card with nothing set up is yellow and says **Not set up yet**. Venue,
+time zone and the site's lists are convention-wide and stay on System
+Variables.
 
 ### Convention Years *(convention admins)*
 

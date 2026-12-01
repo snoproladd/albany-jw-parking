@@ -241,18 +241,13 @@
 
               <div id="etSensitivityStatus" class="mb-3"></div>
 
-              <%# The department's icon (3.7.0, TODO #24): shown in the site header for
-                  everyone in the department. Lives here until there is a Department
-                  Settings page. Saved by /js/timelines.js through PUT /api/department/icon. %>
-              <% if (typeof department !== 'undefined' && department) { %>
-                <div class="dept-icon-row" id="deptIconRow" data-icon="<%= department.icon || '' %>">
-                  <span class="dept-icon-row-label" id="deptIconLabel">
-                    <i class="fa-solid <%= department.icon || 'fa-car-side' %> me-1" id="deptIconPreview" aria-hidden="true"></i><%= department.name %> icon
-                  </span>
-                  <div id="deptIconPicker" role="group" aria-labelledby="deptIconLabel"></div>
-                  <span class="text-muted small">Shown in the site header for everyone in this department. No icon = the car.</span>
-                  <span class="dept-icon-row-status" id="deptIconStatus" role="status" aria-live="polite"></span>
-                </div>
+              <%# The department's name, description and icon moved to Department
+                  Settings in 3.8.0 (they were a row here in 3.7.0). %>
+              <% if (can('department.manage')) { %>
+                <p class="small text-muted mb-3" id="deptSettingsLink">
+                  <i class="fa-solid fa-building-flag me-1" aria-hidden="true"></i>The department's name, description and header icon are on
+                  <a href="/oversight/tools/department">Department Settings</a>.
+                </p>
               <% } %>
 
               <div class="d-flex justify-content-end gap-2 mb-3">

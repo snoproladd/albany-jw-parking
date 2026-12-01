@@ -1,0 +1,232 @@
+/**
+ * @file routes/departmentSettingsRoutes.js
+ * @description Department Settings (3.8.0): the department's name,
+ * description and icon, and its setup at a glance.
+ *
+ *   GET /oversight/tools/department   The page (department.manage)
+ *   PUT /api/department               Save name, description and icon (department.manage)
+ *
+ * Everything here is the current department's (req.departmentId, set by
+ * middleware/resolveDepartment.js). Convention-wide settings (venue, time
+ * zone, System Variables) stay on their own page.
+ */
+
+import express from "express";
+import { requirePermission } from "../middleware/requirePermission.js";
+import {
+    getDepartmentDisplay,
+    updateDepartmentBasics,
+    getDepartmentSetupSummary,
+    normalizeIconName,
+} from "../lib/dbSync.js";
+import { getActiveYear } from "../lib/conventionYear.js";
+
+/** Longest department name and description the page accepts. */
+const NAME_MAX = 100;
+const DESCRIPTION_MAX = 255;
+
+/**
+ * The setup cards (3.8.0): where each of the department's setup pages
+ * lives, who may open it, and the line under its count. `count` reads the
+ * summary from getDepartmentSetupSummary().
+ *
+ * @type {ReadonlyArray<{ id: string, title: string, icon: string, href: string,
+ *   permissions: string[], purpose: string,
+ *   count: (s: Awaited<ReturnType<typeof getDepartmentSetupSummary>>) => { value: number, label: string } }>}
+ */
+const SETUP_CARDS = Object.freeze([
+    {
+        id: "crews",
+        title: "Crews & Roles",
+        icon: "fa-layer-group",
+        href: "/oversight/tools/timelines/event-types",
+        permissions: ["eventTypes.manage"],
+        purpose: "Scheduler columns, crew colours and icons, and the seats on each crew's shifts.",
+        count: (s) => ({
+            value: s.crews,
+            label: `${s.crews} crew${s.crews === 1 ? "" : "s"} · ${s.departmentRoles} department role${s.departmentRoles === 1 ? "" : "s"}`,
+        }),
+    },
+    {
+        id: "positions",
+        title: "Positions",
+        icon: "fa-user-shield",
+        href: "/oversight/tools/positions",
+        permissions: ["positions.view", "positions.assign", "positions.manage", "departments.assignPositions"],
+        purpose: "What each position allows, and who holds it.",
+        count: (s) => ({
+            value: s.positions,
+            label: `${s.positions} position${s.positions === 1 ? "" : "s"} · ${s.peopleWithPositions} ${s.peopleWithPositions === 1 ? "person holds" : "people hold"} one`,
+        }),
+    },
+    {
+        id: "structure",
+        title: "Layers of Oversight",
+        icon: "fa-diagram-project",
+        href: "/oversight/tools/oversightstructure",
+        permissions: ["structure.manage"],
+        purpose: "The reporting structure shown on volunteers' home pages.",
+        count: (s) => ({
+            value: s.oversightNodes,
+            label: `${s.oversightNodes} box${s.oversightNodes === 1 ? "" : "es"} in the structure`,
+        }),
+    },
+    {
+        id: "locations",
+        title: "Locations & Tasks",
+        icon: "fa-location-dot",
+        href: "/oversight/tools/locationsAndTasks",
+        permissions: ["locations.manage"],
+        purpose: "Lots, garages and tasks that shifts are assigned to (this convention year).",
+        count: (s) => ({
+            value: s.locations,
+            label: `${s.locations} active location${s.locations === 1 ? "" : "s"} this year`,
+        }),
+    },
+    {
+        id: "rules",
+        title: "Schedule Rules",
+        icon: "fa-scale-balanced",
+        href: "/oversight/tools/schedule-rules",
+        permissions: ["scheduler.manageRules"],
+        purpose: "The rules Schedule Analysis checks the schedule against.",
+        count: (s) => ({
+            value: s.scheduleRules,
+            label: `${s.scheduleRules} rule${s.scheduleRules === 1 ? "" : "s"} on`,
+        }),
+    },
+    {
+        id: "shiftAlerts",
+        title: "Shift Alerts",
+        icon: "fa-bell",
+        href: "/oversight/tools/shift-alerts",
+        permissions: ["alerts.manageShiftAlerts"],
+        purpose: "Texts sent to volunteers before their shifts (this convention year).",
+        count: (s) => ({
+            value: s.shiftAlerts,
+            label: `${s.shiftAlerts} alert${s.shiftAlerts === 1 ? "" : "s"} on this year`,
+        }),
+    },
+    {
+        id: "capacityAlerts",
+        title: "Capacity Alerts",
+        icon: "fa-gauge-high",
+        href: "/oversight/tools/capacity-alerts",
+        permissions: ["alerts.manageCapacityAlerts"],
+        purpose: "Texts sent when a lot or garage fills up.",
+        count: (s) => ({
+            value: s.capacityAlerts,
+            label: `${s.capacityAlerts} rule${s.capacityAlerts === 1 ? "" : "s"} on`,
+        }),
+    },
+]);
+
+/**
+ * Factory: build the Department Settings router.
+ *
+ * @param {{
+ *   csrfProtection: import('express').RequestHandler,
+ *   logError:       (...args: any[]) => void,
+ * }} deps
+ * @returns {import('express').Router}
+ */
+export function departmentSettingsRouter({ csrfProtection, logError }) {
+    const router = express.Router();
+
+    /**
+     * GET /oversight/tools/department
+     * The Department Settings page: the department's basics and a card per
+     * setup page the person may open, with a count.
+     */
+    router.get(
+        "/oversight/tools/department",
+        requirePermission("department.manage"),
+        csrfProtection,
+        async (req, res) => {
+            try {
+                const year = await getActiveYear();
+                const [display, summary] = await Promise.all([
+                    getDepartmentDisplay(req.departmentId),
+                    getDepartmentSetupSummary(year),
+                ]);
+                /** @type {(key: string) => boolean} */
+                const can = typeof res.locals.can === "function" ? res.locals.can : () => false;
+                const cards = SETUP_CARDS
+                    .filter((c) => c.permissions.some((k) => can(k)))
+                    .map((c) => ({
+                        id: c.id,
+                        title: c.title,
+                        icon: c.icon,
+                        href: c.href,
+                        purpose: c.purpose,
+                        ...c.count(summary),
+                    }));
+                return res.render("departmentSettings", {
+                    csrfToken: req.csrfToken(),
+                    department: {
+                        id: req.departmentId,
+                        name: display?.name || req.session.departmentName || "",
+                        description: display?.description || "",
+                        icon: display?.icon || null,
+                    },
+                    year,
+                    cards,
+                    limits: { name: NAME_MAX, description: DESCRIPTION_MAX },
+                });
+            } catch (err) {
+                logError("[GET /oversight/tools/department]", err);
+                return res.errorPage(500, "Server error");
+            }
+        },
+    );
+
+    /**
+     * PUT /api/department
+     * Save the current department's name, description and icon.
+     * Body: { name: string, description?: string|null, icon?: string|null }
+     * The icon is a Font Awesome solid icon name ('fa-car-side'); null or ""
+     * for none (the header then shows the car).
+     */
+    router.put(
+        "/api/department",
+        requirePermission("department.manage"),
+        csrfProtection,
+        async (req, res) => {
+            const name = String(req.body?.name ?? "").trim();
+            const description = String(req.body?.description ?? "").trim();
+            const rawIcon = req.body?.icon;
+            const icon = rawIcon == null || rawIcon === "" ? null : normalizeIconName(rawIcon);
+
+            if (!name)
+                return res.status(400).json({ success: false, error: "The department needs a name." });
+            if (name.length > NAME_MAX)
+                return res.status(400).json({ success: false, error: `Name: ${NAME_MAX} characters at most.` });
+            if (description.length > DESCRIPTION_MAX)
+                return res.status(400).json({ success: false, error: `Description: ${DESCRIPTION_MAX} characters at most.` });
+            if (rawIcon != null && rawIcon !== "" && !icon)
+                return res.status(400).json({ success: false, error: "That is not an icon name." });
+
+            try {
+                const ok = await updateDepartmentBasics(req.departmentId, { name, description, icon });
+                if (!ok)
+                    return res.status(404).json({ success: false, error: "Department not found." });
+
+                // The saver sees the new name at once; everyone else within
+                // five minutes (the header reads getDepartmentDisplay()).
+                req.session.departmentName = name;
+                if (Array.isArray(req.session.memberships)) {
+                    req.session.memberships = req.session.memberships.map((m) =>
+                        m.id === req.departmentId ? { ...m, name } : m);
+                }
+                return res.json({ success: true, department: { name, description: description || null, icon } });
+            } catch (err) {
+                if (err?.number === 50430)
+                    return res.status(409).json({ success: false, error: "Another department already has that name." });
+                logError("[PUT /api/department]", err);
+                return res.status(500).json({ success: false, error: "Server error." });
+            }
+        },
+    );
+
+    return router;
+}

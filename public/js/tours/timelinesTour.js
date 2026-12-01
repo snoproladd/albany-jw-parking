@@ -101,16 +101,6 @@ function buildEventTypesTour() {
         buttons: startButtons(tour),
     });
 
-    if (document.getElementById('deptIconRow')) {
-        tour.addStep({
-            id: 'et-dept-icon',
-            title: 'Your department\'s icon',
-            text: 'The icon shown in the site header for everyone in your department. Pick one from the list (search by word, e.g. <em>car</em> or <em>help</em>) — it saves straight away. <strong>No icon</strong> shows the car.',
-            attachTo: { element: '#deptIconRow', on: 'bottom' },
-            buttons: navButtons(tour),
-        });
-    }
-
     tour.addStep({
         id: 'et-add',
         title: 'Add a crew',

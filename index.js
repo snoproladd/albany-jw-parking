@@ -64,6 +64,7 @@ import { scheduleAnalysisRouter }  from "./routes/scheduleAnalysisRoutes.js";
 import { signsRouter } from "./routes/signsRoutes.js";
 import { countsRouter } from "./routes/countsRoutes.js";
 import { systemVariablesRouter } from "./routes/systemVariablesRoutes.js";
+import { departmentSettingsRouter } from "./routes/departmentSettingsRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -635,15 +636,17 @@ let mapsSyncHandle = null;
       next();
     });
 
-    // The department's icon in the site header (3.7.0, TODO #24), for
-    // signed-in pages. Cached five minutes in lib/dbSync.js; a failed read
-    // leaves the site's car.
+    // The department's icon (3.7.0, TODO #24) and name (3.8.0) in the site
+    // header and department switcher, for signed-in pages. Cached five
+    // minutes in lib/dbSync.js, so a rename on Department Settings reaches
+    // everyone within five minutes. getDepartmentDisplay() never throws: a
+    // failed read keeps the session's name and the site's car.
     app.use(async (req, res, next) => {
       if (res.locals.nav?.isLoggedIn && req.session?.departmentId) {
-        try {
-          res.locals.nav.departmentIcon = await db.getDepartmentIcon(req.session.departmentId);
-        } catch (err) {
-          logError("Department icon read failed:", err);
+        const display = await db.getDepartmentDisplay(req.session.departmentId);
+        if (display) {
+          res.locals.nav.departmentIcon = display.icon;
+          if (display.name) res.locals.nav.departmentName = display.name;
         }
       }
       next();
@@ -976,6 +979,7 @@ app.use("/", systemVariablesRouter({
   googleServerApiKey: config.GOOGLE_SERVER_API_KEY,
 }));
 app.use("/", positionsRouter({ csrfProtection, logError }));
+app.use("/", departmentSettingsRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
 app.use(

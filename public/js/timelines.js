@@ -414,53 +414,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  // ── Department icon (3.7.0, TODO #24) ─────────────────────────────────
-
-  const deptIconRow = document.getElementById("deptIconRow");
-  if (deptIconRow && window.IconPicker) {
-    const deptIconPreview = document.getElementById("deptIconPreview");
-    const deptIconStatus  = document.getElementById("deptIconStatus");
-    /** The icon saved last, to go back to when a save fails. */
-    let savedIcon = deptIconRow.dataset.icon || null;
-
-    /**
-     * Show an icon in the row's label and the site header's brand. No icon
-     * shows the car, as the header does.
-     *
-     * @param {string|null} icon
-     */
-    function paintDeptIcon(icon) {
-      const cls = `fa-solid ${icon || "fa-car-side"}`;
-      deptIconPreview.className = `${cls} me-1`;
-      const brand = document.querySelector(".navbar-brand > i");
-      if (brand) brand.className = `${cls} me-1`;
-    }
-
-    const deptPicker = window.IconPicker.mount(
-      document.getElementById("deptIconPicker"),
-      {
-        value: savedIcon,
-        label: "Department icon",
-        onChange: async (icon) => {
-          deptIconStatus.className = "dept-icon-row-status text-muted";
-          deptIconStatus.textContent = "Saving…";
-          try {
-            await apiFetch("/api/department/icon", "PUT", { icon });
-            savedIcon = icon;
-            deptIconRow.dataset.icon = icon || "";
-            paintDeptIcon(icon);
-            deptIconStatus.className = "dept-icon-row-status text-success";
-            deptIconStatus.textContent = "Saved.";
-          } catch (err) {
-            deptPicker.setValue(savedIcon);
-            deptIconStatus.className = "dept-icon-row-status text-danger";
-            deptIconStatus.textContent = err.message;
-          }
-        },
-      },
-    );
-  }
-
   // ── Sensitivity Toggle ────────────────────────────────────────────────
 
   const etSensitivityStatus = document.getElementById("etSensitivityStatus");

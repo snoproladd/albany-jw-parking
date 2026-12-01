@@ -1,0 +1,83 @@
+/**
+ * @file departmentSettings.css
+ * @description Department Settings page (3.8.0): the "This department" form,
+ * the header preview and the setup cards.
+ */
+
+.dept-settings-heading {
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+}
+
+.dept-basics-form {
+    max-width: 52rem;
+}
+
+/* A small copy of the header brand, so the icon choice is seen in place. */
+.dept-header-preview-brand {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
+/* Setup cards */
+.dept-setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.75rem;
+}
+
+.dept-setup-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dept-setup-card:hover,
+.dept-setup-card:focus-visible {
+    border-color: var(--bs-secondary);
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
+    color: var(--bs-body-color);
+}
+
+.dept-setup-card-title {
+    font-weight: 700;
+}
+
+.dept-setup-card-count {
+    font-size: 0.9rem;
+}
+
+.dept-setup-card-purpose {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.dept-setup-card--empty {
+    border-color: var(--bs-warning-border-subtle);
+    background: var(--bs-warning-bg-subtle);
+}
+
+.dept-setup-card-empty {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bs-warning-text-emphasis);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dept-setup-card {
+        transition: none;
+    }
+}

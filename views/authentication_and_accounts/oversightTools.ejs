@@ -35,7 +35,7 @@
     const showDecently       = any('decently.run', 'departments.viewAllPeople');
     const showPositions      = any('positions.view', 'positions.assign', 'positions.manage',
                                    'departments.assignPositions');
-    const showAdministration = any('structure.manage', 'systemVariables.manage') || showPositions;
+    const showAdministration = any('department.manage', 'structure.manage', 'systemVariables.manage') || showPositions;
     const showDocs           = any('maps.view', 'schedules.view');
   %>
 
@@ -831,6 +831,22 @@
                 <i class="fa-solid fa-gear me-2"></i>Administration
               </h2>
               <div class="row g-4 mb-2">
+
+                <%# Department Settings (3.8.0): the department's name, description, icon and setup at a glance. %>
+                <% if (can('department.manage')) { %>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="admin-tool-card h-100">
+                    <div class="admin-tool-icon text-primary">
+                      <i class="fa-solid fa-building-flag"></i>
+                    </div>
+                    <h3 class="admin-tool-title">Department Settings</h3>
+                    <p class="admin-tool-desc">The department's name, description and header icon, and its setup at a glance — crews, positions, alerts and more.</p>
+                    <a href="/oversight/tools/department" class="btn btn-primary admin-tool-btn">
+                      Open <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                  </div>
+                </div>
+                <% } %>
 
                 <% if (showPositions) { %>
                 <div class="col-12 col-sm-6 col-lg-4">

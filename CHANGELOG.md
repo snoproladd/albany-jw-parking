@@ -3,6 +3,37 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.8.0] — 2026-12-01
+
+Department Settings. **Migration:** run
+`scripts/migrations/department_settings.sql` (local, then production)
+before deploying — after `crew_icons.sql` (3.7.0).
+
+### Added
+- **Department Settings** page (Tools → Administration,
+  `/oversight/tools/department`; `routes/departmentSettingsRoutes.js`,
+  `views/authentication_and_accounts/departmentSettings.ejs`,
+  `public/js/departmentSettings.js`, `public/styles/departmentSettings.css`):
+  - **This department** — name, description and header icon, saved with
+    `PUT /api/department`, with a preview of the header.
+  - **Setup** — a card per setup page the person may open, with counts
+    (`getDepartmentSetupSummary()`): Crews & Roles, Positions, Layers of
+    Oversight, Locations & Tasks, Schedule Rules, Shift Alerts, Capacity
+    Alerts. Cards with nothing set up say **Not set up yet**.
+- New permission **`department.manage`** (Admin tier, Department
+  administration). The migration gives it to every position (and
+  individual grant) holding `eventTypes.manage`.
+
+### Changed
+- The department's name in the switcher now comes from the database
+  through the same five-minute cache as its icon (`getDepartmentDisplay()`),
+  so a rename reaches everyone within five minutes (the saver at once).
+- The 3.7.0 department icon row on the Crews page is replaced by a link to
+  Department Settings; `PUT /api/department/icon` is removed (use
+  `PUT /api/department`).
+- A failed department read (database down, migration not run) is logged
+  once per minute instead of on every page, and the header keeps the car.
+
 ## [3.7.0] — 2026-12-01
 
 Crew and department icons (TODO #24). **Migration:** run

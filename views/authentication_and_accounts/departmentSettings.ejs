@@ -1,0 +1,131 @@
+<%#
+    departmentSettings.ejs — Department Settings (3.8.0).
+    Rendered by routes/departmentSettingsRoutes.js.
+
+    @param {{ id:number, name:string, description:string, icon:string|null }} department
+    @param {number} year   Active convention year (for the year-based counts).
+    @param {Array<{ id:string, title:string, icon:string, href:string,
+                    purpose:string, value:number, label:string }>} cards
+           Setup pages the person may open, with counts.
+    @param {{ name:number, description:number }} limits   Field lengths.
+    @param {string} csrfToken
+%>
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Department Settings — <%= brand.siteName %></title>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <%- include('../partials/metaDescription') %>
+        <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/iconPicker.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/departmentSettings.css" />
+        <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="/styles/fonts.css" />
+        <meta name="csrf-token" content="<%= csrfToken %>" />
+    </head>
+
+    <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+        <%- include('../partials/header') %>
+
+        <main class="container py-4">
+            <section class="card shadow-lg admin-console-card">
+                <header class="card-header">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <h1 class="h4 mb-0">
+                            <i class="fa-solid fa-building-flag me-2" aria-hidden="true"></i>Department Settings
+                        </h1>
+                        <a href="/oversight/tools" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Tools
+                        </a>
+                    </div>
+                    <p class="mb-0 mt-1 text-muted small">
+                        This department's name, description and icon, and its setup at a glance.
+                        Convention-wide settings (venue, time zone, lists) are under System Variables.
+                    </p>
+                </header>
+
+                <div class="card-body py-4">
+
+                    <%# ── This department ─────────────────────────────────── %>
+                    <h2 class="h5 dept-settings-heading" id="deptBasicsHeading">This department</h2>
+                    <form id="deptBasicsForm" class="dept-basics-form" novalidate aria-labelledby="deptBasicsHeading">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label for="deptName" class="form-label small">Name <span class="text-danger">*</span></label>
+                                <input type="text" id="deptName" class="form-control" required
+                                       maxlength="<%= limits.name %>" value="<%= department.name %>" />
+                                <div class="form-text">Shown in the department switcher and the page header.</div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <span class="form-label small d-block" id="deptIconLabel">Icon</span>
+                                <div id="deptIconPicker" role="group" aria-labelledby="deptIconLabel"
+                                     data-icon="<%= department.icon || '' %>"></div>
+                                <div class="form-text">Shown in the site header for everyone in this department. No icon = the car.</div>
+                            </div>
+                            <div class="col-12">
+                                <label for="deptDescription" class="form-label small">Description</label>
+                                <textarea id="deptDescription" class="form-control" rows="2"
+                                          maxlength="<%= limits.description %>"><%= department.description %></textarea>
+                                <div class="form-text"><span id="deptDescriptionCount"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+                            <button type="submit" class="btn btn-secondary" id="deptSaveBtn">
+                                <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save
+                            </button>
+                            <span class="dept-header-preview small text-muted" aria-hidden="true">
+                                Header:
+                                <span class="dept-header-preview-brand">
+                                    <i class="fa-solid <%= department.icon || 'fa-car-side' %> me-1" id="deptHeaderPreviewIcon"></i><%= brand.siteName %>
+                                </span>
+                            </span>
+                            <span id="deptSaveStatus" class="small" role="status" aria-live="polite"></span>
+                        </div>
+                    </form>
+
+                    <%# ── Setup at a glance ───────────────────────────────── %>
+                    <h2 class="h5 dept-settings-heading mt-5" id="deptSetupHeading">Setup</h2>
+                    <p class="small text-muted">
+                        Each card opens the page where that part of the department is set up.
+                        Counts are for this department<%= year ? ` (convention year ${year} where noted)` : '' %>.
+                    </p>
+
+                    <% if (!cards.length) { %>
+                        <p class="text-muted small">You don't have access to any of the department's setup pages.</p>
+                    <% } else { %>
+                        <div class="dept-setup-grid" role="list" aria-labelledby="deptSetupHeading">
+                            <% cards.forEach(function (card) { %>
+                                <a class="dept-setup-card<%= card.value === 0 ? ' dept-setup-card--empty' : '' %>"
+                                   href="<%= card.href %>" role="listitem" data-card="<%= card.id %>">
+                                    <span class="dept-setup-card-title">
+                                        <i class="fa-solid <%= card.icon %> me-2" aria-hidden="true"></i><%= card.title %>
+                                    </span>
+                                    <span class="dept-setup-card-count"><%= card.label %></span>
+                                    <% if (card.value === 0) { %>
+                                        <span class="dept-setup-card-empty">
+                                            <i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>Not set up yet
+                                        </span>
+                                    <% } %>
+                                    <span class="dept-setup-card-purpose"><%= card.purpose %></span>
+                                </a>
+                            <% }); %>
+                        </div>
+                    <% } %>
+                </div>
+            </section>
+        </main>
+
+        <%- include('../partials/footer') %>
+
+        <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+        <%- include('../partials/permissionsData') %>
+        <script src="/js/permissions.js" defer></script>
+        <script src="/js/iconPicker.js" defer></script>
+        <script src="/js/departmentSettings.js" defer></script>
+    </body>
+</html>

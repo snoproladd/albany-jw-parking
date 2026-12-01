@@ -50,8 +50,6 @@ import {
   getSchedulerCategories,
   createSchedulerCategory,
   updateSchedulerCategory,
-  getDepartmentIcon,
-  setDepartmentIcon,
   toggleSchedulerCategorySensitivity,
   getVolunteersForSchedulerCategory,
   grantSchedulerCategoryAccess,
@@ -2442,22 +2440,15 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const [schedulerCategories, crewRoleData, departmentIcon] = await Promise.all([
+        const [schedulerCategories, crewRoleData] = await Promise.all([
           getSchedulerCategories(),
           getCrewRoles(),
-          getDepartmentIcon(req.departmentId),
         ]);
         return res.render("authentication_and_accounts/timelines", {
           csrfToken: req.csrfToken(),
           view: "event-types",
           eventTypes: schedulerCategories,
           crewRoles: crewRoleData.roles,
-          // The department's own row on the Crews page (3.7.0).
-          department: {
-            id: req.departmentId,
-            name: req.session.departmentName || "Your department",
-            icon: departmentIcon,
-          },
           conventionDays: [],
           timeline: [],
           year: await getActiveYear(),
@@ -2545,38 +2536,6 @@ export function oversightRouter({
           "timelines/scheduler-categories PUT error:",
           err,
         );
-        return res.status(500).json({ success: false, error: "Server error." });
-      }
-    },
-  );
-
-  /**
-   * PUT /api/department/icon
-   * Set the current department's icon (3.7.0, TODO #24): shown in the site
-   * header for everyone working in the department. Set from the Crews page
-   * until there is a Department Settings page.
-   * Body: { icon: string|null }  a Font Awesome solid icon name such as
-   * 'fa-car-side'; null or "" for none (the header shows the car).
-   */
-  router.put(
-    "/api/department/icon",
-    requireAuth,
-    requirePermission("eventTypes.manage"),
-    csrfProtection,
-    async (req, res) => {
-      const raw = req.body?.icon;
-      const icon = raw == null || raw === "" ? null : String(raw);
-      if (icon !== null && !/^fa-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(icon))
-        return res
-          .status(400)
-          .json({ success: false, error: "That is not an icon name." });
-      try {
-        const ok = await setDepartmentIcon(req.departmentId, icon);
-        if (!ok)
-          return res.status(404).json({ success: false, error: "Department not found." });
-        return res.json({ success: true, icon });
-      } catch (err) {
-        (logError || console.error)("department icon PUT error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
     },
