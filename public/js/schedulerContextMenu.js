@@ -27,6 +27,7 @@ import {
     preloadRendezvousForDay,
 } from './rendezvous.js';
 import { openNotePanel, closeNotePanel } from './schedulerNotePanel.js';
+import { crewByKey } from './schedulerCrews.js';
 import { openConstraintPanel, closeConstraintPanel } from './schedulerConstraintPanel.js';
 import BlackoutTimeline from './blackoutTimeline.js';
 
@@ -819,13 +820,11 @@ function _fmtMins(mins) {
     return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ap}`;
 }
 
-const DEPT_DISPLAY = {
-    lots_and_garages: 'Lots & Garages',
-    signs:            'Signs',
-    security:         'Security',
-    dropoff_pickup:   'Drop-off / Pickup',
-    mobile_support:   'Mobile Support',
-};
-
-/** @param {string|undefined} key @returns {string} */
-function _deptName(key) { return DEPT_DISPLAY[key ?? ''] || key || 'Unknown Dept'; }
+/**
+ * A crew's name from its key, as set on crew setup (3.3.0; was a fixed
+ * list that missed Desk).
+ *
+ * @param {string|undefined} key
+ * @returns {string}
+ */
+function _deptName(key) { return crewByKey(key)?.name || key || 'Unknown crew'; }

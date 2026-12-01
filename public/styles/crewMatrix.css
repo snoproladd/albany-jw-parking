@@ -124,13 +124,13 @@
     color: #fff;
 }
 
-/* Crew-colored active states */
-.crew-filter-btn--lag.active  { background: var(--bs-success);  border-color: var(--bs-success);  color: #fff; }
-.crew-filter-btn--sgn.active  { background: var(--bs-primary);  border-color: var(--bs-primary);  color: #fff; }
-.crew-filter-btn--sec.active  { background: var(--bs-danger);   border-color: var(--bs-danger);   color: #fff; }
-.crew-filter-btn--dp.active   { background: var(--bs-warning);  border-color: var(--bs-warning);  color: var(--bs-dark); }
-.crew-filter-btn--ms.active   { background: var(--bs-info);     border-color: var(--bs-info);     color: var(--bs-dark); }
-.crew-filter-btn--desk.active { background: #6610f2;            border-color: #6610f2;            color: #fff; }
+/* Crew-coloured active states (3.3.0: colour from crew setup via
+   --crew-color / --crew-text, set by crewColors.js) */
+.crew-filter-btn[data-crew-color].active {
+  background: var(--crew-color);
+  border-color: var(--crew-color);
+  color: var(--crew-text, #fff);
+}
 
 /* ── Positions badge, coloured by highest tier (phase 3d-8c) ──
    Same colours as .pos-tier-* on the Positions page; text keeps 4.5:1

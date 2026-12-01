@@ -37,16 +37,16 @@ const CAT_BADGE_CLASS = {
 };
 
 /**
- * Human-readable labels for department keys.
+ * Crew names by crew key, read from the form's crew checkboxes, which the
+ * page draws from the department's crews (3.3.0; was a fixed list).
  * @type {Record<string, string>}
  */
-const DEPT_LABELS = {
-  lots_and_garages: "Lots & Garages",
-  signs: "Signs",
-  security: "Security",
-  mobile_support: "Mobile Support",
-  dropoff_pickup: "Drop-off / Pickup",
-};
+const DEPT_LABELS = Object.fromEntries(
+  Array.from(document.querySelectorAll(".sa-dept-check")).map((input) => [
+    input.value,
+    document.querySelector(`label[for="${input.id}"]`)?.textContent?.trim() || input.value,
+  ]),
+);
 
 /**
  * Default template for advance (burst) alerts (next_day / same_day).
@@ -240,7 +240,7 @@ function buildScheduleCard(s) {
             `<span class="sa-dept-chip">${escHtml(DEPT_LABELS[d] ?? d)}</span>`,
         )
         .join(" ")
-    : '<span class="text-muted sa-text-sm">All departments</span>';
+    : '<span class="text-muted sa-text-sm">All crews</span>';
 
   const activeBadge = s.active
     ? '<span class="badge text-bg-success">Active</span>'

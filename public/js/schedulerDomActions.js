@@ -46,6 +46,14 @@ import { initContextMenu } from "./schedulerContextMenu.js";
 import { createPublishButton, setPublishCurrentDayId } from "./schedulerPublish.js";
 
 import {
+  getCrews,
+  crewById,
+  crewByKey,
+  isOnCrew,
+  canAssignCrews,
+} from "./schedulerCrews.js";
+
+import {
   parseTimeToMinutes,
   formatMinutesToTime,
   getDayBounds,
@@ -72,17 +80,19 @@ let _volunteers = [];
 const _deptNames = new Map();
 
 /**
- * Short display labels for each crew key, used on volunteer pool pill badges.
- * @type {Record<string, string>}
+ * Give an element a crew's colour (--crew-color / --crew-text, read by
+ * .crew-badge, .crew-dot and the column toggles; 3.3.0). Colours come from
+ * crew setup through schedulerCrews.js; crewColors.js does the painting.
+ *
+ * @param {HTMLElement} el
+ * @param {{ color: string|null }|null} crew
+ * @returns {void}
  */
-const CREW_ABBREV = {
-  lots_and_garages: "L&G",
-  signs: "SGN",
-  security: "SEC",
-  dropoff_pickup: "D/P",
-  mobile_support: "MS",
-  desk: "Desk",
-};
+function _paintCrew(el, crew) {
+  if (!crew?.color) return;
+  el.dataset.crewColor = crew.color;
+  window.CrewColors?.paint(el, crew.color);
+}
 
 /**
  * Department column metadata — set each time a day grid is built.
@@ -114,15 +124,6 @@ let _currentDayId = null;
  */
 let _savedColumnPrefs = null;
 
-/** Short labels for the dept visibility toggle buttons. @type {Record<string,string>} */
-const DEPT_ABBREV = {
-  lots_and_garages: "L&G",
-  signs: "Signs",
-  security: "Security",
-  dropoff_pickup: "D/P",
-  mobile_support: "MS",
-  desk: "Desk",
-};
 
 // ─────────────────────────────────────────────
 //  Attendance state + badge helpers (module-level)
@@ -312,12 +313,55 @@ export async function initDomActions() {
       _updatePoolCount();
       return;
     }
-    // Clear any stale conflict badge from a previous slot on this clone
     // Clear any stale badges from a previous slot on this clone
     pill.querySelector(".pill-badge-row")?.remove();
     delete pill.dataset.conflictCount;
     delete pill.dataset.conflictNote;
     delete pill.dataset.blackoutNote;
+
+    const volName =
+      pill.querySelector(".pill-name")?.textContent?.trim() ||
+      "This volunteer";
+
+    /**
+     * Undo this drop on the page only (Return to Pool): a move goes back
+     * to its old slot, a drop from the pool leaves the grid. Nothing has
+     * been saved yet.
+     *
+     * @returns {void}
+     */
+    const cancelDrop = () => {
+      trackUnassign(dz);
+      if (priorDz) {
+        // DZ→DZ move cancelled — restore pill to original slot, no DB changes
+        priorDz.appendChild(pill);
+        trackAssign(
+          volId,
+          Number(priorDz.dataset.shiftStartMins),
+          Number(priorDz.dataset.shiftEndMins),
+          priorDz,
+        );
+      } else {
+        if (!pill.classList.contains("in-pool")) pill.remove();
+      }
+      _updatePillBadge(volId);
+      _updatePoolCount();
+      _applyVolunteerFilters();
+    };
+
+    // Crew gate (3.3.0, option B): a shift of a crew they aren't on gets
+    // the crew box — Return to Pool, or (with crews.assign) add them to
+    // the crew and place them. The server checks the same thing.
+    let addToCrew = false;
+    const shiftCrew = crewByKey(dz.closest("[data-department]")?.dataset.department);
+    const volRow = _volunteers.find((x) => x.id === volId);
+    if (shiftCrew && volRow && !isOnCrew(volRow, shiftCrew.id)) {
+      addToCrew = await _showCrewModal(volName, shiftCrew);
+      if (!addToCrew) {
+        cancelDrop();
+        return;
+      }
+    }
 
     // Live drop — check conflicts (exclude the slot just filled)
     const conflicts =
@@ -331,10 +375,6 @@ export async function initDomActions() {
     let noteToSave = null;
 
     if (blackoutConflicts.length > 0 || shiftConflicts.length > 0) {
-      const volName =
-        pill.querySelector(".pill-name")?.textContent?.trim() ||
-        "This volunteer";
-
       const placeAnyway = await _showConflictModal(
         volName,
         dz,
@@ -343,22 +383,7 @@ export async function initDomActions() {
       );
 
       if (!placeAnyway) {
-        trackUnassign(dz);
-        if (priorDz) {
-          // DZ→DZ move cancelled — restore pill to original slot, no DB changes
-          priorDz.appendChild(pill);
-          trackAssign(
-            volId,
-            Number(priorDz.dataset.shiftStartMins),
-            Number(priorDz.dataset.shiftEndMins),
-            priorDz,
-          );
-        } else {
-          if (!pill.classList.contains("in-pool")) pill.remove();
-        }
-        _updatePillBadge(volId);
-        _updatePoolCount();
-        _applyVolunteerFilters();
+        cancelDrop();
         return;
       }
 
@@ -376,7 +401,12 @@ export async function initDomActions() {
     if (record) {
       // For DZ→DZ moves: delete the old slot first, then insert the new one
       if (priorDz) await recordUnassign(pill, priorDz);
-      const saved = await recordAssign(pill, dz, noteToSave);
+      const saved = await recordAssign(pill, dz, noteToSave, { addToCrew });
+      if (saved.ok && saved.addedToCrew && volRow && shiftCrew) {
+        // Now on the crew (3.3.0): keep the roster and badges in step.
+        volRow.crews = [...(volRow.crews || []), shiftCrew.id];
+        _addCrewBadges(volId);
+      }
       if (!saved.ok) {
         // The server refused the slot (3.1.0, TODO #11): take the pill back
         // off the grid. For a move the old slot is already cleared, so the
@@ -543,6 +573,148 @@ export async function initDomActions() {
       row.appendChild(badge);
     }
     badge.title = note;
+  }
+
+  /**
+   * Redraw the crew badges on every pill of one volunteer (pool pill and
+   * grid copies) after they're added to a crew (3.3.0).
+   *
+   * @param {number} volId
+   * @returns {void}
+   */
+  function _addCrewBadges(volId) {
+    const v = _volunteers.find((x) => x.id === volId);
+    if (!v) return;
+    document.querySelectorAll(`.name-pill[data-id="${volId}"] .pill-crews`).forEach((row) => {
+      row.querySelectorAll(".crew-badge").forEach((b) => b.remove());
+      // Crew badges go after the position badge, before NOTE / constraints.
+      const after = row.querySelector(".pill-position-badge");
+      let anchor = after ? after.nextSibling : row.firstChild;
+      for (const crew of getCrews()) {
+        if (!isOnCrew(v, crew.id)) continue;
+        const badge = document.createElement("span");
+        badge.classList.add("crew-badge");
+        badge.dataset.crewId = String(crew.id);
+        badge.textContent = crew.shortLabel;
+        badge.title = crew.name;
+        _paintCrew(badge, crew);
+        row.insertBefore(badge, anchor);
+        anchor = badge.nextSibling;
+      }
+    });
+  }
+
+  /**
+   * The crew box (3.3.0, option B): the person isn't on the shift's crew.
+   * Resolves true for "Add {name} to {crew}" (offered only to people who
+   * can assign crews) or false for Return to Pool. There is no Place
+   * Anyway. Resolves once the box has finished closing, so a conflict box
+   * that follows doesn't open over a closing one. Built with textContent,
+   * so names are never parsed as HTML.
+   *
+   * @param {string} volName
+   * @param {{ id: number, name: string, color: string|null }} crew
+   * @returns {Promise<boolean>}
+   */
+  function _showCrewModal(volName, crew) {
+    return new Promise((resolve) => {
+      let resolved = false;
+
+      /**
+       * @param {boolean} val
+       * @returns {void}
+       */
+      function resolveOnce(val) {
+        if (resolved) return;
+        resolved = true;
+        resolve(val);
+      }
+
+      const firstName = volName.split(" ")[0] || volName;
+      const mayAdd = canAssignCrews();
+      /** The button chosen; read when the box has closed. */
+      let addChosen = false;
+
+      const modalEl = document.createElement("div");
+      modalEl.className = "modal fade";
+      modalEl.setAttribute("tabindex", "-1");
+      modalEl.setAttribute("aria-labelledby", "sched-crew-title");
+
+      const dialog = document.createElement("div");
+      dialog.className = "modal-dialog modal-dialog-centered";
+      const content = document.createElement("div");
+      content.className = "modal-content";
+
+      const header = document.createElement("div");
+      header.className = "modal-header";
+      const title = document.createElement("h5");
+      title.className = "modal-title";
+      title.id = "sched-crew-title";
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-people-group text-warning me-2";
+      icon.setAttribute("aria-hidden", "true");
+      title.append(icon, "Not on this crew");
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "btn-close";
+      close.setAttribute("data-bs-dismiss", "modal");
+      close.setAttribute("aria-label", "Close");
+      header.append(title, close);
+
+      const body = document.createElement("div");
+      body.className = "modal-body";
+      const what = document.createElement("p");
+      what.className = "mb-2";
+      const who = document.createElement("strong");
+      who.textContent = volName;
+      const crewName = document.createElement("strong");
+      crewName.textContent = crew.name;
+      const dot = document.createElement("span");
+      dot.className = "crew-dot ms-1 me-1";
+      dot.setAttribute("aria-hidden", "true");
+      _paintCrew(dot, crew);
+      what.append(who, " isn't on the ", dot, crewName, " crew.");
+      const how = document.createElement("p");
+      how.className = "mb-0 small text-muted";
+      how.textContent = mayAdd
+        ? `Adding ${firstName} to ${crew.name} keeps them on the crew even if you undo this placement.`
+        : "Only people on this crew can be placed on its shifts. Someone who manages crews can add them on Crew Assignments.";
+      body.append(what, how);
+
+      const footer = document.createElement("div");
+      footer.className = "modal-footer";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = mayAdd ? "btn btn-outline-secondary" : "btn btn-primary";
+      back.textContent = "Return to Pool";
+      back.addEventListener("click", () => {
+        addChosen = false;
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+      });
+      footer.append(back);
+      if (mayAdd) {
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "btn btn-primary";
+        add.textContent = `Add ${firstName} to ${crew.name}`;
+        add.addEventListener("click", () => {
+          addChosen = true;
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        footer.append(add);
+      }
+
+      content.append(header, body, footer);
+      dialog.append(content);
+      modalEl.append(dialog);
+      document.body.appendChild(modalEl);
+
+      modalEl.addEventListener("hidden.bs.modal", () => {
+        modalEl.remove();
+        resolveOnce(addChosen);
+      });
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
   }
 
   /**
@@ -913,11 +1085,16 @@ export async function initDomActions() {
         crewsDiv.appendChild(posBadge);
       }
 
-      for (const [key, assigned] of Object.entries(v.crews || {})) {
-        if (!assigned) continue;
+      // One badge per crew they're on, in crew order (3.3.0: ids, coloured
+      // and labelled from crew setup).
+      for (const crew of getCrews()) {
+        if (!isOnCrew(v, crew.id)) continue;
         const badge = document.createElement("span");
-        badge.classList.add("crew-badge", `crew-${key.replace(/_/g, "-")}`);
-        badge.textContent = CREW_ABBREV[key] || key;
+        badge.classList.add("crew-badge");
+        badge.dataset.crewId = String(crew.id);
+        badge.textContent = crew.shortLabel;
+        badge.title = crew.name;
+        _paintCrew(badge, crew);
         crewsDiv.appendChild(badge);
       }
 
@@ -1005,17 +1182,16 @@ export async function initDomActions() {
   }
 
   /**
-   * Department key order used when sorting by crew assignment.
-   * @type {string[]}
+   * Position of a volunteer's first crew in the department's crew order,
+   * for "Sort: Department" (3.3.0; was a fixed key list). 99 = no crew.
+   *
+   * @param {{ crews?: number[] }} v
+   * @returns {number}
    */
-  const DEPT_SORT_ORDER = [
-    "lots_and_garages",
-    "signs",
-    "security",
-    "dropoff_pickup",
-    "mobile_support",
-    "desk",
-  ];
+  function _crewSortIndex(v) {
+    const idx = getCrews().findIndex((c) => isOnCrew(v, c.id));
+    return idx === -1 ? 99 : idx;
+  }
 
   /**
    * Read all filter/search/sort controls, show/hide in-pool pills, then
@@ -1081,10 +1257,8 @@ export async function initDomActions() {
       }
 
       if (sortOrder === "department") {
-        const idxA = DEPT_SORT_ORDER.findIndex((k) => va.crews?.[k]);
-        const idxB = DEPT_SORT_ORDER.findIndex((k) => vb.crews?.[k]);
-        const orderA = idxA === -1 ? 99 : idxA;
-        const orderB = idxB === -1 ? 99 : idxB;
+        const orderA = _crewSortIndex(va);
+        const orderB = _crewSortIndex(vb);
         if (orderA !== orderB) return orderA - orderB;
       }
 
@@ -1130,13 +1304,16 @@ export async function initDomActions() {
   }
 
   /**
+   * Crew filter (3.3.0: by crew id).
+   *
    * @param {object} v          - Volunteer row.
-   * @param {string} deptValue  - Department key or '' for any.
+   * @param {string} deptValue  - Crew id, 'none' for no crew, or '' for any.
    * @returns {boolean}
    */
   function _matchesDept(v, deptValue) {
     if (!deptValue) return true;
-    return Boolean(v.crews?.[deptValue]);
+    if (deptValue === "none") return !(v.crews || []).length;
+    return isOnCrew(v, Number(deptValue));
   }
 
   /**
@@ -2012,13 +2189,13 @@ export async function initDomActions() {
     for (const { deptKey, deptData } of _deptMeta) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.classList.add(
-        "sched-dept-toggle",
-        `sched-dept-toggle--${deptKey.replace(/_/g, "-")}`,
-      );
+      // Coloured and labelled from crew setup (3.3.0).
+      const crew = crewByKey(deptKey);
+      btn.classList.add("sched-dept-toggle", "sched-dept-toggle--crew");
+      _paintCrew(btn, crew);
       btn.dataset.dept = deptKey;
       btn.title = `${deptData.dpt_name} — click to hide/show · drag to reorder`;
-      btn.textContent = DEPT_ABBREV[deptKey] || deptData.dpt_name;
+      btn.textContent = crew?.shortLabel || deptData.dpt_name;
       btn.classList.toggle("dept-hidden", _hiddenDepts.has(deptKey));
 
       btn.addEventListener("pointerdown", _onTogglePointerDown);

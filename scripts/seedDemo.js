@@ -3680,6 +3680,41 @@ async function seed() {
       log(`  WARN: no active demo position named: ${[...missingPositions].join(", ")}`);
     }
 
+    // Crews (3.3.0: volunteer_crews, linked to the demo department's own
+    // crews by key). The crew_* columns above are still filled while they
+    // exist; the app reads only volunteer_crews. Clearing volunteer_in
+    // removed the old rows through the cascade.
+    log("Assigning crews...");
+    const crewRes = await pool.request().query(
+      `SELECT id, dept_key FROM scheduler_categories WHERE department_id = 1;`,
+    );
+    const crewByKey = new Map(crewRes.recordset.map((c) => [c.dept_key, c.id]));
+    /** Roster flag → crew key. @type {Array<[string, string]>} */
+    const CREW_FLAGS = [
+      ["lotsGarages", "lots_and_garages"],
+      ["signs", "signs"],
+      ["security", "security"],
+      ["mobile", "mobile_support"],
+      ["dropoff", "dropoff_pickup"],
+    ];
+    let crewRows = 0;
+    for (const v of VOLUNTEERS) {
+      for (const [flag, key] of CREW_FLAGS) {
+        const categoryId = crewByKey.get(key);
+        if (!v[flag] || !categoryId) continue;
+        await pool
+          .request()
+          .input("volunteerId", sql.Int, oldIdToNewId[v.oldId])
+          .input("categoryId", sql.Int, categoryId)
+          .query(
+            `INSERT INTO volunteer_crews (volunteer_id, category_id, department_id)
+             VALUES (@volunteerId, @categoryId, 1);`,
+          );
+        crewRows++;
+      }
+    }
+    log(`  ${crewRows} crew memberships.`);
+
     // -------------------------------------------------------------------
     // 10. Oversight structure
     // -------------------------------------------------------------------

@@ -49,25 +49,16 @@
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
     </form>
 
-    <%# Department visibility filters %>
+    <%# Crew visibility filters: one per crew with shifts this day (3.3.0;
+        was a fixed list of Parking's crews). %>
     <div class="report-dept-filters">
-      <span class="report-filter-label">Departments:</span>
-      <% [
-        { key: 'lots_and_garages', label: 'L&G' },
-        { key: 'signs',            label: 'Signs' },
-        { key: 'security',         label: 'Security' },
-        { key: 'dropoff_pickup',   label: 'D/P' },
-        { key: 'mobile_support',   label: 'MS' },
-        { key: 'desk',             label: 'Desk' },
-        { key: 'support',          label: 'Support' },
-      ].forEach(d => {
-        const present = reportData.departments.some(dep => dep.key === d.key);
-      %>
-        <label class="report-filter-chip <%= present ? '' : 'is-empty' %>">
+      <span class="report-filter-label">Crews:</span>
+      <% reportData.departments.forEach(d => { %>
+        <label class="report-filter-chip">
           <input type="checkbox" class="dept-filter-cb"
                  data-dept="<%= d.key %>"
-                 <%= present ? 'checked' : 'disabled' %> />
-          <%= d.label %>
+                 checked />
+          <%= d.name %>
         </label>
       <% }) %>
     </div>    <button type="button" id="report-print-btn" class="btn btn-sm btn-primary">
@@ -106,7 +97,7 @@
 
       <% reportData.departments.forEach(dept => { %>
 
-        <section class="report-dept" data-dept="<%= dept.key %>">
+        <section class="report-dept" data-dept="<%= dept.key %>" data-crew-color="<%= dept.color || '' %>">
 
           <div class="report-dept-header">
             <h2><%= dept.name %></h2>
@@ -223,6 +214,7 @@
   <%- include('../partials/footer') %>
 
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  <script src="/js/crewColors.js" defer></script>
   <script type="module" src="/js/schedulerReport.js"></script>
   <script type="module" src="/js/tours/schedulerReportTour.js"></script>
 </body>

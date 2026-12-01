@@ -132,8 +132,8 @@ function buildShiftAlertsTour() {
 
     steps.push({
         id: "sa-departments",
-        title: "Departments",
-        text: "Limit the alert to specific departments, or leave all unchecked to include everyone. <strong>Include volunteers with no department set</strong> is checked by default — uncheck it if you only want to reach volunteers with a department explicitly assigned.",
+        title: "Crews",
+        text: "Limit the alert to shifts of specific crews, or leave all unchecked to include everyone. <strong>Include volunteers with no department set</strong> is checked by default — uncheck it if you only want to reach volunteers with a department explicitly assigned.",
         attachTo: { element: ".sa-dept-check", on: "top" },
         beforeShowPromise: () => activateTab("sa-schedules-tab").then(openShiftAlertsForm),
         buttons: null,
@@ -153,7 +153,7 @@ function buildShiftAlertsTour() {
         steps.push({
             id: "sa-cards",
             title: "Schedule cards",
-            text: "Each card shows the schedule's category, fire time, departments, and active status. Click <strong>Next Alert Preview</strong> at the bottom of a card to see exactly which volunteers and shifts the next send will reach.",
+            text: "Each card shows the schedule's category, fire time, crews, and active status. Click <strong>Next Alert Preview</strong> at the bottom of a card to see exactly which volunteers and shifts the next send will reach.",
             attachTo: { element: ".sa-schedule-card", on: "top" },
             beforeShowPromise: () => activateTab("sa-schedules-tab"),
             buttons: null,

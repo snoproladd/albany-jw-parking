@@ -17,11 +17,14 @@
   <link rel="stylesheet" href="/styles/fonts.css" />
   <meta name="csrf-token" content="<%= csrfToken %>" />
   <script type="application/json" id="schedulerConventionDaysJson"><%- JSON.stringify(conventionDays) %></script>
+  <%# The department's active crews (3.3.0), read by /js/schedulerCrews.js. "<" escaped so a name can't close the tag. %>
+  <script type="application/json" id="schedulerCrewsJson"><%- JSON.stringify(crews || []).replace(/</g, '\\u003c') %></script>
 </head>
 
 <body data-authed="true" class="bg-body-tertiary scheduler-body"
       data-actor-id="<%= actorId %>"
-      data-can-publish="<%= canPublish ? 'true' : 'false' %>">
+      data-can-publish="<%= canPublish ? 'true' : 'false' %>"
+      data-can-assign-crews="<%= canAssignCrews ? 'true' : 'false' %>">
   <%- include('../partials/header') %>
 
   <div class="scheduler-layout">
@@ -100,13 +103,11 @@
             <option value="none">No position</option>
           </select>
           <select id="vol-department-filter" aria-label="Filter by department" data-action="filter" class="form-select form-select-sm">
-            <option value="">All Departments</option>
-            <option value="lots_and_garages">Lots and Garages</option>
-            <option value="signs">Signs</option>
-            <option value="security">Security</option>
-            <option value="dropoff_pickup">Dropoff / Pickup</option>
-            <option value="mobile_support">Mobile Support</option>
-            <option value="desk">Desk</option>
+            <option value="">All Crews</option>
+            <% (crews || []).forEach(function (crew) { %>
+            <option value="<%= crew.id %>"><%= crew.name %></option>
+            <% }) %>
+            <option value="none">No crew</option>
           </select>
           <select id="vol-usage-filter" aria-label="Filter by usage" data-action="filter" class="form-select form-select-sm">
             <option value="">All Usage</option>
@@ -132,16 +133,12 @@
       <%#-- Crew badge legend --%>
       <div class="scheduler-sidebar-section border-top py-2">
         <span class="small fw-semibold text-muted d-block mb-1">Crew Legend</span>
-        <div class="d-flex flex-wrap gap-1 mb-1">
-          <span class="crew-badge crew-lots-and-garages">L&G</span>
-          <span class="crew-badge crew-signs">SGN</span>
-          <span class="crew-badge crew-security">SEC</span>
-          <span class="crew-badge crew-dropoff-pickup">D/P</span>
-          <span class="crew-badge crew-mobile-support">MS</span>
-        </div>
+        <%# From the department's crews (3.3.0): short label badge, then "= name". %>
         <div class="crew-legend-labels">
-          L&amp;G = Lots &amp; Garages &middot; SGN = Signs &middot; SEC = Security<br>
-          D/P = Dropoff/Pickup &middot; MS = Mobile Support
+          <% (crews || []).forEach(function (crew, i) { %>
+            <span class="text-nowrap"><span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><%= crew.shortLabel %></span>
+              = <%= crew.name %></span><%= i < crews.length - 1 ? ' · ' : '' %>
+          <% }) %>
         </div>
       </div>
 
@@ -213,6 +210,7 @@
   <%- include('../partials/permissionsData') %>
   <script src="/js/permissions.js" defer></script>
   <script src="/vendor/agnostic-draggable.js" defer></script>
+  <script src="/js/crewColors.js" defer></script>
   <script type="module" src="/js/scheduler.js"></script>
   <script type="module" src="/js/tours/schedulerTour.js"></script>
 </body>

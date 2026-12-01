@@ -101,35 +101,13 @@
     height: 100%;
 }
 
-/* ── Department colors on shift headers ────────────────────────── */
-.cg-dept-lots_and_garages {
-    background-color: #cfe2ff;
-    color: #052c65;
-}
-
-.cg-dept-signs {
-    background-color: #d1e7dd;
-    color: #0a3622;
-}
-
-.cg-dept-security {
-    background-color: #f8d7da;
-    color: #58151c;
-}
-
-.cg-dept-dropoff_pickup {
-    background-color: #e2d9f3;
-    color: #2e1f5e;
-}
-
-.cg-dept-mobile_support {
-    background-color: #fff3cd;
-    color: #664d03;
-}
-
-.cg-dept-desk {
-    background-color: #e8dafc;
-    color: #3d0a91;
+/* ── Crew colours on shift headers and legend swatches (3.3.0) ──
+   A tint of the crew's colour from crew setup (--crew-color, set by
+   crewColors.js / conflictGrid.js); text keeps the body colour so it
+   reads on any crew colour. Replaces one rule per Parking crew key. */
+.cg-dept-crew {
+    background-color: color-mix(in srgb, var(--crew-color, #adb5bd) 28%, var(--bs-body-bg));
+    color: var(--bs-body-color);
 }
 
 /* ── Sticky corner (name column header area) ───────────────────── */
@@ -342,35 +320,6 @@
     border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.cg-dept-swatch-lots_and_garages {
-    background-color: #cfe2ff;
-    color: #052c65;
-}
-
-.cg-dept-swatch-signs {
-    background-color: #d1e7dd;
-    color: #0a3622;
-}
-
-.cg-dept-swatch-security {
-    background-color: #f8d7da;
-    color: #58151c;
-}
-
-.cg-dept-swatch-dropoff_pickup {
-    background-color: #e2d9f3;
-    color: #2e1f5e;
-}
-
-.cg-dept-swatch-mobile_support {
-    background-color: #fff3cd;
-    color: #664d03;
-}
-
-.cg-dept-swatch-desk {
-    background-color: #e8dafc;
-    color: #3d0a91;
-}
 /* ── Context menu ───────────────────────────────────────────────── */
 
 #cgCtxMenu {

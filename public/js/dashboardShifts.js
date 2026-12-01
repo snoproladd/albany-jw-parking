@@ -14,6 +14,7 @@
 /**
  * @typedef {{ id: number, label: string, date: string }} ConventionDay
  * @typedef {{ shift_label: string, slot_type: string, dept_key: string, dept_name: string,
+ *             dept_color: string|null,
  *             start_time: string, end_time: string, location_name: string,
  *             keyman: object|null, keyman_asst: object|null }} Shift
  */
@@ -38,14 +39,25 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
   //  Render helpers
   // ─────────────────────────────────────────────
 
-  /** Department display names */
-  const DEPT_NAMES = {
-    lots_and_garages: "Lots & Garages",
-    signs: "Signs",
-    security: "Security",
-    dropoff_pickup: "Drop-off / Pickup",
-    mobile_support: "Mobile Support",
-  };
+  /**
+   * Escape text for HTML.
+   * @param {unknown} s
+   * @returns {string}
+   */
+  function _esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[c]);
+  }
+
+  /**
+   * A crew colour safe to put in an attribute ("#rgb" / "#rrggbb"), or "".
+   * @param {string|null|undefined} color
+   * @returns {string}
+   */
+  function _safeColor(color) {
+    return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(color || "") ? color : "";
+  }
 
   /**
    * Format a day's date string into the header label.
@@ -110,8 +122,9 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
                     ? `<span class="badge db-badge-ka">KA</span>`
                     : "";
 
-              const deptName = DEPT_NAMES[shift.dept_key] || shift.dept_name;
-              const deptKey = (shift.dept_key || "").replace(/_/g, "-");
+              // Crew name and colour from crew setup (3.3.0; was a fixed list).
+              const deptName = _esc(shift.dept_name || shift.dept_key || "");
+              const crewColor = _safeColor(shift.dept_color);
 
               const leaders =
                 shift.keyman || shift.keyman_asst
@@ -133,7 +146,7 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
                     <div class="text-muted small">
                       <i class="fa-solid fa-location-dot me-1"></i>${shift.location_name}
                       &nbsp;&middot;&nbsp;
-                      <span class="db-dept-pill db-dept-${deptKey}">${deptName}</span>
+                      <span class="db-dept-pill db-dept-crew" data-crew-color="${crewColor}">${deptName}</span>
                     </div>
                   </div>
                   <div class="db-shift-time text-end text-nowrap">
@@ -188,6 +201,7 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
       const res = await fetch(`/api/dashboard/shifts?dayId=${_days[_idx].id}`);
       const data = await res.json();
       _body.innerHTML = _renderShifts(data.success ? data.shifts : []);
+      window.CrewColors?.apply(_body);
     } catch (err) {
       console.error("[shifts] fetch error:", err);
       _body.innerHTML = `

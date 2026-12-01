@@ -52,7 +52,7 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-filters",
     title: "Filter the pool",
-    text: "Filter volunteers by rank, department, or how many times they've already been used today. Sorting by <strong>Usage (least first)</strong> is handy for spreading the load evenly.",
+    text: "Filter volunteers by position, crew (or <strong>No crew</strong>), or how many times they've already been used today. Sorting by <strong>Usage (least first)</strong> is handy for spreading the load evenly.",
     attachTo: { element: "#vol-department-filter", on: "right" },
     buttons: null,
   });
@@ -60,7 +60,7 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-pool",
     title: "Volunteer pool",
-    text: "Active volunteers appear here as colored pills showing their name and crew badges. <strong>Drag a pill into any shift slot</strong> on the right to assign them — the pill stays in the pool so you can assign the same person to multiple non-overlapping shifts. An amber <strong>N×</strong> badge tracks how many slots they hold.",
+    text: "Active volunteers appear here as pills showing their name and a badge, in the crew's colour, for each crew they're on. <strong>Drag a pill into any shift slot</strong> on the right to assign them — the pill stays in the pool so you can assign the same person to multiple non-overlapping shifts. An amber <strong>N×</strong> badge tracks how many slots they hold.",
     attachTo: { element: "#name-pool", on: "right" },
     buttons: null,
   });
@@ -68,7 +68,7 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-drop-behavior",
     title: "Smart drop behavior",
-    text: "Drops are smart. If you drop a pill on an <strong>occupied slot</strong> or a KM/KA slot the volunteer doesn't qualify for, it <strong>auto-routes to the first empty volunteer slot</strong> in the same shift. If the target shift overlaps an existing assignment or blackout window, a conflict modal lets you override or cancel. Security department drops bypass the modal.",
+    text: "Drops are smart. If you drop a pill on an <strong>occupied slot</strong> or a KM/KA slot the volunteer doesn't qualify for, it <strong>auto-routes to the first empty volunteer slot</strong> in the same shift. If the person isn't on that shift's crew, the crew box offers <strong>Return to Pool</strong> — or, if you can assign crews, <strong>Add them to the crew</strong> and place them. If the shift overlaps an existing assignment or blackout window, a conflict box lets you override or cancel.",
     buttons: null,
   });
 

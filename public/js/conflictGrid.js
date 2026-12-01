@@ -46,15 +46,22 @@ document.addEventListener("DOMContentLoaded", () => {
       : "Show All Volunteers";
   }
 
-  /** Short department labels for disambiguation. */
-  const DEPT_ABBR = {
-    lots_and_garages: "L&G",
-    signs: "Signs",
-    security: "Sec",
-    dropoff_pickup: "D/P",
-    mobile_support: "MS",
-    desk: "Desk",
-  };
+  /**
+   * The department's crews by key — short label (for disambiguation),
+   * name and colour — read from the legend swatches the page draws from
+   * crew setup (3.3.0; was a fixed list).
+   * @type {Record<string, { short: string, name: string, color: string }>}
+   */
+  const CREWS = Object.fromEntries(
+    Array.from(document.querySelectorAll(".cg-dept-crew[data-crew-key]")).map((el) => [
+      el.dataset.crewKey,
+      {
+        short: el.textContent.trim(),
+        name: el.getAttribute("title") || el.textContent.trim(),
+        color: el.dataset.crewColor || "",
+      },
+    ]),
+  );
 
   /** @type {object|null} Raw API response, cached for re-renders. */
   let rawData = null;
@@ -401,16 +408,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         isFirstInDay = false;
 
-        // Department color class
-        if (sh.department) {
-          th.classList.add(`cg-dept-${sh.department}`);
+        // Crew colour (3.3.0: from crew setup, via --crew-color)
+        const crew = CREWS[sh.department];
+        if (crew?.color) {
+          th.classList.add("cg-dept-crew");
+          th.dataset.crewColor = crew.color;
+          window.CrewColors?.paint(th, crew.color);
         }
 
-        // Build display label — prefix with dept abbreviation if ambiguous
+        // Build display label — prefix with the crew's short label if ambiguous
         const labelKey = `${sh.day_id}-${sh.shift_label}`;
         let displayLabel = sh.shift_label;
-        if (ambiguous.has(labelKey) && DEPT_ABBR[sh.department]) {
-          displayLabel = `${DEPT_ABBR[sh.department]}: ${sh.shift_label}`;
+        if (ambiguous.has(labelKey) && crew) {
+          displayLabel = `${crew.short}: ${sh.shift_label}`;
         }
 
         const span = document.createElement("span");
@@ -419,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
         th.appendChild(span);
         th.title = [
           sh.shift_label,
-          DEPT_ABBR[sh.department] || sh.department || "",
+          crew?.name || sh.department || "",
           `${fmtMins(sh.start_mins)} – ${fmtMins(sh.end_mins)}`,
         ].join("\n");
 

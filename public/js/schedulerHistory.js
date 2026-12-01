@@ -98,12 +98,17 @@ export function clearHistory() {
  * Then nothing is recorded, a `scheduler:slotRefused` event carries the
  * reason, and the caller takes the pill back off the grid.
  *
+ * `addToCrew` (3.3.0): also put them on the shift's crew (the crew box's
+ * "Add to crew"; the server honours it only with crews.assign). Undo of
+ * this entry removes the seat only — they stay on the crew.
+ *
  * @param {HTMLElement} pill
  * @param {HTMLElement} dz
  * @param {string|null} [note]
- * @returns {Promise<{ ok: boolean, reason?: string|null, message?: string }>}
+ * @param {{ addToCrew?: boolean }} [options]
+ * @returns {Promise<{ ok: boolean, addedToCrew?: boolean, reason?: string|null, message?: string }>}
  */
-export async function recordAssign(pill, dz, note = null) {
+export async function recordAssign(pill, dz, note = null, { addToCrew = false } = {}) {
   const volunteerId  = Number(pill.dataset.id);
   const assignmentId = Number(dz.dataset.assignmentId);
   const slotType     = dz.dataset.slotType;
@@ -114,19 +119,21 @@ export async function recordAssign(pill, dz, note = null) {
   }
 
   try {
-    const id = await _apiSave({
+    const saved = await _apiSave({
       schedule_assignment_id: assignmentId,
       convention_day_id:      _currentDayId,
       volunteer_id:           volunteerId,
       slot_type:              slotType,
       slot_index:             slotIndex,
       note,
+      ...(addToCrew ? { addToCrew: true } : {}),
     });
+    const id = saved.id;
     dz.dataset.slotDbId = String(id);
     _redoStack = [];
     _undoStack.push({ type: 'assign', volunteerId, dz, dbId: id, note });
     _syncButtons();
-    return { ok: true };
+    return { ok: true, addedToCrew: saved.addedToCrew };
   } catch (err) {
     console.error('[scheduler] recordAssign error:', err);
     const message = err instanceof Error ? err.message : String(err);
@@ -202,7 +209,7 @@ export async function undo() {
     );
     if (pill) {
       try {
-        const newId = await _apiSave({
+        const { id: newId } = await _apiSave({
           schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
           convention_day_id: _currentDayId,
           volunteer_id: cmd.volunteerId,
@@ -241,7 +248,7 @@ export async function redo() {
     );
     if (pill) {
       try {
-        const newId = await _apiSave({
+        const { id: newId } = await _apiSave({
           schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
           convention_day_id: _currentDayId,
           volunteer_id: cmd.volunteerId,
@@ -334,7 +341,8 @@ function _movePillToPool(slotPill) {
  * POST /api/scheduler/slots — persist a slot assignment.
  *
  * @param {object} data
- * @returns {Promise<number>} The new row id.
+ * @returns {Promise<{ id: number, addedToCrew: boolean }>} The new row id,
+ *          and whether the person was added to the shift's crew (3.3.0).
  */
 async function _apiSave(data) {
   const res = await fetch('/api/scheduler/slots', {
@@ -350,7 +358,7 @@ async function _apiSave(data) {
     // 409 carries `reason` (see SLOT_REFUSAL_MESSAGES in lib/dbSync.js).
     throw Object.assign(new Error(json.error || "Save failed"), { reason: json.reason ?? null });
   }
-  return json.id;
+  return { id: json.id, addedToCrew: !!json.addedToCrew };
 }
 
 /**

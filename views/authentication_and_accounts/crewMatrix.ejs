@@ -64,12 +64,11 @@
                 <span class="small text-muted crew-filter-label">Filter by crew</span>
                 <div class="crew-filter-btngroup" id="crewCrewFilter">
                   <button type="button" class="crew-filter-btn" data-value="no_crews">None assigned</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--lag" data-value="lots_and_garages">L&amp;G</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--sgn" data-value="signs">Signs</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--sec" data-value="security">Security</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--dp" data-value="dropoff_pickup">D/P</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--ms" data-value="mobile_support">MS</button>
-                  <button type="button" class="crew-filter-btn crew-filter-btn--desk" data-value="desk">Desk</button>
+                  <%# One button per active crew of the department (3.3.0). %>
+                  <% crews.forEach(function (crew) { %>
+                    <button type="button" class="crew-filter-btn" data-value="<%= crew.id %>"
+                            data-crew-color="<%= crew.color || '' %>" title="<%= crew.name %>"><%= crew.shortLabel %></button>
+                  <% }) %>
                 </div>
               </div>
               <div class="d-flex flex-column gap-1">
@@ -93,6 +92,11 @@
               <p class="text-muted text-center py-4">
                 No active volunteers found for the current year.
               </p>
+            <% } else if (crews.length === 0) { %>
+              <p class="text-muted text-center py-4">
+                This department has no active crews yet. Add them under
+                Tools &rarr; Crews.
+              </p>
             <% } else { %>
               <div class="table-responsive">
                 <table class="table table-hover align-middle crew-matrix-table" id="crewTable">
@@ -100,48 +104,16 @@
                     <tr>
                       <th class="crew-col-name">Name</th>
                       <th class="crew-col-role">Positions</th>
-                      <th class="crew-col-crew text-center" data-crew="lots_and_garages">
-                        <span class="crew-badge crew-lots-and-garages">L&amp;G</span>
-                        <div class="crew-col-label">Lots &amp; Garages</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="lots_and_garages" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
-                      <th class="crew-col-crew text-center" data-crew="signs">
-                        <span class="crew-badge crew-signs">SGN</span>
-                        <div class="crew-col-label">Signs</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="signs" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
-                      <th class="crew-col-crew text-center" data-crew="security">
-                        <span class="crew-badge crew-security">SEC</span>
-                        <div class="crew-col-label">Security</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="security" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
-                      <th class="crew-col-crew text-center" data-crew="dropoff_pickup">
-                        <span class="crew-badge crew-dropoff-pickup">D/P</span>
-                        <div class="crew-col-label">Dropoff/Pickup</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="dropoff_pickup" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
-                      <th class="crew-col-crew text-center" data-crew="mobile_support">
-                        <span class="crew-badge crew-mobile-support">MS</span>
-                        <div class="crew-col-label">Mobile Support</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="mobile_support" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
-                      <th class="crew-col-crew text-center" data-crew="desk">
-                        <span class="crew-badge crew-desk">Desk</span>
-                        <div class="crew-col-label">Desk</div>
-                        <button class="crew-toggle-all-btn" type="button" data-crew="desk" title="Toggle all visible">
-                          <i class="fa-regular fa-square"></i>
-                        </button>
-                      </th>
+                      <%# One column per active crew of the department (3.3.0; was a fixed six). %>
+                      <% crews.forEach(function (crew) { %>
+                        <th class="crew-col-crew text-center" data-crew="<%= crew.id %>">
+                          <span class="crew-badge" data-crew-color="<%= crew.color || '' %>"><%= crew.shortLabel %></span>
+                          <div class="crew-col-label"><%= crew.name %></div>
+                          <button class="crew-toggle-all-btn" type="button" data-crew="<%= crew.id %>" title="Toggle all visible">
+                            <i class="fa-regular fa-square"></i>
+                          </button>
+                        </th>
+                      <% }) %>
                     </tr>
                   </thead>
                   <tbody>
@@ -161,60 +133,17 @@
                             <%= v.positions || 'No position' %>
                           </span>
                         </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="lots_and_garages"
-                              <%= v.crew_lots_garages   ? 'checked' : '' %>
-                              aria-label="Lots and Garages" />
-                          </div>
-                        </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="signs"
-                              <%= v.crew_signs          ? 'checked' : '' %>
-                              aria-label="Signs" />
-                          </div>
-                        </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="security"
-                              <%= v.crew_security       ? 'checked' : '' %>
-                              aria-label="Security" />
-                          </div>
-                        </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="dropoff_pickup"
-                              <%= v.crew_dropoff_pickup ? 'checked' : '' %>
-                              aria-label="Dropoff / Pickup" />
-                          </div>
-                        </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="mobile_support"
-                              <%= v.crew_mobile_support ? 'checked' : '' %>
-                              aria-label="Mobile Support" />
-                          </div>
-                        </td>
-                        <td class="text-center">
-                          <div class="form-check form-switch d-flex justify-content-center mb-0">
-                            <input class="form-check-input crew-toggle"
-                              type="checkbox"
-                              data-crew="desk"
-                              <%= v.crew_desk ? 'checked' : '' %>
-                              aria-label="Desk" />
-                          </div>
-                        </td>
+                        <% crews.forEach(function (crew) { %>
+                          <td class="text-center">
+                            <div class="form-check form-switch d-flex justify-content-center mb-0">
+                              <input class="form-check-input crew-toggle"
+                                type="checkbox"
+                                data-crew="<%= crew.id %>"
+                                <%= v.crews.includes(crew.id) ? 'checked' : '' %>
+                                aria-label="<%= crew.name %>" />
+                            </div>
+                          </td>
+                        <% }) %>
                       </tr>
                     <% }) %>
                   </tbody>
@@ -241,6 +170,7 @@
   <%- include('../partials/footer') %>
 
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  <script src="/js/crewColors.js" defer></script>
   <script src="/js/crewMatrix.js" type="module"></script>
   <script type="module" src="/js/tours/crewMatrixTour.js"></script>
 </body>

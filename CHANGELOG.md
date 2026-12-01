@@ -3,6 +3,75 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.3.0] — 2026-12-01
+
+Crews by data: crew membership is a table linked to each department's own
+crews, and every page that listed Parking's six crews reads the
+department's crews instead. The Scheduler's crew check covers every crew,
+explains itself, and is enforced on the server.
+
+### Upgrading
+- Run `scripts/migrations/volunteer_crews.sql` **before deploying** (local,
+  then production). It creates `volunteer_crews`, adds
+  `scheduler_categories.short_label`, and on its first run copies everyone's
+  `crew_*` flags into the new table, printing members per crew — check them
+  against Crew Assignments.
+
+### Added
+- **`volunteer_crews`** (migration `volunteer_crews`): who is on which crew
+  (`scheduler_categories`), per department, under `rls_department`. A person
+  can be on crews in several departments. New in `lib/dbSync.js`:
+  `setVolunteerCrews()`, `setVolunteerCrew()`, `batchSetVolunteerCrew()`,
+  `getVolunteerCrewIds()`, `getActiveCrews()`, `crewShortLabel()`.
+- **Crew short labels**: `scheduler_categories.short_label`, edited on
+  the Crews page (blank = first four letters of the name); used for
+  Scheduler badges and column buttons, Crew Assignments headers and the
+  Conflict Grid.
+- **Scheduler crew box** (option B): dropping someone on a shift of a crew
+  they aren't on opens **Not on this crew** — Return to Pool, or, with
+  `crews.assign`, **Add *name* to *crew*** (adds them and places them in one
+  transaction). No Place Anyway; undo removes the seat only. The server
+  refuses the save otherwise (`not_on_crew`, 409, with the crew and
+  `canAddToCrew`; `POST /api/scheduler/slots` accepts `addToCrew`, 403
+  without `crews.assign`). New `public/js/schedulerCrews.js`.
+- **Crew Assignments** guide section.
+
+### Changed
+- **Every crew list comes from the department's crews** (active
+  `scheduler_categories`, with name, short label and colour): Crew
+  Assignments columns and filter (toggles now by crew id:
+  `PATCH /api/crews/:volunteerId/:crewId`, `POST /api/crews/batch/:crewId`);
+  Edit Volunteer crew boxes (`POST /edit-volunteer/assignment` takes
+  `crewIds`); Scheduler crew filter (plus **No crew**), legend, pill badges,
+  column buttons, context menu and crew sort; Campaign Center Crew filter
+  (crew ids, plus **No crew**); Shift Alerts crews (still stored as crew
+  keys — Desk now listed); Conflict Grid legend, header tints and labels;
+  Schedule Report crew filters and colours; Reports crew-staffing chart (one
+  bar per crew); dashboard shift pills. `getCrewMatrix()`,
+  `getSchedulerVolunteers()` and `getVolunteersForMessaging()` return
+  `crews` as crew ids; `getVolunteerCrews()` and `getCrewStaffingSummary()`
+  read `volunteer_crews`.
+- **Crew colours from data**: `.crew-badge`, `.crew-dot` (styles.css),
+  Scheduler column buttons, Conflict Grid, Schedule Report and dashboard
+  pills use `--crew-color` / `--crew-text`; `public/js/crewColors.js` picks
+  black or white text per colour and exposes `window.CrewColors`. The
+  per-crew-key colour rules in `scheduler.css`, `crewMatrix.css`,
+  `conflictGrid.css`, `schedulerReport.css` and `index.css` are gone.
+- The `volunteer_in.crew_*` columns are no longer read or written (dropped
+  in a 3.4.x clean-up). `scripts/seedDemo.js` seeds `volunteer_crews`.
+- **Event Types / Scheduler Categories is now called Crews** (Tools card,
+  Tools menu, page title and heading, Add Crew, Timelines' **Manage Crews**
+  button). The address is unchanged.
+- Tours: Scheduler, Crew Assignments, Crews, Shift Alerts, Schedule Report,
+  Conflict Grid, Volunteers.
+
+### Fixed
+- The Scheduler's crew check missed **Desk**, and blocked silently (the zone
+  just didn't light up); Shift Alerts and the context menu didn't list Desk.
+- Crew Assignments' column badges had no styles (`.crew-badge` lived only in
+  `scheduler.css`).
+- Removed an unreachable second render in `POST /selectVolEdit`.
+
 ## [3.2.1] — 2026-12-01
 
 Small additions and fixes. No database migration.

@@ -319,26 +319,26 @@
                                               Assignments</label>
                                             <div class="row row-cols-1 row-cols-sm-2 g-2">
 
-                                              <% const crewDefs=[ { key: 'crew_lots_garages' , label: 'Lots and Garages'
-                                                }, { key: 'crew_signs' , label: 'Signs' }, { key: 'crew_security' ,
-                                                label: 'Security' }, { key: 'crew_mobile_support' ,
-                                                label: 'Mobile Support' }, { key: 'crew_dropoff_pickup' ,
-                                                label: 'Dropoff and Pickup' }, ]; %>
-
-                                                <% crewDefs.forEach(crew=> { %>
-                                                  <div class="col">
-                                                    <div class="form-check">
-                                                      <input class="form-check-input crew-checkbox" type="checkbox"
-                                                        id="<%= crew.key %>" name="<%= crew.key %>" value="true"
-                                                        <%=targetUser[crew.key] ? 'checked' : '' %>
+                                              <%# The department's active crews (3.3.0; was a fixed list of six). %>
+                                              <% const crewList = (typeof crews !== 'undefined' && crews) || [];
+                                                 const onCrews = (typeof targetCrewIds !== 'undefined' && targetCrewIds) || []; %>
+                                              <% if (!crewList.length) { %>
+                                                <p class="text-muted small mb-0">This department has no active crews.</p>
+                                              <% } %>
+                                              <% crewList.forEach(crew => { %>
+                                                <div class="col">
+                                                  <div class="form-check">
+                                                    <input class="form-check-input crew-checkbox" type="checkbox"
+                                                      id="crew-<%= crew.id %>" name="crewIds" value="<%= crew.id %>"
+                                                      <%= onCrews.includes(crew.id) ? 'checked' : '' %>
                                                       disabled
-                                                      />
-                                                      <label class="form-check-label" for="<%= crew.key %>">
-                                                        <%= crew.label %>
-                                                      </label>
-                                                    </div>
+                                                    />
+                                                    <label class="form-check-label" for="crew-<%= crew.id %>">
+                                                      <%= crew.name %>
+                                                    </label>
                                                   </div>
-                                                  <% }) %>
+                                                </div>
+                                              <% }) %>
 
                                             </div>
                                           </div>

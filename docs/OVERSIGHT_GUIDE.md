@@ -654,7 +654,9 @@ which mirrors the My Account layout. You can edit any section and save
 changes on their behalf.
 
 The **Assignment & Positions** section (collapsed at top) lets you set their
-crews: Lots & Garages, Signs, Security, Mobile Support, Dropoff & Pickup, Desk.
+crews: one box per active crew of your department (from Scheduler
+Categories; Parking's are Lots & Garages, Signs, Security, Mobile Support,
+Dropoff & Pickup and Desk). Needs **Assign crews** (`crews.assign`).
 The volunteer sees their crews (named and coloured as in crew setup) on their
 dashboard, My Account and My Schedule. It also lists their positions, read-only; change those on the
 [Positions page](#positions-assistant-admin)'s People tab.
@@ -983,7 +985,7 @@ who have agreed to texts and have shift reminders switched on in My Account.
 
 Burst schedules (the first three) fire once at their **fire date and time**,
 entered in **convention time**, like shift times. Limit a schedule to some
-departments (crews) or leave all unchecked; **Include volunteers with no
+crews (your department's active crews) or leave all unchecked; **Include volunteers with no
 department set** is on by default. Leave the message blank for the
 category's default text, or write your own with the placeholders shown (the
 preview updates as you type).
@@ -1084,7 +1086,7 @@ Expand a session to manage its shifts. Each shift has:
   ways: if either of two overlapping shifts allows the other's crew, the
   Scheduler offers **Place Anyway**. Off by default — no overlaps are
   allowed until you turn it on. If a crew is missing, **Manage crews** opens
-  the Scheduler Categories page in a new tab. Hidden for meetings.
+  the Crews page in a new tab. Hidden for meetings.
 - **Allow overlapping shifts of the same crew** — the same, for two
   overlapping shifts of this shift's own crew (e.g. Security coverage).
 - Shift cards show a **May overlap:** line with a coloured chip per crew
@@ -1213,10 +1215,12 @@ color-coding renders correctly.
 2. The **Volunteer Pool** in the sidebar lists all active registered volunteers.
    - Filter by **Position** to show the holders of one of your department's
      positions, or people with **No position**.
-   - Filter by **Department** to show only volunteers with the matching crew flag.
+   - Filter by **Crew** to show only the people on one of your department's
+     crews, or **No crew**. Each pill carries a badge per crew the person is
+     on, in the crew's colour with its short label.
    - Filter by **Gender** to narrow to Male or Female volunteers.
    - **Sort** by last name, **Responsibility** (highest position first) or
-     department. Filters and the day are remembered per browser tab.
+     crew (crew order). Filters and the day are remembered per browser tab.
    - Pills of people in a position above Volunteer carry a small position badge
      showing their highest operational position (hover it to see every position
      they hold).
@@ -1232,8 +1236,15 @@ color-coding renders correctly.
      accept anyone. Both are controlled per-shift via the Keyman / KM Asst
      toggles in Timelines — if a shift has no KM slot, the drop zone does not
      appear and no KM can be assigned to it.
-   - Department drop guards automatically reject volunteers who lack the crew
-     flag for that department — the zone will not highlight for ineligible drags.
+   - **Crews (3.3.0).** Dropping someone on a shift of a crew they aren't on
+     opens the **Not on this crew** box: "*Name* isn't on the *Crew* crew."
+     **Return to Pool** takes the drop back. If you hold **Assign crews**
+     (`crews.assign`), **Add *Name* to *Crew*** puts them on the crew and
+     places them in one step; undoing the placement later removes the seat
+     only — they stay on the crew. There is no Place Anyway. The server
+     checks the same thing, so a stale page can't place someone off-crew.
+     This covers every crew, Desk included (before 3.3.0 the zone simply
+     didn't light up, and Desk wasn't checked at all).
    - If the server can't save a placement — the slot no longer exists, someone
      else just took it, or the person is already on that location — the pill
      comes back off the grid and a **Not placed** box says why. Reload the
@@ -1523,7 +1534,7 @@ convention days.
    callout; other notes (such as "Unavailable from …") still show.
 3. Use the **Day** dropdown to filter to a single convention day.
 4. Use the **Crew** filter chips to toggle crews on or off. The chips are
-   your department's own crews, in their colors (Scheduler Categories);
+   your department's own crews, in their colors (set on the Crews page);
    crews the person has no shifts in are greyed out.
 5. Click **Print** to open the browser print dialog (each day gets a page break).
 6. Click **Send** to deliver the schedule to the volunteer via SMS or email.
@@ -1537,18 +1548,51 @@ convention days.
 
 ---
 
-### Scheduler Categories *(Assistant Admin+)*
+### Crew Assignments *(Assign crews)*
 
-**Path:** Tools → Timelines → Scheduler Categories button
+**Path:** Tools → Crew Assignments (or the people icon in the Scheduler's
+sidebar header) · needs **Assign crews** (`crews.assign`)
 
-Manage the categories used to organize shifts in the Scheduler grid and
-Timelines views. Each category has:
+One row per volunteer active this year, one column per **active crew** of
+your department (3.3.0 — the columns come from
+[Crews](#crews-assistant-admin), with each
+crew's short label and colour; before, the six Parking crews were fixed).
+Flip a switch to put someone on a crew or take them off; it saves at once.
+The button under each column header flips the crew for every **visible**
+row. Filter by name, position, crew (**None assigned** finds people on no
+crew) and gender.
+
+A person's crews decide which crews' shifts they can be placed on in the
+Scheduler without the **Not on this crew** box. Volunteers see their crews
+on the dashboard, My Account and My Schedule. A person can be on crews in
+more than one department; each department sees only its own.
+
+---
+
+### Crews *(Assistant Admin+)*
+
+**Path:** Tools → **Crews** (card and Tools menu), or Timelines → **Manage
+Crews** · needs `eventTypes.manage`. Called *Event Types* / *Scheduler
+Categories* before 3.3.0 (the address, `/oversight/tools/timelines/event-types`,
+is unchanged).
+
+Set up the crews used to organize shifts in the Scheduler grid and
+Timelines views (stored as `scheduler_categories`). The active ones are your
+department's **crews** (3.3.0): Crew Assignments, Edit Volunteer, the Scheduler, Campaign Center,
+Shift Alerts, the Conflict Grid and the Schedule Report all list them from
+here instead of a fixed list. Each category has:
 
 - **Machine key (`dept_key`)** — a stable internal identifier that never
   changes (e.g. `lots_and_garages`). Set once on creation; not editable.
 - **Display name** — the label shown in the UI (e.g. "Lots & Garages").
   Editable at any time.
-- **Color** — hex color used for shift badges and scheduler column headers.
+- **Short label** *(3.3.0)* — up to 12 characters (e.g. "L&G", "D/P"), used
+  where the name is too long: Scheduler pill badges and column buttons,
+  Crew Assignments column headers, Conflict Grid. Blank = the first four
+  letters of the name.
+- **Color** — hex color used for shift badges, scheduler column headers and
+  everywhere crews are shown (crew badges, chips, Crew Assignments, Conflict
+  Grid, Schedule Report).
 - **Sort order** — integer controlling the order categories appear in the
   Scheduler grid (lower = further left).
 - **Active / Inactive** — inactive categories are hidden from the shift

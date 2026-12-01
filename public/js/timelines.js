@@ -299,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const etDeptKey      = document.getElementById("etDeptKey");
     const etDeptKeyWrap  = document.getElementById("etDeptKeyWrap");
     const etName         = document.getElementById("etName");
+    const etShortLabel   = document.getElementById("etShortLabel");
     const etColor        = document.getElementById("etColor");
     const etSortOrder    = document.getElementById("etSortOrder");
     const etActive       = document.getElementById("etActive");
@@ -313,13 +314,14 @@ document.addEventListener("DOMContentLoaded", () => {
       etEditId.value      = "";
       etDeptKey.value     = "";
       etName.value        = "";
+      etShortLabel.value  = "";
       etColor.value       = "#6c757d";
       etSortOrder.value   = "0";
       etActive.checked    = true;
       etDeptKeyWrap.classList.remove("d-none");
       etActiveWrap.classList.add("d-none");
       etFormStatus.innerHTML = "";
-      etFormTitle.textContent = "Add Category";
+      etFormTitle.textContent = "Add Crew";
     }
 
     etAddBtn.addEventListener("click", () => {
@@ -332,6 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const tr = btn.closest("tr");
         etEditId.value    = tr.dataset.etId;
         etName.value      = tr.dataset.etName     || "";
+        etShortLabel.value = tr.dataset.etShortLabel || "";
         etColor.value     = tr.dataset.etColor    || "#6c757d";
         etSortOrder.value = tr.dataset.etSortOrder ?? "0";
         etActive.checked  = tr.dataset.etActive   !== "false";
@@ -364,6 +367,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const body = id
           ? {
               name,
+              short_label: etShortLabel.value.trim() || null,
               color:      etColor.value     || null,
               sort_order: Number(etSortOrder.value) || 0,
               active:     etActive.checked,
@@ -371,6 +375,7 @@ document.addEventListener("DOMContentLoaded", () => {
           : {
               dept_key:   etDeptKey.value.trim(),
               name,
+              short_label: etShortLabel.value.trim() || null,
               color:      etColor.value     || null,
               sort_order: Number(etSortOrder.value) || 0,
             };

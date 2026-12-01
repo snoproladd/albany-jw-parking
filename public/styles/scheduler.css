@@ -200,52 +200,7 @@
    Crew badges — pill badges and sidebar legend
 ───────────────────────────────────────────── */
 
-.crew-badge {
-    display: inline-block;
-    font-size: 0.55rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    padding: 0.05rem 0.22rem;
-    border-radius: 0.18rem;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-
-.crew-lots-and-garages {
-    background: #198754;
-    color: #fff;
-    border: 1px solid #146c43;
-}
-
-.crew-signs {
-    background: #0d6efd;
-    color: #fff;
-    border: 1px solid #0a58ca;
-}
-
-.crew-security {
-    background: #dc3545;
-    color: #fff;
-    border: 1px solid #b02a37;
-}
-
-.crew-dropoff-pickup {
-    background: #fd7e14;
-    color: #000;
-    border: 1px solid #ca6510;
-}
-
-.crew-mobile-support {
-    background: #0dcaf0;
-    color: #000;
-    border: 1px solid #0aa2c0;
-}
-
-.crew-desk {
-    background: #6610f2;
-    color: #fff;
-    border: 1px solid #520dc2;
-}
+/* .crew-badge itself (and its colours, from crew setup) is in styles.css (3.3.0). */
 
 /* Legend label row */
 .crew-legend-labels {
@@ -1076,7 +1031,8 @@
     transform: translateY(-1px);
 }
 
-.sched-dept-toggle.dept-hidden {
+.sched-dept-toggle.dept-hidden,
+.sched-dept-toggle.sched-dept-toggle--crew.dept-hidden {
     background: var(--bs-body-bg);
     color: var(--bs-secondary-color);
     border-color: var(--bs-border-color);
@@ -1102,40 +1058,13 @@
     box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 3px currentColor;
 }
 
-.sched-dept-toggle--lots-and-garages {
-    background: var(--bs-success-bg-subtle);
-    color: var(--bs-success-text-emphasis);
-    border-color: var(--bs-success-border-subtle);
-}
-
-.sched-dept-toggle--signs {
-    background: var(--bs-primary-bg-subtle);
-    color: var(--bs-primary-text-emphasis);
-    border-color: var(--bs-primary-border-subtle);
-}
-
-.sched-dept-toggle--security {
-    background: var(--bs-danger-bg-subtle);
-    color: var(--bs-danger-text-emphasis);
-    border-color: var(--bs-danger-border-subtle);
-}
-
-.sched-dept-toggle--dropoff-pickup {
-    background: var(--bs-warning-bg-subtle);
-    color: var(--bs-warning-text-emphasis);
-    border-color: var(--bs-warning-border-subtle);
-}
-
-.sched-dept-toggle--mobile-support {
-    background: var(--bs-info-bg-subtle);
-    color: var(--bs-info-text-emphasis);
-    border-color: var(--bs-info-border-subtle);
-}
-
-.sched-dept-toggle--desk {
-    background: rgba(102, 16, 242, 0.12);
-    color: #520dc2;
-    border-color: rgba(102, 16, 242, 0.3);
+/* Crew column toggles (3.3.0): a tint of the crew's colour from crew setup
+   (--crew-color, set by schedulerDomActions.js); text stays the body colour
+   so it reads on any crew colour. */
+.sched-dept-toggle--crew {
+    background: color-mix(in srgb, var(--crew-color, #6c757d) 16%, var(--bs-body-bg));
+    color: var(--bs-body-color);
+    border-color: var(--crew-color, var(--bs-border-color));
 }
 
 .sched-dept-toggle--meeting {

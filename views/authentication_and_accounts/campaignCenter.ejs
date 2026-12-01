@@ -89,12 +89,11 @@
                     <label class="mc-filter-label" for="mcCrewFilter">Crew</label>
                     <select id="mcCrewFilter" class="form-select form-select-sm">
                         <option value="">All</option>
-                        <option value="lots_and_garages">Lots &amp; Garages</option>
-                        <option value="signs">Signs</option>
-                        <option value="security">Security</option>
-                        <option value="dropoff_pickup">Dropoff / Pickup</option>
-                        <option value="mobile_support">Mobile Support</option>
-                        <option value="desk">Desk</option>
+                        <%# The department's active crews (3.3.0), valued by crew id. %>
+                        <% (crews || []).forEach(function (crew) { %>
+                            <option value="<%= crew.id %>"><%= crew.name %></option>
+                        <% }) %>
+                        <option value="none">No crew</option>
                     </select>
                 </div>
 
@@ -147,14 +146,7 @@
                         const hasEmail    = !!v.email;
                         const hasSms      = !!v.phone && v.smsCapable;
                         const smsConsent  = hasSms && v.smsOptedIn;
-                        const crewKeys    = [
-                            v.crew_lots_garages   ? 'lots_and_garages' : null,
-                            v.crew_signs          ? 'signs'            : null,
-                            v.crew_security       ? 'security'         : null,
-                            v.crew_dropoff_pickup ? 'dropoff_pickup'   : null,
-                            v.crew_mobile_support ? 'mobile_support'   : null,
-                            v.crew_desk           ? 'desk'             : null,
-                        ].filter(Boolean).join(',');
+                        const crewIds     = (v.crews || []).join(',');
                     %>
                     <li
                         class="mc-volunteer-item"
@@ -167,7 +159,7 @@
                         data-gender="<%= v.gender || '' %>"
                         data-positions="|<%= (v.positions || '').split(', ').filter(Boolean).join('|') %>|"
                         data-tier="<%= v.tier || 0 %>"
-                        data-crews="<%= crewKeys %>"
+                        data-crews="<%= crewIds %>"
                         data-last-year="<%= v.last_year_response || '' %>"
                         data-has-email="<%= hasEmail %>"
                         data-has-sms="<%= hasSms %>"

@@ -51,20 +51,6 @@ function _pillCanFillSlot(pill, slotRole) {
   return pill.dataset.canLead === "true";
 }
 
-/**
- * Maps department keys to the crew flag property on a volunteer's
- * crews object. The API already uses the department key as the property
- * name, so this is an explicit pass-through for clarity.
- * @type {Record<string, string>}
- */
-const DEPT_CREW_KEY = {
-  lots_and_garages: "lots_and_garages",
-  signs: "signs",
-  security: "security",
-  dropoff_pickup: "dropoff_pickup",
-  mobile_support: "mobile_support",
-};
-
 // ─────────────────────────────────────────────
 //  Public API
 // ─────────────────────────────────────────────
@@ -303,13 +289,14 @@ export function onReturnToPool(event) {
 
 /**
  * Determine whether a dragged pill may be dropped on a given drop zone.
- * Two independent checks run in order — either can veto the drop:
+ * The slot must be empty, and a Keyman slot (`data-role="keyman"`) needs
+ * a volunteer who can lead shifts (_pillCanFillSlot).
  *
- * 1. **Slot check** — a Keyman slot (`data-role="keyman"`) needs a
- *    volunteer who can lead shifts (_pillCanFillSlot).
- * 2. **Department check** — if the drop zone is inside a
- *    `[data-department]` container, the volunteer must have the
- *    matching crew flag set to true.
+ * Crews (3.3.0): a shift of a crew the person isn't on is no longer
+ * blocked silently here (that check missed Desk and never told anyone
+ * why). The drop lands and the scheduler:slotAssigned handler opens the
+ * crew box (Return to Pool, or Add to crew for people who can assign
+ * crews); the server refuses the save otherwise.
  *
  * @param {Element} pill - The draggable source element.
  * @param {Element} dz   - The candidate droppable element.
@@ -332,19 +319,7 @@ function canDrop(pill, dz) {
   // crew, overlapAllowed() in schedulerConflicts.js) and otherwise says why.
 
   // ── Slot check (Keyman needs shifts.lead) ────────────────────────────
-  if (!_pillCanFillSlot(pill, targetDz.dataset.role)) return false;
-
-  // ── Department check ─────────────────────────────────────────────────
-  const dept = targetDz.closest("[data-department]")?.dataset.department;
-  if (!dept) return true;
-
-  const crewKey = DEPT_CREW_KEY[dept];
-  if (!crewKey) return true;
-
-  const volId = Number(pill.dataset.id);
-  const volRow = volunteers.find((v) => v.id === volId);
-
-  return Boolean(volRow?.crews?.[crewKey]);
+  return _pillCanFillSlot(pill, targetDz.dataset.role);
 }
 
 // ─────────────────────────────────────────────

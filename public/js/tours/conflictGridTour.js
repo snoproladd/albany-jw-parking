@@ -39,7 +39,7 @@ function buildConflictGridTour() {
     steps.push({
         id: "cg-legend",
         title: "Reading the grid",
-        text: "<strong>X</strong> means assigned with no issues. <strong>PC</strong> means the volunteer is unavailable (blackout) but not assigned. <strong>X/PC</strong> means they're assigned during their own blackout. <strong>SC</strong> means they're double-booked into an overlapping shift. <strong>SC/PC</strong> is both at once. Department color swatches on the column headers help you scan by crew.",
+        text: "<strong>X</strong> means assigned with no issues. <strong>PC</strong> means the volunteer is unavailable (blackout) but not assigned. <strong>X/PC</strong> means they're assigned during their own blackout. <strong>SC</strong> means they're double-booked into an overlapping shift. <strong>SC/PC</strong> is both at once. Shift headers are tinted with each crew's colour (the swatches name them) so you can scan by crew.",
         attachTo: { element: ".cg-legend-card", on: "bottom" },
         buttons: null,
     });

@@ -607,17 +607,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       case "assignment":
         // Crews only: positions are changed on the Positions page (phase 3d-7e).
+        // One box per department crew, valued by crew id (3.3.0).
         window.editVolunteerCache.assignment = {
-          crew_lots_garages:
-            sec.querySelector('[name="crew_lots_garages"]')?.checked || false,
-          crew_signs:
-            sec.querySelector('[name="crew_signs"]')?.checked || false,
-          crew_security:
-            sec.querySelector('[name="crew_security"]')?.checked || false,
-          crew_mobile_support:
-            sec.querySelector('[name="crew_mobile_support"]')?.checked || false,
-          crew_dropoff_pickup:
-            sec.querySelector('[name="crew_dropoff_pickup"]')?.checked || false,
+          crewIds: [...sec.querySelectorAll('input[name="crewIds"]:checked')]
+            .map((i) => Number(i.value)),
         };
         break;
     }

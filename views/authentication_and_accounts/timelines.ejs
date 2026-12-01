@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= view === 'event-types' ? 'Event Types' : 'Timelines' %> — <%= brand.siteName %></title>
+    <title><%= view === 'event-types' ? 'Crews' : 'Timelines' %> — <%= brand.siteName %></title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <%- include('../partials/metaDescription') %>
@@ -25,14 +25,15 @@
 
           <% if (view === 'event-types') { %>
           <%# ══════════════════════════════════════════════════════
-              SCHEDULER CATEGORIES VIEW
+              CREWS VIEW (scheduler_categories; called Event Types /
+              Scheduler Categories before 3.3.0 — the URL stays)
           ══════════════════════════════════════════════════════ %>
 
           <section class="card shadow-lg admin-console-card timeline-card-full">
             <header class="card-header">
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <h1 class="h4 mb-0">
-                  <i class="fa-solid fa-layer-group me-2"></i>Scheduler Categories
+                  <i class="fa-solid fa-layer-group me-2"></i>Crews
                 </h1>
                 <div class="d-flex gap-2 align-items-center">
                   <a href="/oversight/tools" class="btn btn-secondary btn-sm">
@@ -40,7 +41,7 @@
                   </a>
                 </div>
               </div>
-              <p class="mb-0 mt-1 text-muted small">Manage shift categories, display colors, and schedule visibility.</p>
+              <p class="mb-0 mt-1 text-muted small">Your department's crews: each one is a Scheduler column and a crew people can be on. Set names, short labels, colours, order and schedule visibility.</p>
             </header>
 
             <div class="card-body py-4">
@@ -50,7 +51,7 @@
                 <div class="modal-dialog modal-lg">
                   <div class="modal-content">
                     <div class="modal-header bg-secondary text-white">
-                      <h5 class="modal-title fw-semibold" id="etFormTitle">Add Category</h5>
+                      <h5 class="modal-title fw-semibold" id="etFormTitle">Add Crew</h5>
                       <button type="button" class="btn-close btn-close-white" id="etFormClose" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
@@ -64,6 +65,13 @@
                         <div class="col-12 col-md-5">
                           <label for="etName" class="form-label small">Display Name <span class="text-danger">*</span></label>
                           <input type="text" id="etName" class="form-control" maxlength="100" placeholder="e.g. Lots and Garages" />
+                        </div>
+                        <%# Short label (3.3.0): shown where the name is too long —
+                            Scheduler badges and column buttons, Crew Assignments, Conflict Grid. %>
+                        <div class="col-12 col-md-3">
+                          <label for="etShortLabel" class="form-label small">Short Label</label>
+                          <input type="text" id="etShortLabel" class="form-control" maxlength="12" placeholder="e.g. L&amp;G" />
+                          <div class="form-text">Blank = first 4 letters of the name.</div>
                         </div>
                         <div class="col-12 col-md-2">
                           <label for="etColor" class="form-label small">Color</label>
@@ -128,12 +136,12 @@
 
               <div class="d-flex justify-content-end mb-3">
                 <button type="button" class="btn btn-secondary btn-sm" id="etAddBtn">
-                  <i class="fa-solid fa-plus me-1"></i>Add Category
+                  <i class="fa-solid fa-plus me-1"></i>Add Crew
                 </button>
               </div>
 
               <% if (eventTypes.length === 0) { %>
-                <p class="text-muted small">No categories defined yet.</p>
+                <p class="text-muted small">No crews set up yet.</p>
               <% } else { %>
                 <div class="table-responsive">
                   <table class="table table-hover align-middle">
@@ -151,6 +159,7 @@
                       <% eventTypes.forEach(et => { %>
                         <tr data-et-id="<%= et.id %>"
                             data-et-name="<%= et.name %>"
+                            data-et-short-label="<%= et.short_label || '' %>"
                             data-et-dept-key="<%= et.dept_key %>"
                             data-et-color="<%= et.color || '#6c757d' %>"
                             data-et-sort-order="<%= et.sort_order ?? 0 %>"
@@ -162,6 +171,7 @@
                           </td>
                           <td>
                             <strong><%= et.name %></strong>
+                            <% if (et.short_label) { %><span class="badge text-bg-light border ms-1" title="Short label"><%= et.short_label %></span><% } %>
                             <div class="text-muted small font-monospace"><%= et.dept_key %></div>
                           </td>
                           <td class="text-center small text-muted"><%= et.sort_order ?? 0 %></td>
@@ -620,7 +630,7 @@
                                   <a href="/oversight/tools/timelines/event-types" target="_blank" rel="noopener">Manage crews</a>
                                   (opens in a new tab — reload this page afterwards to see a new crew here).
                                 <% } else { %>
-                                  Ask someone who manages scheduler categories to add it.
+                                  Ask someone who manages crews to add it.
                                 <% } %>
                               </p>
                             </fieldset>
@@ -903,7 +913,7 @@
               <% if (view === 'timelines') { %>
               <div class="mt-4">
                 <a href="/oversight/tools/timelines/event-types" class="btn btn-outline-secondary btn-sm">
-                  <i class="fa-solid fa-tags me-1"></i>Manage Event Types
+                  <i class="fa-solid fa-tags me-1"></i>Manage Crews
                 </a>
               </div>
               <% } %>

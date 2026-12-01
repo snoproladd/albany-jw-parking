@@ -2,6 +2,9 @@
  * @file crewMatrix.js
  * @description Client logic for the Crew Assignment matrix page.
  *
+ * Columns are the department's active crews (3.3.0): each toggle's
+ * data-crew is a crew id (scheduler_categories), not a fixed crew key.
+ *
  * Responsibilities:
  *  - Wire each crew toggle switch to an immediate AJAX PATCH save.
  *  - Toggle-all button per crew column (affects only visible rows).
@@ -13,15 +16,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const csrfToken =
     document.querySelector('meta[name="csrf-token"]')?.content || "";
 
-  /** Ordered list of crew keys matching column order. */
-  const CREW_KEYS = [
-    "lots_and_garages",
-    "signs",
-    "security",
-    "dropoff_pickup",
-    "mobile_support",
-    "desk",
-  ];
+  /** Crew ids in column order, read from the table header (3.3.0). */
+  const CREW_KEYS = Array.from(
+    document.querySelectorAll("#crewTable thead th[data-crew]"),
+  ).map((th) => th.dataset.crew || "");
 
   // ─────────────────────────────────────────────
   //  Toast
@@ -51,11 +49,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // ─────────────────────────────────────────────
 
   /**
-   * PATCH a single crew flag for a volunteer.
+   * PATCH one volunteer's membership of one crew.
    * Throws on network error or non-success response.
    *
    * @param {string|number} volunteerId
-   * @param {string}        crewKey
+   * @param {string}        crewKey  The crew's id.
    * @param {boolean}       value
    * @returns {Promise<void>}
    */
@@ -116,16 +114,6 @@ document.addEventListener("DOMContentLoaded", () => {
   //  Toggle-all per column
   // ─────────────────────────────────────────────
 
-  /**
-   * Handle a toggle-all button click for a crew column.
-   *
-   * Reads visible rows only. If any visible toggle in the column is
-   * unchecked, checks all; if all are already checked, unchecks all.
-   * Fires saves in parallel and reverts individual toggles that fail.
-   *
-   * @param {Event} event
-   * @returns {Promise<void>}
-   */
   /**
    * Handle a toggle-all button click for a crew column.
    *
@@ -248,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Refresh all five toggle-all buttons.
+   * Refresh every column's toggle-all button.
    * Called after filters change so buttons reflect the new visible set.
    *
    * @returns {void}

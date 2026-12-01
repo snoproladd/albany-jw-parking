@@ -528,34 +528,12 @@
     vertical-align: middle;
 }
 
-.db-dept-lots-and-garages {
-    background: var(--bs-success-bg-subtle);
-    color: var(--bs-success-text-emphasis);
-}
-
-.db-dept-signs {
-    background: var(--bs-primary-bg-subtle);
-    color: var(--bs-primary-text-emphasis);
-}
-
-.db-dept-security {
-    background: var(--bs-danger-bg-subtle);
-    color: var(--bs-danger-text-emphasis);
-}
-
-.db-dept-dropoff-pickup {
-    background: var(--bs-warning-bg-subtle);
-    color: var(--bs-warning-text-emphasis);
-}
-
-.db-dept-mobile-support {
-    background: var(--bs-info-bg-subtle);
-    color: var(--bs-info-text-emphasis);
-}
-
-.db-dept-desk {
-    background: rgba(102, 16, 242, 0.12);
-    color: #520dc2;
+.db-dept-crew {
+    /* Crew colour from crew setup (3.3.0; --crew-color set by crewColors.js).
+       Text keeps the body colour so it reads on any crew colour. */
+    background: color-mix(in srgb, var(--crew-color, #adb5bd) 18%, var(--bs-body-bg));
+    color: var(--bs-body-color);
+    border: 1px solid color-mix(in srgb, var(--crew-color, #adb5bd) 45%, transparent);
 }
 /* Shift list */
 .db-shift-item {

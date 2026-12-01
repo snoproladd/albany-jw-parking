@@ -31,7 +31,7 @@ function buildCrewMatrixTour() {
     steps.push({
         id: 'cm-welcome',
         title: 'Crew Assignments',
-        text: 'Crew assignments control which parking departments a volunteer can be scheduled in. A volunteer must be assigned to a crew before the Scheduler will show them in that department\'s pool. Changes save automatically.',
+        text: 'Crew assignments control which crews\' shifts a volunteer can be placed on in the Scheduler — placing someone on another crew\'s shift asks first. The columns are your department\'s crews, from crew setup. Changes save automatically.',
         buttons: null,
     });
 
@@ -63,7 +63,7 @@ function buildCrewMatrixTour() {
         steps.push({
             id: 'cm-table',
             title: 'The crew matrix',
-            text: 'Each row is a volunteer. Each column is a parking crew: <strong>L&amp;G</strong> (Lots &amp; Garages), <strong>Signs</strong>, <strong>Security</strong>, <strong>D/P</strong> (Drop-off/Pickup), and <strong>MS</strong> (Mobile Support). Toggle each switch to assign or unassign.',
+            text: 'Each row is a volunteer. Each column is one of your department\'s active crews, with its short label and colour (set under Tools → Crews). Toggle each switch to assign or unassign.',
             attachTo: { element: '#crewTable', on: 'top' },
             buttons: null,
         });

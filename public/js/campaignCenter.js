@@ -269,9 +269,11 @@ document.addEventListener("DOMContentLoaded", () => {
           ? Number(li.dataset.tier || 0) >= 3
           : activeRole.startsWith("pos:") &&
             (li.dataset.positions || "").includes(`|${activeRole.slice(4)}|`));
+      // Crew filter (3.3.0): crew ids; "none" = on no crew.
+      const rowCrews = (li.dataset.crews || "").split(",").filter(Boolean);
       const matchCrew =
         !activeCrew ||
-        (li.dataset.crews || "").split(",").includes(activeCrew);
+        (activeCrew === "none" ? rowCrews.length === 0 : rowCrews.includes(activeCrew));
       const matchLastYear =
         !activeLastYear || (li.dataset.lastYear || "") === activeLastYear;
       const matchSearch =

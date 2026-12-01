@@ -17,9 +17,19 @@ Azure SQL. Connection pool managed in `lib/sql.js` with:
   `dbo.` prefixes in SQL strings are rewritten to `demo.` at runtime.
 
 Schema highlights:
-- `volunteer_in` — core volunteer table (registration, contact, crews)
-  - Crew columns: `crew_lots_garages`, `crew_signs`, `crew_security`,
-    `crew_mobile_support`, `crew_dropoff_pickup`, `crew_desk` (all BIT)
+- `volunteer_in` — core volunteer table (registration, contact)
+  - Crew columns `crew_lots_garages`, `crew_signs`, `crew_security`,
+    `crew_mobile_support`, `crew_dropoff_pickup`, `crew_desk` (all BIT):
+    **no longer read or written by the app since 3.3.0** — kept for one
+    release, dropped in a 3.4.x clean-up. Crew membership is `volunteer_crews`.
+- `volunteer_crews` *(3.3.0)* — who is on which crew: `volunteer_id` FK →
+  `volunteer_in`, `category_id` FK → `scheduler_categories` (both ON DELETE
+  CASCADE), `department_id` (the crew's department; `rls_department`),
+  `added_by` (volunteer id, nullable), `added_at`. PK
+  `(volunteer_id, category_id)`. A person may be on crews in several
+  departments; each department sees its own rows.
+- `scheduler_categories.short_label NVARCHAR(12) NULL` *(3.3.0)* — a crew's
+  abbreviation (e.g. `L&G`); blank = first four letters of the name.
   - Access comes from positions (`positions`, `member_positions`,
     `position_permissions`), not from this table. The old role and the
     `extra_signs_placement` / `extra_parking_count` flags were dropped by

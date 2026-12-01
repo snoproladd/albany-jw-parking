@@ -22,7 +22,9 @@ import {
   getVolunteerById,
   getOwnVolunteerRecord,
   getActiveVolunteers,
-  updateVolunteerCrews,
+  setVolunteerCrews,
+  getVolunteerCrewIds,
+  getActiveCrews,
   getIncompleteDraftVolunteers,
   getRegisteredVolunteers,
   setPendingReset,
@@ -152,8 +154,8 @@ import {
   getShiftMergeContext,
   recordMessageDelivery,
   getCrewMatrix,
-  updateVolunteerCrew,
-  batchUpdateVolunteerCrew,
+  setVolunteerCrew,
+  batchSetVolunteerCrew,
   getAlertSchedules,
   getAlertSchedule,
   createBugReport,
@@ -417,6 +419,22 @@ export function oversightRouter({
   // /editVolunteer routes (for oversight user to edit other volunteer accounts)
   // =========================
 
+  /**
+   * The Edit Volunteer page's crew checkboxes (3.3.0): the department's
+   * active crews and the ones the volunteer is on.
+   *
+   * @param {{ id: number }|null} targetUser
+   * @returns {Promise<{ crews: Array<object>, targetCrewIds: number[] }>}
+   */
+  async function crewLocals(targetUser) {
+    if (!targetUser) return { crews: [], targetCrewIds: [] };
+    const [crews, targetCrewIds] = await Promise.all([
+      getActiveCrews(),
+      getVolunteerCrewIds(targetUser.id),
+    ]);
+    return { crews, targetCrewIds };
+  }
+
   // GET /editVolunteer/:id → jump directly to a specific volunteer's edit page
   router.get(
     "/editVolunteer/:id",
@@ -461,6 +479,7 @@ export function oversightRouter({
           conventionDays,
           targetPositions: await targetPositionNames(targetUser.id, req.session.departmentId),
           canManageAccess: res.locals.can("positions.assign") || res.locals.can("departments.assignPositions"),
+          ...(await crewLocals(targetUser)),
         });
       } catch (err) {
         (logError || console.error)("GET /editVolunteer/:id error:", err);
@@ -567,18 +586,7 @@ export function oversightRouter({
             ? await targetPositionNames(targetUser.id, req.session.departmentId)
             : [],
           canManageAccess: res.locals.can("positions.assign") || res.locals.can("departments.assignPositions"),
-        });
-
-        return res.render("volunteerAccountOversight", {
-          csrfToken: req.csrfToken(),
-          editor,
-          targetUser,
-          volunteers,
-          congregations,
-          privilegeRulesJSON: JSON.stringify(INCOMPATIBILITIES),
-          canDelete,
-          includeDeleted,
-          rsvpHistory,
+          ...(await crewLocals(targetUser)),
         });
       } catch (err) {
         (logError || console.error)("selectVolEdit error:", err);
@@ -990,13 +998,13 @@ export function oversightRouter({
 
   /**
    * POST /edit-volunteer/assignment
-   * Update a volunteer's crew assignments. Positions and permissions are
-   * changed on the Positions page's People tab (phase 3d-7e); the role and
-   * extra_signs_placement are no longer set here.
+   * Update a volunteer's crews in the current department. Positions and
+   * permissions are changed on the Positions page's People tab (phase
+   * 3d-7e); the role and extra_signs_placement are no longer set here.
    * Requires crews.assign.
    *
-   * Body: { targetUserId, crew_lots_garages, crew_signs, crew_security,
-   *         crew_mobile_support, crew_dropoff_pickup }
+   * Body: { targetUserId, crewIds: number[] } — every active crew they
+   * should be on (3.3.0; was six crew_* flags).
    */
   router.post(
     "/edit-volunteer/assignment",
@@ -1004,14 +1012,7 @@ export function oversightRouter({
     requirePermission("crews.assign"),
     csrfProtection,
     async (req, res) => {
-      const {
-        targetUserId,
-        crew_lots_garages,
-        crew_signs,
-        crew_security,
-        crew_mobile_support,
-        crew_dropoff_pickup,
-      } = req.body || {};
+      const { targetUserId, crewIds } = req.body || {};
 
       const id = Number(targetUserId);
       if (!id) {
@@ -1028,20 +1029,17 @@ export function oversightRouter({
         });
       }
 
-      /** @param {unknown} v @returns {boolean} */
-      const yes = (v) => v === "true" || v === true;
+      if (!Array.isArray(crewIds)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "No crews sent." });
+      }
 
       try {
-        const ok = await updateVolunteerCrews(
+        const ok = await setVolunteerCrews(
           id,
-          {
-            crew_lots_garages: yes(crew_lots_garages),
-            crew_signs: yes(crew_signs),
-            crew_security: yes(crew_security),
-            crew_mobile_support: yes(crew_mobile_support),
-            crew_dropoff_pickup: yes(crew_dropoff_pickup),
-          },
-          req.session.userEmail || "admin",
+          crewIds.map(Number),
+          req.session.userId,
         );
 
         if (!ok) {
@@ -2468,7 +2466,7 @@ export function oversightRouter({
     requirePermission("eventTypes.manage"),
     csrfProtection,
     async (req, res) => {
-      const { dept_key, name, color, sort_order } = req.body || {};
+      const { dept_key, name, short_label, color, sort_order } = req.body || {};
       if (!dept_key?.trim() || !name?.trim())
         return res
           .status(400)
@@ -2477,6 +2475,7 @@ export function oversightRouter({
         const id = await createSchedulerCategory({
           dept_key,
           name,
+          short_label,
           color,
           sort_order: sort_order != null ? Number(sort_order) : 0,
         });
@@ -2503,7 +2502,7 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       const id = Number(req.params.id);
-      const { name, color, active, sort_order } = req.body || {};
+      const { name, short_label, color, active, sort_order } = req.body || {};
       if (!id || !name?.trim())
         return res
           .status(400)
@@ -2511,6 +2510,7 @@ export function oversightRouter({
       try {
         const ok = await updateSchedulerCategory(id, {
           name,
+          short_label,
           color,
           active: active !== false && active !== "false",
           sort_order: sort_order != null ? Number(sort_order) : 0,
@@ -4150,6 +4150,7 @@ export function oversightRouter({
           jsonForScript,
           selectPending: req.query.selectPending === "1",
           volunteers,
+          crews: await getActiveCrews(),
           templates,
           conventionDays,
           batches,
@@ -6206,10 +6207,14 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const volunteers = await getCrewMatrix();
+        const [volunteers, crews] = await Promise.all([
+          getCrewMatrix(),
+          getActiveCrews(),
+        ]);
         return res.render("authentication_and_accounts/crewMatrix", {
           csrfToken: req.csrfToken(),
           volunteers,
+          crews,
         });
       } catch (err) {
         (logError || console.error)("crew-assignments GET error:", err);
@@ -6219,23 +6224,27 @@ export function oversightRouter({
   );
 
   /**
-   * POST /api/crews/batch/:crewKey
-   * Set a single crew flag for multiple volunteers in one DB call.
-   * Used by the toggle-all action in the crew assignment matrix.
+   * POST /api/crews/batch/:crewId
+   * Put several volunteers on, or take them off, one crew (3.3.0: by
+   * scheduler_categories id; was a crew key). Used by the toggle-all
+   * action in the crew assignment matrix.
    *
    * Body (JSON): { volunteerIds: number[], value: boolean }
    * Response:    { success: boolean, updated: number }
    *
-   * @requires createAssignments permission
+   * @requires crews.assign permission
    */
   router.post(
-    "/api/crews/batch/:crewKey",
+    "/api/crews/batch/:crewId",
     requireAuth,
     requirePermission("crews.assign"),
     csrfProtection,
     async (req, res) => {
-      const { crewKey } = req.params;
+      const crewId = Number(req.params.crewId);
       const { volunteerIds, value } = req.body || {};
+
+      if (!Number.isInteger(crewId) || crewId <= 0)
+        return res.status(400).json({ success: false, error: "Invalid crew." });
 
       if (!Array.isArray(volunteerIds) || volunteerIds.length === 0)
         return res.status(400).json({
@@ -6254,12 +6263,18 @@ export function oversightRouter({
           .json({ success: false, error: "No valid volunteer IDs provided." });
 
       try {
-        const updated = await batchUpdateVolunteerCrew(ids, crewKey, !!value);
+        const updated = await batchSetVolunteerCrew(
+          ids,
+          crewId,
+          !!value,
+          req.session.userId,
+        );
+        if (updated === null)
+          return res
+            .status(400)
+            .json({ success: false, error: "That crew isn't available." });
         return res.json({ success: true, updated });
       } catch (err) {
-        if (err.message?.startsWith("Invalid crew key")) {
-          return res.status(400).json({ success: false, error: err.message });
-        }
         (logError || console.error)("api/crews/batch POST error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
@@ -6267,49 +6282,50 @@ export function oversightRouter({
   );
 
   /**
-   * PATCH /api/crews/:volunteerId/:crewKey
-   * Toggle a single crew flag for a volunteer.
+   * PATCH /api/crews/:volunteerId/:crewId
+   * Put a volunteer on, or take them off, one crew (3.3.0: by
+   * scheduler_categories id; was a crew key).
    *
    * Body (JSON): { value: boolean }
    * Response:    { success: boolean }
    *
-   * @requires createAssignments permission
+   * @requires crews.assign permission
    */
   router.patch(
-    "/api/crews/:volunteerId/:crewKey",
+    "/api/crews/:volunteerId/:crewId",
     requireAuth,
     requirePermission("crews.assign"),
     csrfProtection,
     async (req, res) => {
       const volunteerId = Number(req.params.volunteerId);
-      const { crewKey } = req.params;
+      const crewId = Number(req.params.crewId);
       const value = req.body?.value;
 
       if (!volunteerId)
         return res
           .status(400)
           .json({ success: false, error: "Invalid volunteer ID." });
+      if (!Number.isInteger(crewId) || crewId <= 0)
+        return res.status(400).json({ success: false, error: "Invalid crew." });
       if (value === undefined || value === null)
         return res
           .status(400)
           .json({ success: false, error: "value is required." });
 
       try {
-        const updated = await updateVolunteerCrew(
+        const updated = await setVolunteerCrew(
           volunteerId,
-          crewKey,
+          crewId,
           !!value,
+          req.session.userId,
         );
         if (!updated)
           return res.status(404).json({
             success: false,
-            error: "Volunteer not found or not active.",
+            error: "Volunteer not active, or that crew isn't available.",
           });
         return res.json({ success: true });
       } catch (err) {
-        if (err.message?.startsWith("Invalid crew key")) {
-          return res.status(400).json({ success: false, error: err.message });
-        }
         (logError || console.error)("api/crews PATCH error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
@@ -6382,6 +6398,7 @@ export function oversightRouter({
       try {
         return res.render("authentication_and_accounts/conflictGrid", {
           csrfToken: req.csrfToken(),
+          crews: await getActiveCrews(),
         });
       } catch (err) {
         (logError || console.error)("conflict-grid GET error:", err);
@@ -6481,9 +6498,11 @@ export function oversightRouter({
           csrfToken: req.csrfToken(),
           conventionDays,
           positionOptions,
+          crews: await getActiveCrews(),
           year,
           actorId: req.session.userId || 0,
           canPublish: res.locals.can("scheduler.publish"),
+          canAssignCrews: res.locals.can("crews.assign"),
         });
       } catch (err) {
         (logError || console.error)("scheduler GET error:", err);
@@ -6633,13 +6652,18 @@ export function oversightRouter({
    * POST /api/scheduler/slots
    * Persist a volunteer-to-slot assignment.
    *
-   * Body (JSON): { schedule_assignment_id, convention_day_id, volunteer_id, slot_type, slot_index }
-   * Response:    { success: boolean, id: number }
+   * Body (JSON): { schedule_assignment_id, convention_day_id, volunteer_id,
+   *               slot_type, slot_index, note?, addToCrew? }
+   * Response:    { success: boolean, id: number, addedToCrew: boolean }
    *              409 { success: false, reason, error } when the slot doesn't
    *              exist, is taken, or the person is already on that location
    *              (3.1.0, TODO #11; reasons in SLOT_REFUSAL_MESSAGES).
+   *              409 reason 'not_on_crew' (3.3.0) also carries
+   *              crew {id, name} and canAddToCrew (holds crews.assign); a
+   *              resend with addToCrew: true adds them to the crew and
+   *              places them (403 without crews.assign).
    *
-   * @requires createAssignments permission
+   * @requires scheduler.use permission
    */
   router.post(
     "/api/scheduler/slots",
@@ -6654,6 +6678,7 @@ export function oversightRouter({
         slot_type,
         slot_index,
         note,
+        addToCrew,
       } = req.body || {};
       if (
         !schedule_assignment_id ||
@@ -6666,20 +6691,38 @@ export function oversightRouter({
           .status(400)
           .json({ success: false, error: "Missing required fields." });
       try {
-        const id = await saveSlotAssignment({
+        // Adding someone to a crew while placing them needs crews.assign (3.3.0).
+        const mayAddToCrew = res.locals.can("crews.assign");
+        if (addToCrew === true && !mayAddToCrew)
+          return res.status(403).json({
+            success: false,
+            error: "You can't add people to crews.",
+          });
+        const saved = await saveSlotAssignment({
           schedule_assignment_id: Number(schedule_assignment_id),
           convention_day_id: Number(convention_day_id),
           volunteer_id: Number(volunteer_id),
           slot_type: String(slot_type),
           slot_index: Number(slot_index),
           note: note ? String(note) : null,
+          add_to_crew: addToCrew === true,
+          added_by: req.session.userId,
         });
-        return res.json({ success: true, id });
+        return res.json({
+          success: true,
+          id: saved.id,
+          addedToCrew: saved.addedToCrew,
+        });
       } catch (err) {
         if (err instanceof SlotAssignmentError) {
-          return res
-            .status(409)
-            .json({ success: false, reason: err.reason, error: err.message });
+          return res.status(409).json({
+            success: false,
+            reason: err.reason,
+            error: err.message,
+            crew: err.crew,
+            canAddToCrew:
+              err.reason === "not_on_crew" && res.locals.can("crews.assign"),
+          });
         }
         (logError || console.error)("api/scheduler/slots POST error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
@@ -7337,10 +7380,14 @@ export function oversightRouter({
     async (req, res) => {
       const year = await getActiveYear();
       try {
-        const schedules = await getAlertSchedules(year);
+        const [schedules, crews] = await Promise.all([
+          getAlertSchedules(year),
+          getActiveCrews(),
+        ]);
         return res.render("authentication_and_accounts/shiftAlerts", {
           csrfToken: req.csrfToken(),
           schedules,
+          crews,
           year,
         });
       } catch (err) {

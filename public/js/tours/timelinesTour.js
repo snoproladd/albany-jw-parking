@@ -1,6 +1,6 @@
 /**
  * @fileoverview timelinesTour.js
- * Shepherd.js mini-tours for the Timelines / Event Types page.
+ * Shepherd.js mini-tours for the Timelines and Crews (formerly Event Types) pages.
  *
  * Three tour paths:
  *   event-types        — /oversight/tools/timelines/event-types
@@ -82,11 +82,11 @@ function closeTourModal(modalId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Event Types tour
+// Crews tour (the Event Types view; renamed Crews in 3.3.0)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Tour for the Event Types view.
+ * Tour for the Crews view (/oversight/tools/timelines/event-types).
  *
  * @returns {Shepherd.Tour}
  */
@@ -96,14 +96,14 @@ function buildEventTypesTour() {
 
     tour.addStep({
         id: 'et-welcome',
-        title: 'Event types — the first step',
-        text: 'Event types are the categories every shift belongs to — things like "Gate Duty" or "Parking Assist." Create them here first. The color you assign will appear as a badge on every shift that uses the type throughout Timelines and the Scheduler.',
+        title: 'Crews — the first step',
+        text: 'Crews are what every shift belongs to — each one is a column in the Scheduler, and people are put on crews on Crew Assignments. Set them up here first. The colour you choose shows on every shift, crew badge and chip for that crew across the app.',
         buttons: startButtons(tour),
     });
 
     tour.addStep({
         id: 'et-add',
-        title: 'Add an event type',
+        title: 'Add a crew',
         text: 'This button opens the add form. Click <strong>Next</strong> and the tour will open it for you.',
         attachTo: { element: '#etAddBtn', on: 'bottom' },
         buttons: navButtons(tour),
@@ -111,8 +111,8 @@ function buildEventTypesTour() {
 
     tour.addStep({
         id: 'et-form',
-        title: 'Event type form',
-        text: 'Give it a short <strong>Name</strong> (required), an optional description, and a <strong>Color</strong>. When editing an existing type, an <strong>Active</strong> toggle appears — deactivate types no longer in use rather than deleting them to preserve history.',
+        title: 'Crew form',
+        text: 'A new crew needs a <strong>Machine Key</strong> (fixed once saved) and a <strong>Display Name</strong>. Add a <strong>Short Label</strong> (e.g. L&amp;G) for badges and tight spaces, a <strong>Color</strong> and a <strong>Sort Order</strong>. When editing a crew, an <strong>Active</strong> toggle appears — make crews you no longer use inactive rather than deleting them, to keep their history.',
         attachTo: { element: '#etFormPanel .modal-dialog', on: 'right' },
         beforeShowPromise() { return clickToOpenModal('#etAddBtn', 'etFormPanel'); },
         when: { hide() { closeTourModal('etFormPanel'); } },
@@ -122,16 +122,16 @@ function buildEventTypesTour() {
     if (hasTypes) {
         tour.addStep({
             id: 'et-table',
-            title: 'Your event types',
-            text: 'Each row shows the color swatch, name, description, and active status. Inactive types are hidden from the shift builder but their history is preserved.',
+            title: 'Your crews',
+            text: 'Each row shows the colour, name with its short label, order, status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
             attachTo: { element: 'table.table-hover.align-middle', on: 'top' },
             buttons: navButtons(tour),
         });
 
         tour.addStep({
             id: 'et-edit',
-            title: 'Edit an event type',
-            text: 'The pen icon on any row opens the same form in edit mode, pre-filled with that type\'s data. Changes apply immediately across all shifts using that type.',
+            title: 'Edit a crew',
+            text: 'The pen icon on any row opens the same form, filled in with that crew\'s details. Changes apply straight away everywhere the crew appears.',
             attachTo: { element: '.et-edit-btn', on: 'left' },
             buttons: finishButtons(tour),
         });
@@ -388,7 +388,7 @@ function detectView() {
 }
 
 /**
- * Attaches the tour trigger to #tourTriggerBtn on the Timelines / Event Types page.
+ * Attaches the tour trigger to #tourTriggerBtn on the Timelines and Crews pages.
  *
  * @returns {void}
  */

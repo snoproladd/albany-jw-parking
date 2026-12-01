@@ -72,7 +72,7 @@ function buildFullTour() {
   tour.addStep({
     id: "assignment",
     title: "Positions and crews",
-    text: "Open <strong>Assignment &amp; Positions</strong> to set which parking crews the volunteer is on (crews affect scheduling and reports). Their positions are listed here too; change those on the <strong>Positions</strong> page's People tab.",
+    text: "Open <strong>Assignment &amp; Positions</strong> to set which of your department's crews the volunteer is on (crews affect scheduling and reports). Their positions are listed here too; change those on the <strong>Positions</strong> page's People tab.",
     attachTo: {
       element: 'button[data-bs-target="#collapseAssignment"]',
       on: "bottom",

@@ -196,35 +196,18 @@
                 </div>
             </div>
 
-            <%# Departments %>
+            <%# Crews: the department's active crews (3.3.0; was a fixed five that
+                missed Desk). Values stay crew keys, matched to the shift's crew. %>
             <div>
-                <label class="form-label mb-1">Departments</label>
+                <label class="form-label mb-1">Crews</label>
                 <div class="d-flex flex-wrap gap-3">
-                    <div class="form-check">
-                        <input class="form-check-input sa-dept-check" type="checkbox"
-                               id="saDepLots" value="lots_and_garages" />
-                        <label class="form-check-label" for="saDepLots">Lots &amp; Garages</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input sa-dept-check" type="checkbox"
-                               id="saDepSigns" value="signs" />
-                        <label class="form-check-label" for="saDepSigns">Signs</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input sa-dept-check" type="checkbox"
-                               id="saDepSec" value="security" />
-                        <label class="form-check-label" for="saDepSec">Security</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input sa-dept-check" type="checkbox"
-                               id="saDepMobile" value="mobile_support" />
-                        <label class="form-check-label" for="saDepMobile">Mobile Support</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input sa-dept-check" type="checkbox"
-                               id="saDepDropoff" value="dropoff_pickup" />
-                        <label class="form-check-label" for="saDepDropoff">Drop-off / Pickup</label>
-                    </div>
+                    <% (crews || []).forEach(function (crew) { %>
+                        <div class="form-check">
+                            <input class="form-check-input sa-dept-check" type="checkbox"
+                                   id="saCrew<%= crew.id %>" value="<%= crew.key %>" />
+                            <label class="form-check-label" for="saCrew<%= crew.id %>"><%= crew.name %></label>
+                        </div>
+                    <% }) %>
                 </div>
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox"

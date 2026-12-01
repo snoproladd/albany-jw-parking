@@ -40,8 +40,8 @@ function buildReportTour() {
 
   tour.addStep({
     id: "rp-filters",
-    title: "Department filters",
-    text: "Toggle individual departments on and off to focus on the section you're reviewing. Departments with no assigned volunteers are grayed out.",
+    title: "Crew filters",
+    text: "Toggle individual crews on and off to focus on the section you're reviewing. Only crews with shifts that day are listed.",
     attachTo: { element: ".report-dept-filters", on: "bottom" },
     buttons: hasReportData ? navButtons(tour) : finishButtons(tour),
   });

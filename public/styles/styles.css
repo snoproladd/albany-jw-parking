@@ -2497,6 +2497,32 @@ body.page-fill > main {
   font-style: italic;
 }
 
+/* Crew badge and dot (3.3.0): coloured from crew setup through
+   --crew-color / --crew-text (public/js/crewColors.js). Replaces the
+   per-crew colour rules that hard-coded Parking's six crews. */
+.crew-badge {
+  display: inline-block;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.05rem 0.22rem;
+  border-radius: 0.18rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--crew-color, #6c757d);
+  color: var(--crew-text, #fff);
+  border: 1px solid rgb(0 0 0 / 0.18);
+}
+
+.crew-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--crew-color, #6c757d);
+  flex-shrink: 0;
+}
+
 @media print {
   .crew-chip::before {
     -webkit-print-color-adjust: exact;
