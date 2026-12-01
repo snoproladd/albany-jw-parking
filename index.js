@@ -75,7 +75,7 @@ import {
   getShiftRendezvous,
 } from "./lib/dbSync.js";
 import { getActiveYear, distributionFolderPath } from "./lib/conventionYear.js";
-import { getConventionTimeZone, conventionToday, momentTag } from "./lib/conventionTime.js";
+import { getConventionTimeZone, conventionToday, momentTag, zonedParts } from "./lib/conventionTime.js";
 import { conventionYearStateMiddleware } from "./middleware/conventionYearState.js";
 import { closedYearGuard } from "./middleware/closedYearGuard.js";
 import { errorPageMiddleware, wantsJson } from "./middleware/errorPage.js";
@@ -682,6 +682,24 @@ let mapsSyncHandle = null;
 
     // API
     app.use("/api", apiRoutes);
+    /**
+     * "Good morning / afternoon / evening" by the hour in the convention's
+     * time zone (3.2.1 — it used the server's UTC hour, so 8 am Eastern
+     * said "Good afternoon").
+     *
+     * @param {string} [tz] IANA zone (res.locals.conventionTimeZone).
+     * @returns {string}
+     */
+    function dashboardGreeting(tz) {
+      let hour;
+      try {
+        hour = zonedParts(new Date(), tz || "America/New_York").hour;
+      } catch {
+        hour = zonedParts(new Date(), "America/New_York").hour;
+      }
+      return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    }
+
     // ── Home page — dashboard for authenticated users ──────────────
     app.get("/", publicRoute("home: landing page, dashboard when signed in"), csrfProtection, async (req, res) => {
       // Shared counting accounts are scoped to /counts only (phase 3d-6:
@@ -695,6 +713,8 @@ let mapsSyncHandle = null;
 
       const baseData = {
         csrfToken: req.csrfToken(),
+        greeting: dashboardGreeting(res.locals.conventionTimeZone),
+        volunteerCrews: [],
         volunteer: null,
         conventionDay: null,
         shifts: [],
@@ -710,12 +730,17 @@ let mapsSyncHandle = null;
 
       try {
         const year = await getActiveYear();
-        const [volunteer, conventionDay, rawOversightStructure, allDays] =
+        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews] =
           await Promise.all([
             db.getOwnVolunteerRecord(req.session.userId),
             db.getVolunteerDashboardDay(year),
             db.getOversightStructure(),
             db.getConventionDays(year),
+            // The crews they're on (3.2.1, TODO #16); a failure just hides the line.
+            db.getVolunteerCrews(req.session.userId).catch((err) => {
+              logError("Home dashboard crews error:", err);
+              return null;
+            }),
           ]);
 
         let shifts = [];
@@ -752,6 +777,7 @@ let mapsSyncHandle = null;
         return res.render("index", {
           ...baseData,
           volunteer,
+          volunteerCrews,
           conventionDay,
           shifts,
           oversightStructure: flattenTree(rawOversightStructure),

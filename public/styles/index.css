@@ -957,10 +957,13 @@
 
 /* ── Severity mode toggle (Violations card) ─────────── */
 
+/* All / Unacked and the severity pills on one line, wrapping only when
+   the card is narrow (3.2.1). */
 .db-sev-section {
     display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
 }
 
 .db-sev-mode-group {
@@ -992,3 +995,17 @@
     color: #fff;
     border-color: var(--Primary, #1e3a8a);
 }
+
+/* ── Dashboard rows (3.2.1, TODO #8) ──────────────── */
+
+/* Each card row is its own .row g-4, whose negative top margin cancels the
+   gap above it; drop it after the first so every row is 1.5rem apart. */
+.db-dashboard > .row ~ .row {
+    margin-top: 0;
+}
+
+/* The crews line under the greeting. */
+.db-greeting-crews .crew-chips {
+    font-size: 0.8rem;
+}
+

@@ -19,6 +19,7 @@ import {
   finalizeContinueRegistration,
   getVolunteerByEmailNonArchived,
   getOwnVolunteerRecord,
+  getVolunteerCrews,
   getVolunteerRsvpHistory,
   getConventionDays,
   getBlackoutsForVolunteer,
@@ -1107,10 +1108,15 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/login");
       }
 
-      const [congregations, rawRsvpHistory, conventionDays] = await Promise.all([
+      const [congregations, rawRsvpHistory, conventionDays, volunteerCrews] = await Promise.all([
         getCongregations(),
         getVolunteerRsvpHistory(id, await getActiveYear()),
         getConventionDays(await getActiveYear()),
+        // The crews they're on (3.2.1, TODO #16); a failure just hides the line.
+        getVolunteerCrews(id).catch((err) => {
+          (logError || console.error)("myAccount crews error:", err);
+          return null;
+        }),
       ]);
       const gender = user.gender || "";
       const rsvpHistory = formatRsvpHistory(rawRsvpHistory);
@@ -1125,6 +1131,7 @@ export function loginRouter({ csrfProtection, logError }) {
         pwSuccess,
         rsvpHistory,
         conventionDays,
+        volunteerCrews,
       });
     } catch (err) {
       (logError || console.error)("myAccount GET error:", err);

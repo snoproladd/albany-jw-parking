@@ -59,7 +59,19 @@ function buildSignsListTour() {
       attachTo: { element: ".sign-card .btn-outline-danger", on: "top" },
       buttons: null,
     });
+  }
 
+  if (document.getElementById("signsArchivedToggle")) {
+    steps.push({
+      id: "sl-archived",
+      title: "Archived signs",
+      text: "<strong>Show archived</strong> lists archived templates too, marked <strong>Archived</strong>. <strong>Restore</strong> puts one back in the library and the map's picker, with its placements as they were. <strong>Hide archived</strong> goes back to the normal list.",
+      attachTo: { element: "#signsArchivedToggle", on: "bottom" },
+      buttons: null,
+    });
+  }
+
+  if (canManage) {
     steps.push({
       id: "sl-new",
       title: "Create a new sign",

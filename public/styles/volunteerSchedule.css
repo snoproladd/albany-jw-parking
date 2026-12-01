@@ -194,6 +194,12 @@
     color: var(--bs-secondary-color);
 }
 
+/* Crews line under the title (3.2.1, TODO #16). */
+.vs-crews .crew-chips {
+    justify-content: center;
+    font-size: 0.8rem;
+}
+
 .vs-empty {
     text-align: center;
     padding: 4rem 1rem;

@@ -48,6 +48,13 @@
                 </a>
               <% } else { %>
 
+                <%# The crews they're on (3.2.1, TODO #16); set by oversight, shown here read-only. %>
+                <% if (typeof volunteerCrews !== 'undefined' && Array.isArray(volunteerCrews)) { %>
+                  <div class="mb-3 myaccount-crews">
+                    <%- include('../partials/crewChips', { crews: volunteerCrews }) %>
+                  </div>
+                <% } %>
+
                 <!-- Root container (not a form) so formSummary.js can still treat it as "summary-form" -->
                 <div id="summary-form">
                   <!-- CSRF convenience (per-section forms include their own _csrf) -->
@@ -891,6 +898,7 @@
     <script src="/js/formListeners.js" defer></script>
     <script src="/js/privilegeEnforcer.js" defer></script>
     <script src="/js/myAccount.js" defer></script>
+    <script src="/js/crewColors.js" defer></script>
     <script type="module" src="/js/myAccountBlackoutTimeline.js"></script>
     <script type="module" src="/js/tours/myAccountTour.js"></script>
     <%- include('../partials/footer') %>

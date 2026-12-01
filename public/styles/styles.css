@@ -2454,3 +2454,53 @@ body.page-fill > main {
     height: auto;
     background: #fff;
 }
+
+/* -------------------- Crew chips (3.2.1, TODO #16) -------------------- */
+/* The crews a volunteer is on (views/partials/crewChips.ejs); the colour
+   comes from crew setup via data-crew-color → --crew-color (crewColors.js). */
+.crew-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.crew-chips-label {
+  color: var(--bs-secondary-color);
+  font-weight: 600;
+}
+
+.crew-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.crew-chip::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--crew-color, #6c757d);
+  flex-shrink: 0;
+}
+
+.crew-chips-empty {
+  color: var(--bs-secondary-color);
+  font-style: italic;
+}
+
+@media print {
+  .crew-chip::before {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+

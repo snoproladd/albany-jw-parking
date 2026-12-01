@@ -3,6 +3,37 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.2.1] — 2026-12-01
+
+Small additions and fixes. No database migration.
+
+### Added
+- **Volunteers see their crews** (TODO #16): "Your crews" chips under the
+  dashboard greeting, at the top of My Account and on My Schedule (and the
+  Volunteer Schedule for whoever is looked up), named and coloured from the
+  department's crew setup. `getVolunteerCrews()` in `lib/dbSync.js` maps the
+  six `volunteer_in.crew_*` columns to `scheduler_categories` by `dept_key`
+  (only that query changes when Crew Roles replaces the columns);
+  `views/partials/crewChips.ejs`, `public/js/crewColors.js`, `.crew-chip`
+  styles. My Account tour step.
+- **Archived signs can be seen and restored** (TODO #13): Sign Library
+  **Show archived (N)** (`/signs?archived=1`) lists archived templates
+  (dashed, **Archived** badge) with **Restore** (`POST /signs/:id/restore`,
+  `unarchiveSign()`), `signs.manage` only. Archive and Restore confirm in a
+  Bootstrap dialog instead of `window.confirm` / `alert`. Sign Library tour.
+
+### Fixed
+- **Dashboard layout** (TODO #8): the card rows touched (each `.row g-4`'s
+  negative top margin cancelled the gap); Notes Report / Conflict Analysis
+  split 6/6 at `md` while Shifts / Oversight split 7/5 at `lg`, so the edges
+  didn't line up; and the two insight cards had different heights. Rows are
+  now 1.5rem apart (`.db-dashboard > .row ~ .row`), both pairs split 7/5 at
+  `lg`, the insight cards are equal height, and Conflict Analysis's
+  All / Unacked buttons sit on the same line as the severity pills.
+- **Dashboard greeting** used the server's UTC hour ("Good afternoon" at
+  8 am Eastern); it now uses the convention's time zone
+  (`dashboardGreeting()` in `index.js`).
+
 ## [3.2.0] — 2026-12-01
 
 Ready for 2027 recruitment: last year's replies in the Campaign Center,

@@ -34,11 +34,23 @@
                             <h1 class="h4 mb-0">
                                 <i class="fa-solid fa-signs-post me-2"></i>Sign Library
                             </h1>
-                            <% if (canManage) { %>
-                                <a href="/signs/builder" class="btn btn-primary btn-sm">
-                                    <i class="fa-solid fa-plus me-1"></i>New sign
-                                </a>
-                            <% } %>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <%# Archived templates (3.2.1, TODO #13): shown on request, marked, restorable. %>
+                                <% if (showArchived) { %>
+                                    <a href="/signs" class="btn btn-outline-secondary btn-sm" id="signsArchivedToggle">
+                                        <i class="fa-solid fa-eye-slash me-1"></i>Hide archived
+                                    </a>
+                                <% } else if (archivedCount > 0) { %>
+                                    <a href="/signs?archived=1" class="btn btn-outline-secondary btn-sm" id="signsArchivedToggle">
+                                        <i class="fa-solid fa-box-archive me-1"></i>Show archived (<%= archivedCount %>)
+                                    </a>
+                                <% } %>
+                                <% if (canManage) { %>
+                                    <a href="/signs/builder" class="btn btn-primary btn-sm">
+                                        <i class="fa-solid fa-plus me-1"></i>New sign
+                                    </a>
+                                <% } %>
+                            </div>
                         </div>
                     </header>
 
@@ -95,7 +107,7 @@
                             %>
                             <div class="col-12 col-sm-6 col-lg-4 sign-card-col"
                                  data-search="<%= (s.sign_text + ' ' + (s.description || '')).toLowerCase() %>">
-                                <article class="sign-card h-100" data-sign-id="<%= s.sign_id %>">
+                                <article class="sign-card h-100<%= s.is_archived ? ' sign-card-archived' : '' %>" data-sign-id="<%= s.sign_id %>">
 
                                     <%# Preview %>
                                     <div class="sign-preview-block">
@@ -128,6 +140,11 @@
                                             </p>
                                         <% } %>
                                         <div class="sign-meta">
+                                            <% if (s.is_archived) { %>
+                                                <span class="badge text-bg-warning me-1">
+                                                    <i class="fa-solid fa-box-archive me-1"></i>Archived
+                                                </span>
+                                            <% } %>
                                             <span class="badge bg-secondary-subtle text-secondary-emphasis">
                                                 <i class="fa-solid fa-map-pin me-1"></i>
                                                 <%= s.placement_count %> placement<%= s.placement_count === 1 ? '' : 's' %>
@@ -136,7 +153,16 @@
                                     </div>
 
                                     <%# Actions %>
-                                    <% if (canManage) { %>
+                                    <% if (canManage && s.is_archived) { %>
+                                    <footer class="sign-card-footer">
+                                        <button type="button"
+                                                class="btn btn-outline-success btn-sm sign-restore-btn"
+                                                data-sign-id="<%= s.sign_id %>"
+                                                data-sign-text="<%= s.sign_text %>">
+                                            <i class="fa-solid fa-rotate-left me-1"></i>Restore
+                                        </button>
+                                    </footer>
+                                    <% } else if (canManage) { %>
                                     <footer class="sign-card-footer">
                                         <a href="/signs/builder/<%= s.sign_id %>"
                                            class="btn btn-outline-secondary btn-sm">
@@ -170,6 +196,26 @@
             </div>
         </div>
     </main>
+
+    <%# Archive / Restore confirmation (3.2.1; replaces window.confirm). Filled by signsList.js. %>
+    <div class="modal fade" id="signsConfirmModal" tabindex="-1" aria-labelledby="signsConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="signsConfirmTitle"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="signsConfirmBody"></p>
+                    <div class="alert alert-danger mt-3 mb-0 d-none" id="signsConfirmError" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="signsConfirmOk"></button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <%- include('../partials/footer') %>
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>

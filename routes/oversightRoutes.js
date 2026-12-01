@@ -79,6 +79,7 @@ import {
   countRendezvousPhotoRefs,
   getVolunteersForMessaging,
   getPreviousConventionYear,
+  getVolunteerCrews,
   getConventionYearsUpTo,
   createInvitation,
   remindInvitation,
@@ -8294,11 +8295,12 @@ export function oversightRouter({
       try {
         const volunteerId = req.session.userId;
         const year = await getActiveYear();
-        const [scheduleData, allDays, volunteer, categories] = await Promise.all([
+        const [scheduleData, allDays, volunteer, categories, volunteerCrews] = await Promise.all([
           getVolunteerScheduleReport(volunteerId, year),
           getConventionDays(year),
           getVolunteerById(volunteerId),
           getSchedulerCategories(),
+          getVolunteerCrews(volunteerId).catch(() => null),
         ]);
         const conventionDays = allDays.filter(
           (d) => d.schedulable !== false && d.schedulable !== 0,
@@ -8311,6 +8313,7 @@ export function oversightRouter({
           volunteer,
           volunteers: null,
           crewFilters: buildCrewFilters(categories, scheduleData),
+          volunteerCrews,
         });
       } catch (err) {
         (logError || console.error)("my-schedule GET error:", err);
@@ -8365,10 +8368,12 @@ export function oversightRouter({
         let scheduleData = { days: [] };
         let volunteer = null;
 
+        let volunteerCrews = null;
         if (volunteerId) {
-          [scheduleData, volunteer] = await Promise.all([
+          [scheduleData, volunteer, volunteerCrews] = await Promise.all([
             getVolunteerScheduleReport(volunteerId, year),
             getVolunteerById(volunteerId),
+            getVolunteerCrews(volunteerId).catch(() => null),
           ]);
         }
 
@@ -8396,6 +8401,7 @@ export function oversightRouter({
           volunteer,
           volunteers,
           crewFilters: buildCrewFilters(categories, scheduleData),
+          volunteerCrews,
         });
       } catch (err) {
         (logError || console.error)("volunteer-schedule GET error:", err);

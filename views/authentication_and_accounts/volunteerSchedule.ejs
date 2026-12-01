@@ -199,6 +199,16 @@
           <%= brand.siteName %> &mdash;
           Generated <%- momentTag(new Date()) %>
         </p>
+        <%# Crews (3.2.1, TODO #16). volunteerSchedule.js applies the colours. %>
+        <% if (typeof volunteerCrews !== 'undefined' && Array.isArray(volunteerCrews)) { %>
+          <div class="vs-crews">
+            <%- include('../partials/crewChips', {
+                crews: volunteerCrews,
+                crewsLabel: mode === 'self' ? 'Your crews' : 'Crews',
+                crewsEmpty: mode === 'self' ? 'Not on a crew yet. Your overseers assign crews.' : 'Not on a crew.',
+            }) %>
+          </div>
+        <% } %>
       </div>
 
       <% scheduleData.days.forEach(day => { %>

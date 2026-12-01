@@ -53,6 +53,7 @@ import {
   createSign,
   updateSign,
   archiveSign,
+  unarchiveSign,
   getSignLocations,
   getSignLocationById,
   createSignLocation,
@@ -225,6 +226,9 @@ export function signsRouter({
   /**
    * GET /signs
    * Render the Sign Library page — all active templates with placement counts.
+   * ?archived=1 (3.2.1, TODO #13) also lists archived templates, marked, so
+   * they can be restored. The page always gets `archivedCount` for the
+   * "Show archived (N)" switch.
    * Requires viewSigns permission.
    */
   router.get(
@@ -234,10 +238,15 @@ export function signsRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const signs = await getSigns();
+        const showArchived = req.query.archived === "1";
+        const all = await getSigns({ includeArchived: true });
+        const archivedCount = all.filter((s) => s.is_archived).length;
+        const signs = showArchived ? all : all.filter((s) => !s.is_archived);
         return res.render("authentication_and_accounts/signsList", {
           csrfToken: req.csrfToken(),
           signs,
+          showArchived,
+          archivedCount,
         });
       } catch (err) {
         log("signs GET error:", err);
@@ -691,6 +700,37 @@ export function signsRouter({
           success: false,
           error: "Server error.",
         });
+      }
+    },
+  );
+
+  /**
+   * POST /signs/:id/restore
+   * Restore an archived sign template (3.2.1, TODO #13). Its placements were
+   * kept when it was archived, so it is back exactly as it was.
+   * Response: { success: boolean }
+   *
+   * @requires signs.manage permission
+   */
+  router.post(
+    "/signs/:id/restore",
+    requireAuth,
+    requirePermission("signs.manage"),
+    csrfProtection,
+    async (req, res) => {
+      const id = Number(req.params.id);
+      if (!id) {
+        return res.status(400).json({ success: false, error: "Invalid sign id." });
+      }
+      try {
+        const ok = await unarchiveSign(id);
+        if (!ok) {
+          return res.status(404).json({ success: false, error: "Archived sign not found." });
+        }
+        return res.json({ success: true });
+      } catch (err) {
+        log("signs restore error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
       }
     },
   );

@@ -100,7 +100,11 @@ EST); texts, emails and PDFs use the convention time zone, labelled.
 ### Home Dashboard *(Overseer+)*
 
 After logging in you land on the home page, which shows your upcoming shifts
-for the next convention day and the oversight structure. If your positions
+for the next convention day and the oversight structure. The greeting
+follows the convention's time zone, and under it are the **crews you're on**
+(as your department names and colours them; "Not on a crew yet" if none).
+Volunteers see the same crews on **My Account** and **My Schedule**, and the
+Volunteer Schedule shows them for whoever you look up. If your positions
 include the oversight tools (Overseer and above by default), three additional
 cards appear below those:
 
@@ -300,6 +304,10 @@ how many placements use this template.
   Existing placements survive archival and remain in the database; the
   template just stops appearing in the library and in the Sign Map's
   template picker.
+- **Show archived (N)** — appears once anything is archived; lists archived
+  templates too, with a dashed outline and an **Archived** badge.
+  **Restore** (Overseer+) puts one back in the library and the picker, with
+  its placements as they were. **Hide archived** returns to the normal list.
 
 #### Sign Builder *(Overseer+)*
 
@@ -647,7 +655,8 @@ changes on their behalf.
 
 The **Assignment & Positions** section (collapsed at top) lets you set their
 crews: Lots & Garages, Signs, Security, Mobile Support, Dropoff & Pickup, Desk.
-It also lists their positions, read-only; change those on the
+The volunteer sees their crews (named and coloured as in crew setup) on their
+dashboard, My Account and My Schedule. It also lists their positions, read-only; change those on the
 [Positions page](#positions-assistant-admin)'s People tab.
 
 The **Convention Invitations** section (collapsed at bottom) shows all

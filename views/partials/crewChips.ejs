@@ -1,0 +1,21 @@
+<%#
+    crewChips.ejs — the crews a volunteer is on (3.2.1, TODO #16), as the
+    department names and colours them (getVolunteerCrews() in lib/dbSync.js).
+    Colours are applied by /js/crewColors.js (or the page's own script) from
+    data-crew-color, so there is no inline style.
+
+    @param {Array<{key:string, name:string, color:string|null}>} crews
+    @param {string} [crewsLabel]  Text before the chips (default "Your crews").
+    @param {string} [crewsEmpty]  Text when there are none.
+%>
+<% const _crewList = (typeof crews !== 'undefined' && Array.isArray(crews)) ? crews : []; %>
+<div class="crew-chips" role="group" aria-label="<%= (typeof crewsLabel !== 'undefined' && crewsLabel) || 'Your crews' %>">
+    <span class="crew-chips-label"><%= (typeof crewsLabel !== 'undefined' && crewsLabel) || 'Your crews' %>:</span>
+    <% if (_crewList.length) { %>
+        <% _crewList.forEach(function(c) { %>
+            <span class="crew-chip" data-crew-color="<%= c.color || '#6c757d' %>"><%= c.name %></span>
+        <% }); %>
+    <% } else { %>
+        <span class="crew-chips-empty"><%= (typeof crewsEmpty !== 'undefined' && crewsEmpty) || 'Not on a crew yet. Your overseers assign crews.' %></span>
+    <% } %>
+</div>

@@ -37,6 +37,16 @@ function buildMyAccountTour() {
         buttons: null,
     });
 
+    if (document.querySelector(".myaccount-crews")) {
+        steps.push({
+            id: "ma-crews",
+            title: "Your crews",
+            text: "The crews you're on, as your department names them. Your overseers assign crews; ask them if this doesn't look right.",
+            attachTo: { element: ".myaccount-crews", on: "bottom" },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: "ma-contact",
         title: "Contact",

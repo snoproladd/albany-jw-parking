@@ -33,16 +33,23 @@
     <%# ── DASHBOARD — logged-in view ──────────────────────────────── %>
     <main class="container-fluid py-4 px-4 db-main">
       <div class="row justify-content-center g-4">
-        <div class="col-12 col-xxl-10">
+        <%# db-dashboard: spaces the card rows below apart (3.2.1, TODO #8). %>
+        <div class="col-12 col-xxl-10 db-dashboard">
 
           <%# Greeting + weather row %>
           <div class="db-greeting-row mb-4">
             <div class="db-greeting">
               <h2 class="db-greeting-name">
-                <% const hour = new Date().getUTCHours(); %>
-                <%= hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening' %>,
+                <%# Greeting by the convention time zone's hour (3.2.1; was UTC). %>
+                <%= (typeof greeting !== 'undefined' && greeting) || 'Hello' %>,
                 <%= volunteer.firstName %>
               </h2>
+              <%# The crews they're on (3.2.1, TODO #16); hidden if they couldn't be read. %>
+              <% if (typeof volunteerCrews !== 'undefined' && Array.isArray(volunteerCrews)) { %>
+                <div class="db-greeting-crews mb-1">
+                  <%- include('partials/crewChips', { crews: volunteerCrews }) %>
+                </div>
+              <% } %>
               <% if (typeof conventionDay !== 'undefined' && conventionDay) { %>
                 <p class="db-greeting-day mb-0">
                   <i class="fa-regular fa-calendar-days me-1"></i>
@@ -265,8 +272,9 @@
           <%# Notes Report + Conflict Analysis row %>
           <div class="row g-4">
 
-            <div class="col-12 col-md-6">
-              <section class="card shadow-sm db-insight-card" id="dbNotesInsightCard">
+            <%# Same 7/5 split as Shifts / Oversight so the edges line up (3.2.1). %>
+            <div class="col-12 col-lg-7">
+              <section class="card shadow-sm h-100 db-insight-card" id="dbNotesInsightCard">
                 <header class="card-header">
                   <div class="d-flex align-items-center justify-content-between gap-2">
                     <h2 class="h5 mb-0">
@@ -288,8 +296,8 @@
               </section>
             </div>
 
-            <div class="col-12 col-md-6">
-              <section class="card shadow-sm db-insight-card" id="dbViolationsInsightCard">
+            <div class="col-12 col-lg-5">
+              <section class="card shadow-sm h-100 db-insight-card" id="dbViolationsInsightCard">
                 <header class="card-header">
                   <div class="d-flex align-items-center justify-content-between gap-2">
                     <h2 class="h5 mb-0">
@@ -455,6 +463,7 @@
     <%- include('partials/footer.ejs') %>
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <% if (typeof volunteer !== 'undefined' && volunteer) { %>
+    <script src="/js/crewColors.js" defer></script>
     <script type="module" src="/js/dashboardWeather.js"></script>
     <script type="module" src="/js/dashboardShifts.js"></script>
     <% if (canViewOversightWidgets) { %>

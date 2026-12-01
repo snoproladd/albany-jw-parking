@@ -72,6 +72,16 @@
     justify-content: flex-end;
 }
 
+/* Archived template, listed by "Show archived" (3.2.1, TODO #13). */
+.sign-card-archived {
+    border-style: dashed;
+}
+
+.sign-card-archived .sign-preview-block,
+.sign-card-archived .sign-card-body {
+    opacity: 0.6;
+}
+
 /* ── Sign preview (shared by card and builder) ─────────────────────── */
 
 .sign-preview {
