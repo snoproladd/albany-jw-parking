@@ -1507,6 +1507,19 @@ export async function initDomActions() {
     }
 
     _updatePoolCount();
+
+    // 3.6.0 (schedulerNav.js): a crew filter with nobody on that crew gets
+    // a prompt with a link to Crew Assignments.
+    const crewId = deptValue && deptValue !== "none" ? Number(deptValue) : null;
+    document.dispatchEvent(
+      new CustomEvent("scheduler:poolFiltered", {
+        detail: {
+          crewId,
+          crewName: crewId ? crewById(crewId)?.name || "" : "",
+          crewMembers: crewId ? _volunteers.filter((v) => isOnCrew(v, crewId)).length : 0,
+        },
+      }),
+    );
   }
 
   /**
@@ -3095,6 +3108,16 @@ export async function initDomActions() {
   }
   // Re-check and update conflict badges on all DZ pills for a volunteer.
   // Fired when a blackout is added or removed via the panel.
+  // Hide a crew column from its header's right-click menu (3.6.0), the same
+  // as clicking its button in the column bar.
+  document.addEventListener("scheduler:hideCrew", (e) => {
+    const { deptKey } = e.detail || {};
+    const btn = deptKey
+      ? document.querySelector(`.sched-dept-toggle[data-dept="${deptKey}"]`)
+      : null;
+    if (btn && !_hiddenDepts.has(deptKey)) _toggleDeptVisibility(deptKey, btn);
+  });
+
   document.addEventListener("scheduler:blackoutChanged", (e) => {
     const { volId } = e.detail || {};
     if (volId) _recheckConflictBadges(Number(volId));

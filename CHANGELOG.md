@@ -3,6 +3,36 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.6.0] — 2026-12-01
+
+Scheduler navigation (TODO #22): right-click menus and prompts that send you
+where a problem is fixed. No database migration.
+
+### Added
+- **Shift menu** (right-click a shift): **Edit Shift in Timelines** and
+  **Edit Seats in Timelines** open Timelines in a new tab at the day, with
+  the shift's session open, the shift highlighted and its form (or the
+  location's seats form) open (`?goto=shift|seats&shiftId=&saId=`, handled
+  in `timelinesFix.js`); **<Crew> Roles** opens the Crews page with that
+  crew's Roles box open (`?roles=<id>`, `crewRoles.js`); **Copy Crew List**
+  (one line per person: role, name, phone — for a group text, an email to
+  the lead or a sign-in sheet).
+- **Crew menu** (right-click a crew column header): Crew Roles, **Who Is on
+  This Crew** (Crew Assignments filtered to the crew, `?crew=<id>`,
+  `crewMatrix.js`), Shift Alerts, Hide This Column.
+- **Name menu**: **Open Their Schedule**, **Text / Email Their Schedule…**
+  (replaces the disabled "Message Volunteer").
+- **Prompts**: the day banner shows **N findings from the last analysis**
+  (linked to the Conflict Grid); filtering the pool to a crew nobody is on
+  says so with a link to Crew Assignments; the "no scheduler data" state
+  links to that day in Timelines.
+- `public/js/schedulerNav.js` (links, permission checks, send schedule,
+  toast, prompts). Links only show with the permission the page needs.
+
+### Fixed
+- **View / Edit Volunteer** in the Scheduler opened the volunteer search
+  instead of that person (`/editVolunteer/:id`).
+
 ## [3.5.1] — 2026-12-01
 
 No database migration.

@@ -1375,16 +1375,39 @@ sign-in required — and the published PDF appears automatically on the
 ### Right-click context menu
 
 Right-clicking any **volunteer name pill** opens a context-sensitive menu (see
-below). Right-clicking a **shift block header** (the shift name or time label,
-not a pill or dropzone) opens a shift-level menu with a single action:
+below). Right-clicking a **shift block** (not on a name) opens a shift menu:
 
 - **View / Edit Rendezvous** — if a rendezvous point is already set for this
   shift + location, opens the editor panel with the current data.
 - **Set Rendezvous** — if no rendezvous exists yet, opens the editor panel in
   create mode (needs `rendezvous.manage`; Keyman+).
+- **Edit Shift in Timelines** / **Edit Seats in Timelines** *(3.6.0; needs
+  `shifts.manage`)* — opens Timelines in a new tab at this day, with the
+  shift's session open, the shift highlighted and its form (or the
+  location's seats form) already open.
+- **<Crew> Roles** *(3.6.0; needs `eventTypes.manage`)* — opens the Crews page
+  with this crew's Roles box open.
+- **Copy Crew List (N)** *(3.6.0)* — copies everyone placed on this location,
+  one line per person with their role, name and phone number (e.g.
+  "K — Cody Lowry — 518-555-0142"), leads first — ready to paste into a
+  group text, an email to the lead or a sign-in sheet.
 
 The rendezvous data is preloaded when you select a convention day, so the menu
 knows instantly whether an RV exists.
+
+Right-clicking a **crew column header** *(3.6.0)* opens a crew menu: **Crew
+Roles**, **Who Is on This Crew** (Crew Assignments filtered to the crew;
+needs `crews.assign`), **Shift Alerts**, and **Hide This Column** (the same as
+clicking its button in the column bar). Links open in a new tab and only show
+when you have the permission the page needs.
+
+**Prompts** *(3.6.0)*:
+- When the last Schedule Analysis has open findings for the day, the day
+  banner says **N findings from the last analysis** — click it to open the
+  Conflict Grid, where each finding has a **Fix** button.
+- Filtering the pool to a crew nobody is on says so, with a link to add
+  people in Crew Assignments.
+- A day with no crew shifts links to that day in Timelines.
 
 Right-clicking any volunteer name pill opens a context-sensitive menu.
 
@@ -1394,8 +1417,13 @@ Right-clicking any volunteer name pill opens a context-sensitive menu.
 - All pool actions below also appear.
 
 **When right-clicking a pill in the pool (or in a slot):**
-- **View / Edit Volunteer** — opens the volunteer's oversight profile in a
-  new tab.
+- **View / Edit Volunteer** — opens this volunteer's edit page in a new tab
+  (3.6.0: it used to open the volunteer search).
+- **Open Their Schedule** *(3.6.0)* — their Volunteer Schedule, in a new tab.
+- **Text Their Schedule… / Email Their Schedule…** *(3.6.0; needs
+  `schedules.sendToVolunteer`)* — sends them their schedule after you confirm;
+  shown only when they have a phone number / email address. (Replaces the
+  greyed-out "Message Volunteer".)
 - **View Note** — appears only when the volunteer has an active intake note
   (amber `NOTE` badge on their pill). Opens a floating note panel showing
   note text, reads, action statuses, a Create Action button, and a link to

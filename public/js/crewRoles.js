@@ -399,6 +399,16 @@ if (panel) {
         });
     });
 
+    // Opened from the Scheduler (3.6.0): ?roles=<crew id> opens that crew's
+    // Roles box, ?roles=department the department-wide one.
+    const wanted = new URLSearchParams(window.location.search).get("roles");
+    if (wanted) {
+        const btn = wanted === "department"
+            ? document.querySelector(".crew-roles-btn:not([data-id]), .crew-roles-btn[data-id='']")
+            : document.querySelector(`.crew-roles-btn[data-id="${CSS.escape(wanted)}"]`);
+        /** @type {HTMLElement|null} */ (btn)?.click();
+    }
+
     panel.addEventListener("hidden.bs.modal", () => {
         if (changed) window.location.reload();
     });

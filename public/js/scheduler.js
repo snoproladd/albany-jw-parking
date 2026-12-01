@@ -21,6 +21,7 @@ import { initDomActions, refreshAttendanceBadges } from "./schedulerDomActions.j
 import { preloadRendezvousForDay, clearRendezvousCache } from "./rendezvous.js";
 import { initSchedulerState, restoreSchedulerState } from "./schedulerState.js";
 import { startFixLanding } from "./schedulerFix.js";
+import { initSchedulerNav } from "./schedulerNav.js";
 
 // ─────────────────────────────────────────────
 //  Attendance poller
@@ -136,6 +137,7 @@ function _autoSelectTodayIfInConvention() {
 document.addEventListener("DOMContentLoaded", async () => {
   initDomEvents();
   initSchedulerState();
+  initSchedulerNav();
   await initDomActions();
   // Opened from a Schedule Analysis finding (3.5.0): its day wins over the
   // tab's saved day and today's.

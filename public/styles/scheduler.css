@@ -1996,3 +1996,62 @@
     background: rgba(255, 255, 255, 0.12);
     color: var(--bs-body-color);
 }
+
+/* ─────────────────────────────────────────────
+   Scheduler navigation (3.6.0, schedulerNav.js)
+───────────────────────────────────────────── */
+
+/* Result messages, e.g. "Schedule sent" */
+.sched-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
+    z-index: 10050;
+    padding: 0.45rem 0.9rem;
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+    border: 1px solid var(--bs-success-border-subtle);
+}
+
+.sched-toast--danger {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+    border-color: var(--bs-danger-border-subtle);
+}
+
+.sched-toast--info {
+    background: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+    border-color: var(--bs-info-border-subtle);
+}
+
+/* "N findings from the last analysis" in the day banner */
+.sched-findings-link {
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--bs-warning-text-emphasis);
+    background: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sched-findings-link:hover {
+    text-decoration: underline;
+}
+
+/* A crew filter with nobody on the crew */
+.sched-crew-prompt {
+    margin: 0.25rem 0.5rem 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.375rem;
+    background: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+}

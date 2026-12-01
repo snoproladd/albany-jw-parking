@@ -3,10 +3,18 @@
  * @description Right-click context menu for volunteer name pills in the scheduler.
  *
  * Context-sensitive behaviour:
- *  - Pill in pool  → View/Edit · Today's Assignments · Highlight · Copy Name · (stubs)
+ *  - Pill in pool  → Edit volunteer · Open schedule · Text / Email schedule
+ *                    (3.6.0) · Today's Assignments · Highlight · Copy Name ·
+ *                    Manage Blackouts
  *  - Pill in DZ    → Remove from Slot (top) · Move to <other role> · Set duty…
  *                    (3.4.0) · meet-up point · divider · all pool items
- *  - Shift block or its drop zone (not on a pill) → meet-up point for that shift
+ *  - Shift block or its drop zone (not on a pill) → meet-up point, and
+ *    (3.6.0) Edit shift / Edit seats in Timelines, Crew roles, Copy crew list
+ *  - Crew column header (3.6.0) → Crew roles · Crew Assignments for the
+ *    crew · Shift alerts · Hide this column
+ *
+ * Links to other pages open in a new tab (schedulerNav.js) and only show
+ * when the person holds the permission the page needs.
  *
  * Meet-up point items say "Add" or "View / edit" from the day's meet-up
  * points (preloaded on each day change) and follow rendezvous.manage
@@ -32,6 +40,15 @@ import { openNotePanel, closeNotePanel } from './schedulerNotePanel.js';
 import { crewByKey } from './schedulerCrews.js';
 import { openConstraintPanel, closeConstraintPanel } from './schedulerConstraintPanel.js';
 import BlackoutTimeline from './blackoutTimeline.js';
+import {
+    can,
+    openInNewTab,
+    timelinesShiftHref,
+    crewRolesHref,
+    crewAssignmentsHref,
+    sendSchedule,
+    showToast,
+} from './schedulerNav.js';
 
 // ─────────────────────────────────────────────
 //  Module state
@@ -92,6 +109,16 @@ export function initContextMenu() {
  * @returns {void}
  */
 function _onContextMenu(e) {
+    // ── Crew column header (3.6.0) ───────────────────────────────────
+    const crewHeader = e.target.closest('.sched-dept-header');
+    if (crewHeader && !crewHeader.classList.contains('sched-dept-header--meeting')) {
+        e.preventDefault();
+        _dismissMenu();
+        _dismissPanel();
+        _showCrewHeaderMenu(crewHeader, e.clientX, e.clientY);
+        return;
+    }
+
     // ── Shift-block right-click (block or its drop zone, not on a pill) ──
     const block = e.target.closest('.sched-shift-block');
     if (block && !e.target.closest('.name-pill')) {
@@ -281,9 +308,34 @@ function _buildMenu(volId, volName, pill, inDz) {
     const assignments = _getGridAssignments(volId);
     const assignCount = assignments.length;
 
-    menu.appendChild(_item('fa-solid fa-user-pen', 'View / Edit Volunteer', [], () => {
-        window.open('/editVolunteer', '_blank');
+    // Opens this person's edit page (3.6.0: was the volunteer search).
+    if (can('volunteers.view')) {
+        menu.appendChild(_item('fa-solid fa-user-pen', 'View / Edit Volunteer', [], () => {
+            _dismissMenu();
+            openInNewTab(`/editVolunteer/${volId}`);
+        }));
+    }
+
+    // ── Their schedule (3.6.0) ───────────────────────────────────────
+    menu.appendChild(_item('fa-solid fa-calendar-week', 'Open Their Schedule', [], () => {
+        _dismissMenu();
+        openInNewTab(`/oversight/tools/volunteer-schedule?volunteerId=${volId}`);
     }));
+    if (can('schedules.sendToVolunteer')) {
+        const firstLast = pillFirstLast(pill) || volName;
+        if (pill.dataset.phone) {
+            menu.appendChild(_item('fa-solid fa-comment-sms', 'Text Their Schedule…', [], () => {
+                _dismissMenu();
+                sendSchedule(volId, 'sms', firstLast);
+            }));
+        }
+        if (pill.dataset.email) {
+            menu.appendChild(_item('fa-solid fa-envelope', 'Email Their Schedule…', [], () => {
+                _dismissMenu();
+                sendSchedule(volId, 'email', firstLast);
+            }));
+        }
+    }
 
     if (pill.dataset.hasNote === '1') {
         const actorId = parseInt(document.body.dataset.actorId || '0', 10);
@@ -332,7 +384,6 @@ function _buildMenu(volId, volName, pill, inDz) {
         navigator.clipboard?.writeText(pillFirstLast(pill)).catch(() => {});
     }));
 
-    // ── Future stubs ─────────────────────────────────────────────────
     menu.appendChild(_divider());
     const bkItem = _item(
         'fa-solid fa-clock-rotate-left',
@@ -342,7 +393,6 @@ function _buildMenu(volId, volName, pill, inDz) {
     );
     if (!_currentDayId) bkItem.title = 'Select a convention day first';
     menu.appendChild(bkItem);
-    menu.appendChild(_item('fa-solid fa-envelope', 'Message Volunteer', ['muted'], null, true));
 
     return menu;
 }
@@ -620,6 +670,108 @@ function _showShiftBlockMenu(block, x, y) {
     } else {
         menu.appendChild(_item('fa-solid fa-location-dot', 'No meet-up point yet', ['muted'], null));
     }
+
+    // ── Where this shift is set up (3.6.0) ───────────────────────────
+    const shiftId = Number(block.dataset.shiftId) || 0;
+    const links = [];
+    if (can('shifts.manage') && shiftId && _currentDayId) {
+        links.push(_item('fa-solid fa-pen', 'Edit Shift in Timelines', [], () => {
+            _dismissMenu();
+            openInNewTab(timelinesShiftHref({ dayId: _currentDayId, shiftId, open: 'shift' }));
+        }));
+        if (info.assignmentId) {
+            links.push(_item('fa-solid fa-chair', 'Edit Seats in Timelines', [], () => {
+                _dismissMenu();
+                openInNewTab(timelinesShiftHref({
+                    dayId: _currentDayId, shiftId, assignmentId: info.assignmentId, open: 'seats',
+                }));
+            }));
+        }
+    }
+    const crew = crewByKey(block.dataset.department || '');
+    if (can('eventTypes.manage') && crew?.id) {
+        links.push(_item('fa-solid fa-user-tag', `${crew.name} Roles`, [], () => {
+            _dismissMenu();
+            openInNewTab(crewRolesHref(crew.id));
+        }));
+    }
+    // Crew list for this location: one line per person, in seat order
+    // (leads first), e.g. "K — Cody Lowry — 518-555-0142" — for a group
+    // text, an email to the lead, or a sign-in sheet.
+    const lines = [...block.querySelectorAll('.scheduler-dropzone .name-pill')]
+        .map((p) => {
+            const dz = p.closest('.scheduler-dropzone');
+            const role = dz?.dataset.roleShort || dz?.dataset.roleName || '';
+            const name = pillFirstLast(p);
+            const phone = p.dataset.phone || '';
+            return name ? [role, name, phone].filter(Boolean).join(' — ') : '';
+        })
+        .filter(Boolean);
+    if (lines.length) {
+        links.push(_item('fa-regular fa-copy', `Copy Crew List (${lines.length})`, [], () => {
+            _dismissMenu();
+            navigator.clipboard?.writeText(lines.join('\n'))
+                .then(() => showToast(
+                    `Copied ${lines.length} ${lines.length === 1 ? 'person' : 'people'} with their roles and phone numbers.`,
+                    'info',
+                ))
+                .catch(() => {});
+        }));
+    }
+    if (links.length) {
+        menu.appendChild(_divider());
+        links.forEach((el) => menu.appendChild(el));
+    }
+
+    _menuEl = menu;
+    document.body.appendChild(menu);
+    _positionEl(menu, x, y);
+}
+
+/**
+ * Right-click menu for a crew column header (3.6.0): the crew's roles, Crew
+ * Assignments for the crew, Shift Alerts, and hiding the column (the same
+ * as clicking its button in the column bar).
+ *
+ * @param {HTMLElement} header  .sched-dept-header
+ * @param {number} x
+ * @param {number} y
+ * @returns {void}
+ */
+function _showCrewHeaderMenu(header, x, y) {
+    const deptKey = header.dataset.dept || '';
+    const crew = crewByKey(deptKey);
+
+    const menu = document.createElement('div');
+    menu.classList.add('sched-ctx-menu');
+    const title = document.createElement('div');
+    title.classList.add('sched-ctx-header');
+    title.textContent = crew?.name || header.textContent?.trim() || 'Crew';
+    menu.appendChild(title);
+
+    if (crew?.id && can('eventTypes.manage')) {
+        menu.appendChild(_item('fa-solid fa-user-tag', 'Crew Roles', [], () => {
+            _dismissMenu();
+            openInNewTab(crewRolesHref(crew.id));
+        }));
+    }
+    if (crew?.id && can('crews.assign')) {
+        menu.appendChild(_item('fa-solid fa-people-group', 'Who Is on This Crew', [], () => {
+            _dismissMenu();
+            openInNewTab(crewAssignmentsHref(crew.id));
+        }));
+    }
+    if (can('alerts.manageShiftAlerts')) {
+        menu.appendChild(_item('fa-solid fa-bell', 'Shift Alerts', [], () => {
+            _dismissMenu();
+            openInNewTab('/oversight/tools/shift-alerts');
+        }));
+    }
+    if (menu.children.length > 1) menu.appendChild(_divider());
+    menu.appendChild(_item('fa-solid fa-eye-slash', 'Hide This Column', [], () => {
+        _dismissMenu();
+        document.dispatchEvent(new CustomEvent('scheduler:hideCrew', { detail: { deptKey } }));
+    }));
 
     _menuEl = menu;
     document.body.appendChild(menu);

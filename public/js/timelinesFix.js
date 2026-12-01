@@ -10,6 +10,11 @@
  *   - Bad Shift Times: "Edit shift" opens the shift form;
  *   - Duplicate Location: the extra copy of the location is highlighted
  *     (remove it with its ✕).
+ *
+ * It also handles plain "go to" links from the Scheduler (3.6.0,
+ * schedulerNav.js): ?goto=shift|seats&shiftId=&saId= opens the shift's
+ * session, highlights it, and opens the shift form or the location's
+ * seats form — no banner.
  */
 
 /**
@@ -103,10 +108,53 @@ async function startFixLanding() {
   window.FixHandoff.highlight([editBtn?.closest(".assignment-badge"), shiftCard]);
 }
 
+/**
+ * Handle a "go to" link from the Scheduler (3.6.0): open the shift's
+ * session, highlight the shift (and location), and open the shift form or
+ * the location's seats form. Removes the parameters from the address.
+ *
+ * @returns {Promise<boolean>} True when the page was opened from such a link.
+ */
+async function startGotoLanding() {
+  const params = new URLSearchParams(window.location.search);
+  const open = params.get("goto");
+  if (open !== "shift" && open !== "seats") return false;
+  const shiftId = Number(params.get("shiftId")) || 0;
+  const saId = Number(params.get("saId")) || 0;
+  try {
+    const url = new URL(window.location.href);
+    ["goto", "shiftId", "saId"].forEach((p) => url.searchParams.delete(p));
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  } catch {
+    /* leave the address */
+  }
+
+  const card = shiftId ? document.getElementById(`shift-block-${shiftId}`) : null;
+  if (!card) return true;
+  const collapseEl = card.closest(".accordion-collapse");
+  if (collapseEl) await _openSession(collapseEl);
+  const editSeats = saId
+    ? card.querySelector(`.edit-assignment-btn[data-assignment-id="${saId}"]`)
+    : null;
+  window.FixHandoff?.highlight([editSeats?.closest(".assignment-badge"), card.querySelector(".shift-card")]);
+  const button =
+    open === "seats" && editSeats
+      ? editSeats
+      : card.querySelector(`.shift-edit-btn[data-id="${shiftId}"]`);
+  // Let the scroll settle before the form opens over it.
+  setTimeout(() => button?.click(), 400);
+  return true;
+}
+
 // After timelines.js has reopened any last-edited session, so the finding's
-// session is the one left open.
+// (or link's) session is the one left open.
 document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(() => {
-    startFixLanding().catch((err) => console.error("[timelinesFix]", err));
+  setTimeout(async () => {
+    try {
+      if (await startGotoLanding()) return;
+      await startFixLanding();
+    } catch (err) {
+      console.error("[timelinesFix]", err);
+    }
   }, 0);
 });

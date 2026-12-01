@@ -357,4 +357,17 @@ document.getElementById("crewSearch")?.addEventListener("input", _applyFilters);
     btn.classList.add("active");
     _applyFilters();
   });
+
+  // Opened from the Scheduler (3.6.0): ?crew=<crew id> starts filtered to
+  // that crew.
+  const wantedCrew = new URLSearchParams(window.location.search).get("crew");
+  if (wantedCrew) {
+    const crewBtn = document.querySelector(
+      `#crewCrewFilter .crew-filter-btn[data-value="${CSS.escape(wantedCrew)}"]`,
+    );
+    if (crewBtn && !crewBtn.classList.contains("active")) {
+      crewBtn.classList.add("active");
+      _applyFilters();
+    }
+  }
 });
