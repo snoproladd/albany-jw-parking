@@ -128,57 +128,29 @@
                     <div class="report-location-header"><%= loc.name %></div>
                     <div class="report-location-body">
 
-                      <% if (loc.keyman) { %>
-                        <div class="report-vol-row is-keyman-asst">
-                          <span class="report-vol-role-badge role-km">KM</span>
-                          <div class="report-vol-info">
-                            <span class="report-vol-name"><%= loc.keyman.lastName %>, <%= loc.keyman.firstName %></span>
-                            <% if (loc.keyman.phone) { %><span class="report-vol-phone"><%= loc.keyman.phone %></span><% } %>
-                            <% const _kmBk = loc.keyman.note ? loc.keyman.note.split('; ').filter(function(s){ return s.indexOf('Unavailable from') === 0; }).join('; ') : ''; %>
-                            <% if (_kmBk) { %>
-                              <span class="report-vol-note">
-                                <i class="fa-solid fa-circle-info"></i> <%= _kmBk %>
-                              </span>
-                            <% } %>
-                            <% if (loc.keyman.overlap_note) { %>
-                              <span class="report-vol-overlap is-<%= loc.keyman.overlap_kind %>">
-                                <i class="fa-solid fa-clone"></i> <%= loc.keyman.overlap_note %>
-                              </span>
-                            <% } %>
-                          </div>
-                        </div>
-                      <% } %>
-
-                      <% if (loc.keyman_asst) { %>
-                        <div class="report-vol-row is-keyman-asst">
-                          <span class="report-vol-role-badge role-ka">KA</span>
-                          <div class="report-vol-info">
-                            <span class="report-vol-name"><%= loc.keyman_asst.lastName %>, <%= loc.keyman_asst.firstName %></span>
-                            <% if (loc.keyman_asst.phone) { %><span class="report-vol-phone"><%= loc.keyman_asst.phone %></span><% } %>
-                            <% const _kaBk = loc.keyman_asst.note ? loc.keyman_asst.note.split('; ').filter(function(s){ return s.indexOf('Unavailable from') === 0; }).join('; ') : ''; %>
-                            <% if (_kaBk) { %>
-                              <span class="report-vol-note">
-                                <i class="fa-solid fa-circle-info"></i> <%= _kaBk %>
-                              </span>
-                            <% } %>
-                            <% if (loc.keyman_asst.overlap_note) { %>
-                              <span class="report-vol-overlap is-<%= loc.keyman_asst.overlap_kind %>">
-                                <i class="fa-solid fa-clone"></i> <%= loc.keyman_asst.overlap_note %>
-                              </span>
-                            <% } %>
-                          </div>
-                        </div>
-                      <% } %>
-
-                      <% loc.volunteers.forEach(vol => { %>
-                        <div class="report-vol-row">
-                          <span class="report-vol-role-badge"></span>
+                      <%# Seats by crew role (3.4.0): leaders first (lead, then
+                          assistant tier), then members by role and name. The badge
+                          shows the role's short label — always for leaders, and for
+                          members when the location has more than one member role. %>
+                      <% [...loc.leaders, ...loc.volunteers].forEach(vol => { %>
+                        <% const _isLead = vol.role_tier === 'lead' || vol.role_tier === 'assistant'; %>
+                        <% const _showBadge = _isLead || vol.member_roles > 1; %>
+                        <div class="report-vol-row<%= vol.role_tier === 'lead' ? ' is-lead' : vol.role_tier === 'assistant' ? ' is-assistant' : '' %>">
+                          <span class="report-vol-role-badge<%= _showBadge ? ' role-tier-' + vol.role_tier : '' %><%= _showBadge && vol.role_color ? ' has-role-color' : '' %>"
+                                <% if (_showBadge && vol.role_color) { %>style="--role-color: <%= vol.role_color %>"<% } %>
+                                <% if (_showBadge) { %>title="<%= vol.role_name %>"<% } %>><%= _showBadge ? (vol.role_short || vol.role_name) : '' %></span>
                           <div class="report-vol-info">
                             <span class="report-vol-name"><%= vol.lastName %>, <%= vol.firstName %></span>
-                            <% const _vBk = vol.note ? vol.note.split('; ').filter(function(s){ return s.indexOf('Unavailable from') === 0; }).join('; ') : ''; %>
-                            <% if (_vBk) { %>
+                            <% if (_isLead && vol.phone) { %><span class="report-vol-phone"><%= vol.phone %></span><% } %>
+                            <% if (vol.duty) { %>
+                              <span class="report-vol-duty">
+                                <i class="fa-solid fa-clipboard-list"></i> <%= vol.duty %>
+                              </span>
+                            <% } %>
+                            <% const _bk = vol.note ? vol.note.split('; ').filter(function(s){ return s.indexOf('Unavailable from') === 0; }).join('; ') : ''; %>
+                            <% if (_bk) { %>
                               <span class="report-vol-note">
-                                <i class="fa-solid fa-circle-info"></i> <%= _vBk %>
+                                <i class="fa-solid fa-circle-info"></i> <%= _bk %>
                               </span>
                             <% } %>
                             <% if (vol.overlap_note) { %>
@@ -190,7 +162,7 @@
                         </div>
                       <% }) %>
 
-                      <% if (!loc.keyman && !loc.keyman_asst && loc.volunteers.length === 0) { %>
+                      <% if (loc.leaders.length === 0 && loc.volunteers.length === 0) { %>
                         <div class="report-vol-empty">No volunteers assigned</div>
                       <% } %>
 

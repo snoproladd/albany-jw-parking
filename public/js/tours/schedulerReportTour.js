@@ -50,7 +50,7 @@ function buildReportTour() {
     tour.addStep({
       id: "rp-content",
       title: "Schedule content",
-      text: "Departments are listed in sections, each with their shifts and locations. Volunteers are shown under their assigned location, with Keymen and Keyman Assistants labeled at the top of each spot.",
+      text: "Departments are listed in sections, each with their shifts and locations. Volunteers are shown under their assigned location, with each spot's leaders (lead and assistant roles) at the top and their phone numbers. A badge shows each person's crew role, and a clipboard line shows any duty given on the Scheduler.",
       attachTo: { element: ".report-dept", on: "top" },
       buttons: navButtons(tour),
     });

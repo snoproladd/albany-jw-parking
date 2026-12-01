@@ -13,10 +13,14 @@
 
 /**
  * @typedef {{ id: number, label: string, date: string }} ConventionDay
- * @typedef {{ shift_label: string, slot_type: string, dept_key: string, dept_name: string,
+ * @typedef {{ firstName: string, lastName: string, phone: string|null,
+ *             role_name: string, role_short: string, role_tier: string }} Leader
+ * @typedef {{ shift_label: string, dept_key: string, dept_name: string,
  *             dept_color: string|null,
  *             start_time: string, end_time: string, location_name: string,
- *             keyman: object|null, keyman_asst: object|null }} Shift
+ *             role_name: string, role_short: string, role_tier: string,
+ *             member_roles: number, duty: string|null,
+ *             leaders: Leader[] }} Shift
  */
 
 /** @type {ConventionDay[]} */
@@ -78,22 +82,29 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
   }
 
   /**
-   * Render a leader row (KM or KA) for a shift.
-   * @param {{ firstName: string, lastName: string, phone: string|null }} leader
-   * @param {string} badgeClass
-   * @param {string} badgeLabel
+   * A role tier safe for a class name ("lead" / "assistant" / "member").
+   * @param {string|null|undefined} tier
    * @returns {string}
    */
-  function _leaderRow(leader, badgeClass, badgeLabel) {
+  function _tier(tier) {
+    return tier === "lead" || tier === "assistant" ? tier : "member";
+  }
+
+  /**
+   * Render a leader row for a shift, badged with the leader's crew role (3.4.0).
+   * @param {Leader} leader
+   * @returns {string}
+   */
+  function _leaderRow(leader) {
     const phone = leader.phone
-      ? `<a href="tel:${leader.phone}" class="db-leader-phone">
-                 <i class="fa-solid fa-phone fa-xs me-1"></i>${leader.phone}
+      ? `<a href="tel:${_esc(leader.phone)}" class="db-leader-phone">
+                 <i class="fa-solid fa-phone fa-xs me-1"></i>${_esc(leader.phone)}
                </a>`
       : "";
     return `
           <div class="db-leader-row">
-            <span class="db-leader-badge ${badgeClass}">${badgeLabel}</span>
-            <span class="db-leader-name">${leader.firstName} ${leader.lastName}</span>
+            <span class="db-leader-badge db-badge-tier-${_tier(leader.role_tier)}" title="${_esc(leader.role_name)}">${_esc(leader.role_short || leader.role_name)}</span>
+            <span class="db-leader-name">${_esc(leader.firstName)} ${_esc(leader.lastName)}</span>
             ${phone}
           </div>`;
   }
@@ -115,23 +126,26 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
     return `<div class="list-group list-group-flush">
           ${shifts
             .map((shift) => {
+              // The seat's crew role (3.4.0): shown for leaders, and for
+              // members when the location has more than one member role.
+              const tier = _tier(shift.role_tier);
               const roleBadge =
-                shift.slot_type === "keyman"
-                  ? `<span class="badge db-badge-km">KM</span>`
-                  : shift.slot_type === "keyman_asst"
-                    ? `<span class="badge db-badge-ka">KA</span>`
-                    : "";
+                tier !== "member" || Number(shift.member_roles) > 1
+                  ? `<span class="badge db-badge-tier-${tier}" title="${_esc(shift.role_name)}">${_esc(shift.role_short || shift.role_name)}</span>`
+                  : "";
+              const duty = shift.duty
+                ? `<span class="db-shift-duty"><i class="fa-solid fa-clipboard-list me-1"></i>${_esc(shift.duty)}</span>`
+                : "";
 
               // Crew name and colour from crew setup (3.3.0; was a fixed list).
               const deptName = _esc(shift.dept_name || shift.dept_key || "");
               const crewColor = _safeColor(shift.dept_color);
 
               const leaders =
-                shift.keyman || shift.keyman_asst
+                shift.leaders && shift.leaders.length
                   ? `
               <div class="db-shift-leaders mt-2">
-                ${shift.keyman ? _leaderRow(shift.keyman, "db-badge-km", "KM") : ""}
-                ${shift.keyman_asst ? _leaderRow(shift.keyman_asst, "db-badge-ka", "KA") : ""}
+                ${shift.leaders.map(_leaderRow).join("")}
               </div>`
                   : "";
 
@@ -140,11 +154,12 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
                 <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
                   <div class="db-shift-main">
                     <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                      <span class="fw-semibold">${shift.shift_label}</span>
+                      <span class="fw-semibold">${_esc(shift.shift_label)}</span>
                       ${roleBadge}
+                      ${duty}
                     </div>
                     <div class="text-muted small">
-                      <i class="fa-solid fa-location-dot me-1"></i>${shift.location_name}
+                      <i class="fa-solid fa-location-dot me-1"></i>${_esc(shift.location_name)}
                       &nbsp;&middot;&nbsp;
                       <span class="db-dept-pill db-dept-crew" data-crew-color="${crewColor}">${deptName}</span>
                     </div>

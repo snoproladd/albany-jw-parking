@@ -3,11 +3,19 @@
  * @description Drag-and-drop wrapper for the volunteer scheduler.
  * Wraps the agnostic-draggable UMD library (window.agnosticDraggable),
  * manages draggable name pills and droppable shift slots, and enforces
- * slot (Keyman) and department drop guards.
+ * the empty-seat drop guard.
+ *
+ * Seats are crew roles (3.4.0, schedulerRoles.js). Whether someone meets a
+ * role's requirement is no longer checked here: the drop lands and the
+ * scheduler:slotAssigned handler opens the role box (Return to Pool,
+ * Upgrade, or a lower seat). A drop on a taken seat goes to the next empty
+ * seat of the same role.
  *
  * Depends on agnostic-draggable.js being loaded as a UMD script before
  * this module executes (i.e. before scheduler.js is imported).
  */
+
+import { findEmptySeatOfRole, seatName } from "./schedulerRoles.js";
 
 const { Draggable, Droppable } = window.agnosticDraggable;
 
@@ -30,26 +38,6 @@ const boundDroppables = new WeakSet();
  * @type {Array<object>}
  */
 let volunteers = [];
-
-// ─────────────────────────────────────────────
-//  Slot rules (Keyman slots need shifts.lead; phase 3d-8c)
-// ─────────────────────────────────────────────
-
-/**
- * Whether a volunteer pill may fill a named slot (`data-role` on the drop
- * zone). Phase 3d-8c: Keyman slots need someone who can lead shifts (holds
- * `shifts.lead`, through a position or an individual grant: the pill's
- * `data-can-lead`); Keyman Assistant slots, and any other, accept anyone.
- * Before, Keyman slots needed the KEYMAN role or higher.
- *
- * @param {HTMLElement} pill
- * @param {string|undefined} slotRole  The drop zone's `data-role`.
- * @returns {boolean}
- */
-function _pillCanFillSlot(pill, slotRole) {
-  if (slotRole !== "keyman") return true;
-  return pill.dataset.canLead === "true";
-}
 
 // ─────────────────────────────────────────────
 //  Public API
@@ -288,9 +276,10 @@ export function onReturnToPool(event) {
 // ─────────────────────────────────────────────
 
 /**
- * Determine whether a dragged pill may be dropped on a given drop zone.
- * The slot must be empty, and a Keyman slot (`data-role="keyman"`) needs
- * a volunteer who can lead shifts (_pillCanFillSlot).
+ * Determine whether a dragged pill may be dropped on a given drop zone:
+ * the seat (after _resolveDropTarget) must be empty.
+ *
+ * Role requirements (3.4.0) are not checked here; see the file comment.
  *
  * Crews (3.3.0): a shift of a crew the person isn't on is no longer
  * blocked silently here (that check missed Desk and never told anyone
@@ -318,8 +307,7 @@ function canDrop(pill, dz) {
   // Place Anyway only when every overlap is allowed (double booking by
   // crew, overlapAllowed() in schedulerConflicts.js) and otherwise says why.
 
-  // ── Slot check (Keyman needs shifts.lead) ────────────────────────────
-  return _pillCanFillSlot(pill, targetDz.dataset.role);
+  return true;
 }
 
 // ─────────────────────────────────────────────
@@ -327,35 +315,10 @@ function canDrop(pill, dz) {
 // ─────────────────────────────────────────────
 
 /**
- * Find the first empty volunteer drop zone in the same shift as the
- * given DZ.  Walks sibling `.scheduler-dropzone[data-slot-type="volunteer"]`
- * elements and returns the first one with no `.name-pill` child.
- *
- * @param {Element} anyDz - Any drop zone inside the target shift.
- * @returns {Element|null} The first available volunteer DZ, or null.
- */
-function _findNextEmptyVolunteerDz(anyDz) {
-  const area = anyDz.closest(".sched-dropzone-area");
-  if (!area) return null;
-  const dzs = area.querySelectorAll(
-    '.scheduler-dropzone[data-slot-type="volunteer"]',
-  );
-  for (const dz of dzs) {
-    if (!dz.querySelector(".name-pill")) return dz;
-  }
-  return null;
-}
-
-/**
- * Determine the actual target DZ for a drop.  Returns the original DZ
- * unchanged when it is empty and the volunteer qualifies for it.
- *
- * Redirects to the first empty volunteer DZ in the same shift when:
- *  - the hovered DZ already contains a pill, **or**
- *  - the hovered DZ is a Keyman slot the volunteer cannot fill.
- *
- * Falls back to the original DZ if no empty volunteer slot exists
- * (subsequent canDrop checks will reject it).
+ * Determine the actual target DZ for a drop. Returns the hovered seat when
+ * it is empty; when it is taken, the next empty seat of the same role at
+ * that location (3.4.0, schedulerRoles.js findEmptySeatOfRole()), else the
+ * hovered seat (canDrop then refuses it).
  *
  * @param {Element} pill - The dragged pill element.
  * @param {Element} dz   - The hovered droppable element.
@@ -363,48 +326,23 @@ function _findNextEmptyVolunteerDz(anyDz) {
  */
 function _resolveDropTarget(pill, dz) {
   if (!dz.classList.contains("scheduler-dropzone")) return dz;
-
-  const isOccupied = Boolean(dz.querySelector(".name-pill"));
-
-  let roleBlocked = false;
-  if (!isOccupied) {
-    roleBlocked = !_pillCanFillSlot(pill, dz.dataset.role);
-  }
-
-  if (isOccupied || roleBlocked) {
-    return _findNextEmptyVolunteerDz(dz) || dz;
-  }
-  return dz;
+  if (!dz.querySelector(".name-pill")) return dz;
+  return findEmptySeatOfRole(dz) || dz;
 }
 
 // ─────────────────────────────────────────────
 //  Internal helpers
 // ─────────────────────────────────────────────
 /**
- * Shorten the first name on a DZ pill clone to an initial + period.
- * Keeps last name in full so the slot is still readable at a glance.
- * e.g. "Jonathan Smith" → "J. Smith"
- *
- * @param {HTMLElement} pill
- * @returns {void}
- */
-/**
- * Shorten the displayed name on a DZ pill clone.
- * - If the volunteer has a suffix: abbreviate first name to initial
- *   and append the suffix — e.g. "Jonathan Smith Jr."  → "J. Smith Jr."
- * - If no suffix: show the full first name — no abbreviation needed.
+ * Show the seat form of the name on a DZ pill clone (3.4.0): "Last, F."
+ * (with any suffix after the last name), from the pill's data attributes.
  *
  * @param {HTMLElement} pill
  * @returns {void}
  */
 function _abbreviatePillName(pill) {
   const nameEl = pill.querySelector('.pill-name');
-  if (!nameEl) return;
-  const suffix = pill.dataset.suffix || '';
-  const parts  = nameEl.textContent.trim().split(' ');
-  if (parts.length < 2) return;
-  const abbreviated = `${parts[0].charAt(0)}. ${parts.slice(1).join(' ')}`;
-  nameEl.textContent = suffix ? `${abbreviated} ${suffix}` : abbreviated;
+  if (nameEl) nameEl.textContent = seatName(pill);
 }
 /**
  * Clear the inline position and transform styles that agnostic-draggable
@@ -430,26 +368,22 @@ function _resetPillTransform(pill) {
  * @returns {HTMLElement}
  */
 /**
- * Sort all regular volunteer dropzone elements within a shift dropzone area
- * by the name of their occupying pill — last name then first name,
- * case-insensitive. Empty slots float to the bottom of the group.
- * KM and KA slots are never moved.
+ * Sort the seats of one role at a location (3.4.0: its .sched-role-group)
+ * by the name of the person in them — last name then first name (the pool
+ * order). Empty seats float to the bottom of the group. Roles never mix:
+ * each role's seats stay in their own group, leads first.
  *
- * Relies on `dataset.lastName` / `dataset.firstName` being present on
- * every DZ pill, propagated automatically through cloneNode(true) from
- * the pool pill built in schedulerDomActions.js.
+ * Relies on `dataset.sortOrder` being present on every DZ pill, propagated
+ * through cloneNode(true) from the pool pill built in schedulerDomActions.js.
  *
- * @param {HTMLElement} dz - Any dropzone element within the target area.
+ * @param {HTMLElement} dz - Any seat of the role group to sort.
  * @returns {void}
  */
 function _sortDzAreaByName(dz) {
-  const area = dz.closest('.sched-dropzone-area');
+  const area = dz.closest('.sched-role-group');
   if (!area) return;
 
-  // Only regular volunteer slots — KM / KA stay pinned at their fixed positions.
-  const volDzs = [
-    ...area.querySelectorAll('.scheduler-dropzone:not(.dz-keyman):not(.dz-keyman-asst)'),
-  ];
+  const volDzs = [...area.querySelectorAll(':scope > .scheduler-dropzone')];
   if (volDzs.length < 2) return;
 
   const filled = volDzs.filter((d) => d.querySelector('.name-pill'));
@@ -473,6 +407,31 @@ function _clonePill(poolPill) {
   clone.querySelector('.pill-assign-badge')?.remove();
   _abbreviatePillName(clone);
   return clone;
+}
+
+/**
+ * Move a seated pill to another empty seat, as if it had been dragged there
+ * (3.4.0, the context menu's Change role): the same events fire, so the
+ * crew box, role box, conflict box and save all run as for a drop.
+ *
+ * @param {HTMLElement} pill - A pill in a seat (not a pool pill).
+ * @param {HTMLElement} dz   - An empty seat.
+ * @returns {void}
+ */
+export function movePillToSeat(pill, dz) {
+  const fromDz = pill.parentElement?.classList.contains('scheduler-dropzone')
+    ? pill.parentElement : null;
+  if (!fromDz || dz.querySelector('.name-pill')) return;
+  dz.appendChild(pill);
+  _resetPillTransform(pill);
+  _sortDzAreaByName(dz);
+  _sortDzAreaByName(fromDz);
+  document.dispatchEvent(new CustomEvent('scheduler:slotUnassigned', {
+    detail: { pill, fromDz, record: false },
+  }));
+  document.dispatchEvent(new CustomEvent('scheduler:slotAssigned', {
+    detail: { pill, dz, record: true, fromDz },
+  }));
 }
 
 // Expose so schedulerDomActions can run a post-load sort pass after

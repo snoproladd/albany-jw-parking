@@ -962,9 +962,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const shiftCancelBtn = document.getElementById("shiftCancelBtn");
     const shiftDeleteBtn = document.getElementById("shiftDeleteBtn");
     const shiftFormClose = document.getElementById("shiftFormClose");
-    const shiftHasKeyman = document.getElementById("shiftHasKeyman");
-    const shiftHasKeymanAsst = document.getElementById("shiftHasKeymanAsst");
-    const shiftKeymanGroup = document.getElementById("shiftKeymanGroup");
     const shiftDoubleBookingGroup = document.getElementById("shiftDoubleBookingGroup");
     const shiftAllowDoubleBooking = document.getElementById("shiftAllowDoubleBooking");
     const shiftDoubleBookingCrews = document.getElementById("shiftDoubleBookingCrews");
@@ -1102,11 +1099,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!shiftEditId.value) refreshSmsCodeSuggestion();
     });
 
-    // Meeting toggle — show/hide dept group, KM/KA group, and re-suggest
+    // Meeting toggle — show/hide dept group and double booking, and re-suggest
     shiftIsMeeting?.addEventListener("change", () => {
       const isMeeting = shiftIsMeeting.checked;
       shiftDeptGroup?.classList.toggle("d-none", isMeeting);
-      shiftKeymanGroup?.classList.toggle("d-none", isMeeting);
       shiftDoubleBookingGroup?.classList.toggle("d-none", isMeeting);
       if (!shiftEditId.value) {
         codeAutoSuggested = false;
@@ -1123,21 +1119,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     /**
-     * When the Keyman toggle changes, enforce the KA-requires-KM rule:
-     * disabling KM also disables and unchecks KA.
-     */
-    shiftHasKeyman?.addEventListener("change", () => {
-      if (!shiftHasKeyman.checked) {
-        if (shiftHasKeymanAsst) {
-          shiftHasKeymanAsst.checked = false;
-          shiftHasKeymanAsst.disabled = true;
-        }
-      } else {
-        if (shiftHasKeymanAsst) shiftHasKeymanAsst.disabled = false;
-      }
-    });
-
-    /**
      * Reset the shift form to a clean add-mode state.
      */
     function resetShiftForm() {
@@ -1151,12 +1132,6 @@ document.addEventListener("DOMContentLoaded", () => {
       shiftSmsCode.value = "";
       shiftNotes.value = "";
       shiftInvitable.checked = false;
-      if (shiftHasKeyman) shiftHasKeyman.checked = true;
-      if (shiftHasKeymanAsst) {
-        shiftHasKeymanAsst.checked = true;
-        shiftHasKeymanAsst.disabled = false;
-      }
-      shiftKeymanGroup?.classList.remove("d-none");
       shiftDoubleBookingGroup?.classList.remove("d-none");
       setDoubleBooking([]);
       codeAutoSuggested = false;
@@ -1195,13 +1170,6 @@ document.addEventListener("DOMContentLoaded", () => {
         shiftSmsCode.value = btn.dataset.smsCode || "";
         shiftNotes.value = btn.dataset.notes || "";
         shiftInvitable.checked = btn.dataset.invitable === "true";
-        const hasKm = btn.dataset.hasKeyman !== "false";
-        if (shiftHasKeyman) shiftHasKeyman.checked = hasKm;
-        if (shiftHasKeymanAsst) {
-          shiftHasKeymanAsst.checked = btn.dataset.hasKeymanAsst !== "false";
-          shiftHasKeymanAsst.disabled = !hasKm;
-        }
-        shiftKeymanGroup?.classList.toggle("d-none", isMtg);
         shiftDoubleBookingGroup?.classList.toggle("d-none", isMtg);
         setDoubleBooking(
           String(btn.dataset.doubleBooking || "")
@@ -1270,8 +1238,6 @@ document.addEventListener("DOMContentLoaded", () => {
           notes:         shiftNotes.value.trim() || null,
           invitable:       shiftInvitable.checked,
           is_meeting:      isMeeting,
-          has_keyman:      isMeeting ? false : (shiftHasKeyman?.checked ?? true),
-          has_keyman_asst: isMeeting ? false : (shiftHasKeymanAsst?.checked ?? true),
           // Crews this shift may overlap with in the Scheduler (3.1.0).
           double_booking_category_ids: isMeeting ? [] : getDoubleBooking(),
           allow_same_crew: isMeeting ? false : !!shiftAllowSameCrew?.checked,
@@ -1324,9 +1290,191 @@ document.addEventListener("DOMContentLoaded", () => {
     const assignSaveBtnLabel = document.getElementById("assignSaveBtnLabel");
     const assignCancelBtn = document.getElementById("assignCancelBtn");
     const assignFormClose = document.getElementById("assignFormClose");
-    const assignVolNeed = document.getElementById("assignVolNeed");
-    const assignVolMin = document.getElementById("assignVolMin");
-    const assignVolMax = document.getElementById("assignVolMax");
+    const assignRoles = document.getElementById("assignRoles");
+    const assignAddRoleBtn = document.getElementById("assignAddRoleBtn");
+    const assignRolesTotal = document.getElementById("assignRolesTotal");
+
+    /**
+     * The department's active crew roles (3.4.0), from #timelinesCrewRolesJson.
+     * @type {Array<{ id: number, categoryId: number|null, name: string,
+     *                shortLabel: string, tier: string, defaultCount: number }>}
+     */
+    const crewRoles = (() => {
+      try {
+        const list = JSON.parse(document.getElementById("timelinesCrewRolesJson")?.textContent || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    })();
+    const TIER_RANK = { lead: 0, assistant: 1, member: 2 };
+
+    /** Crew of the shift the form is open for. @type {number|null} */
+    let assignCategoryId = null;
+
+    /**
+     * Roles the location form offers for a crew: its own, then the
+     * department-wide ones; leads first.
+     *
+     * @param {number|null} categoryId
+     * @returns {typeof crewRoles}
+     */
+    function rolesForCrew(categoryId) {
+      return crewRoles
+        .filter((r) => r.categoryId === categoryId || r.categoryId === null)
+        .sort(
+          (a, b) =>
+            (a.categoryId === null) - (b.categoryId === null) ||
+            TIER_RANK[a.tier] - TIER_RANK[b.tier],
+        );
+    }
+
+    /**
+     * Number input for a role row.
+     *
+     * @param {string} cls
+     * @param {number|null} value
+     * @param {string} label - Accessible name.
+     * @returns {HTMLInputElement}
+     */
+    function numInput(cls, value, label) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.max = "999";
+      input.className = `form-control form-control-sm ${cls}`;
+      input.value = value != null && value !== 0 ? String(value) : value === 0 ? "0" : "";
+      input.setAttribute("aria-label", label);
+      input.addEventListener("input", updateRolesTotal);
+      return input;
+    }
+
+    /**
+     * Add one role row to the location form (3.4.0).
+     *
+     * @param {{ role_id?: number, min?: number, target?: number, max?: number }} [row]
+     * @returns {void}
+     */
+    function addRoleRow(row = {}) {
+      const options = rolesForCrew(assignCategoryId);
+      const tr = document.createElement("tr");
+      const tdRole = document.createElement("td");
+      const select = document.createElement("select");
+      select.className = "form-select form-select-sm assign-role-id";
+      select.setAttribute("aria-label", "Role");
+      for (const r of options) {
+        const opt = document.createElement("option");
+        opt.value = String(r.id);
+        opt.textContent = r.categoryId === null ? `${r.name} (${r.shortLabel}) — department` : `${r.name} (${r.shortLabel})`;
+        select.append(opt);
+      }
+      // A role no longer offered (retired, or another crew's) stays visible.
+      if (row.role_id && !options.some((r) => r.id === row.role_id)) {
+        const opt = document.createElement("option");
+        opt.value = String(row.role_id);
+        opt.textContent = "Retired role (remove or change)";
+        select.append(opt);
+      }
+      if (row.role_id) select.value = String(row.role_id);
+      select.addEventListener("change", updateRolesTotal);
+      tdRole.append(select);
+
+      const cells = [
+        numInput("assign-role-min", row.min ?? null, "Min"),
+        numInput("assign-role-target", row.target ?? null, "Target"),
+        numInput("assign-role-max", row.max ?? null, "Max"),
+      ].map((input) => {
+        const td = document.createElement("td");
+        td.className = "assign-role-num";
+        td.append(input);
+        return td;
+      });
+
+      const tdRemove = document.createElement("td");
+      tdRemove.className = "text-end";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-outline-danger btn-sm";
+      remove.setAttribute("aria-label", "Remove this role");
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-xmark";
+      remove.append(icon);
+      remove.addEventListener("click", () => {
+        tr.remove();
+        updateRolesTotal();
+      });
+      tdRemove.append(remove);
+
+      tr.append(tdRole, ...cells, tdRemove);
+      assignRoles.append(tr);
+      updateRolesTotal();
+    }
+
+    /**
+     * The role rows as the server takes them: Max defaults to Target (or
+     * Min) when left empty. Blank numbers count as 0.
+     *
+     * @returns {Array<{ role_id: number, min: number, target: number, max: number }>}
+     */
+    function collectRoles() {
+      return Array.from(assignRoles.querySelectorAll("tr")).map((tr) => {
+        const val = (cls) => {
+          const v = tr.querySelector(`.${cls}`)?.value ?? "";
+          return v === "" ? null : Math.max(0, Number(v) || 0);
+        };
+        const min = val("assign-role-min") ?? 0;
+        const target = val("assign-role-target") ?? min;
+        const max = val("assign-role-max") ?? Math.max(target, min);
+        return {
+          role_id: Number(tr.querySelector(".assign-role-id")?.value),
+          min,
+          target,
+          max,
+        };
+      }).filter((r) => r.role_id > 0);
+    }
+
+    /**
+     * Show the location's totals under the role rows.
+     *
+     * @returns {void}
+     */
+    function updateRolesTotal() {
+      const rows = collectRoles();
+      const sum = (k) => rows.reduce((t, r) => t + r[k], 0);
+      assignRolesTotal.textContent = rows.length
+        ? `Location total: Min ${sum("min")} · Target ${sum("target")} · Max ${sum("max")} seats`
+        : "No seats: this location won't show in the Scheduler.";
+    }
+
+    /**
+     * Fill the role rows: an existing location's, or for a new one the
+     * crew's roles that have a default count, plus one empty row of its
+     * first member role.
+     *
+     * @param {Array<{ role_id: number, min: number, target: number, max: number }>|null} rows
+     * @returns {void}
+     */
+    function fillRoleRows(rows) {
+      assignRoles.replaceChildren();
+      if (rows) {
+        rows.forEach((r) => addRoleRow(r));
+      } else {
+        const options = rolesForCrew(assignCategoryId);
+        options
+          .filter((r) => r.categoryId !== null && r.defaultCount > 0)
+          .forEach((r) => addRoleRow({ role_id: r.id, min: r.defaultCount, target: r.defaultCount, max: r.defaultCount }));
+        const member = options.find((r) => r.tier === "member");
+        if (member) addRoleRow({ role_id: member.id });
+      }
+      updateRolesTotal();
+    }
+
+    assignAddRoleBtn.addEventListener("click", () => {
+      const used = new Set(collectRoles().map((r) => r.role_id));
+      const next = rolesForCrew(assignCategoryId).find((r) => !used.has(r.id));
+      addRoleRow(next ? { role_id: next.id } : {});
+    });
 
     document.querySelectorAll(".add-assignment-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1338,9 +1486,8 @@ document.addEventListener("DOMContentLoaded", () => {
         assignLocTask.disabled = false;
         assignLocTask.value = "";
         assignLocationNote.classList.add("d-none");
-        if (assignVolMin) assignVolMin.value = "";
-        if (assignVolNeed) assignVolNeed.value = "";
-        if (assignVolMax) assignVolMax.value = "";
+        assignCategoryId = btn.dataset.categoryId ? Number(btn.dataset.categoryId) : null;
+        fillRoleRows(null);
         assignNotes.value = "";
         assignFormStatus.innerHTML = "";
         assignFormTitle.textContent = `Assign to: ${btn.dataset.shiftLabel}`;
@@ -1358,15 +1505,19 @@ document.addEventListener("DOMContentLoaded", () => {
         assignShiftId.value = "";
         assignLocTask.disabled = true;
         assignLocationNote.classList.remove("d-none");
-        if (assignVolMin) assignVolMin.value = btn.dataset.volMin || "";
-        if (assignVolNeed)
-          assignVolNeed.value = btn.dataset.volunteerNeed || "";
-        if (assignVolMax) assignVolMax.value = btn.dataset.volMax || "";
+        assignCategoryId = btn.dataset.categoryId ? Number(btn.dataset.categoryId) : null;
+        let rows = [];
+        try {
+          rows = JSON.parse(btn.dataset.roles || "[]");
+        } catch {
+          rows = [];
+        }
+        fillRoleRows(Array.isArray(rows) ? rows : []);
         assignNotes.value = btn.dataset.notes || "";
         assignFormStatus.innerHTML = "";
         assignFormTitle.textContent = `Edit — ${btn.dataset.locationName}${btn.dataset.shiftLabel ? ` (${btn.dataset.shiftLabel})` : ""}`;
         assignSaveBtnLabel.textContent = "Save";
-        openPanel(assignFormPanel, assignVolNeed || assignNotes);
+        openPanel(assignFormPanel, assignRoles.querySelector("input") || assignNotes);
       });
     });
 
@@ -1382,24 +1533,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const editId = assignEditId.value ? Number(assignEditId.value) : null;
 
         if (editId) {
-          // Edit mode — update volunteer_need, vol_min, vol_max and notes.
-          // Lower numbers can take people off the Scheduler: ask first (3.1.0).
+          // Edit mode — the location's seats by role (3.4.0) and notes.
+          // Fewer seats can take people off the Scheduler: ask first (3.1.0).
           try {
             const saved = await putWithSlotCheck(
               `/oversight/tools/timelines/assignments/${editId}`,
               {
-                volunteer_need:
-                  assignVolNeed?.value !== ""
-                    ? Number(assignVolNeed?.value)
-                    : null,
-                vol_min:
-                  assignVolMin?.value !== ""
-                    ? Number(assignVolMin?.value)
-                    : null,
-                vol_max:
-                  assignVolMax?.value !== ""
-                    ? Number(assignVolMax?.value)
-                    : null,
+                roles: collectRoles(),
                 notes: assignNotes.value.trim() || null,
               },
               assignFormStatus,
@@ -1427,18 +1567,7 @@ document.addEventListener("DOMContentLoaded", () => {
               apiFetch("/oversight/tools/timelines/assignments", "POST", {
                 shift_id: Number(assignShiftId.value),
                 location_task_id: locationTaskId,
-                volunteer_need:
-                  assignVolNeed?.value !== ""
-                    ? Number(assignVolNeed?.value)
-                    : null,
-                vol_min:
-                  assignVolMin?.value !== ""
-                    ? Number(assignVolMin?.value)
-                    : null,
-                vol_max:
-                  assignVolMax?.value !== ""
-                    ? Number(assignVolMax?.value)
-                    : null,
+                roles: collectRoles(),
                 notes: assignNotes.value.trim() || null,
               }),
             ),

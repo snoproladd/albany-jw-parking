@@ -43,6 +43,16 @@ import {
 } from "./schedulerConflicts.js";
 
 import { initContextMenu } from "./schedulerContextMenu.js";
+
+import {
+  roleOfDz,
+  meetsRequirement,
+  findLowerSeat,
+  canAssignPositions,
+  pillFirstLast,
+  lastFirst,
+  setPillDuty,
+} from "./schedulerRoles.js";
 import { createPublishButton, setPublishCurrentDayId } from "./schedulerPublish.js";
 
 import {
@@ -288,14 +298,18 @@ export async function initDomActions() {
   //   - Blackout conflicts: modal with Place Anyway
   //   - Place Anyway: auto-note saved to DB, badge applied to pill
   //   - Silent load (record=false): apply saved note badge if present
+  // Role requirement (3.4.0): after the crew box, a seat whose role needs a
+  // permission or position the person lacks opens the role box — Return to
+  // Pool, Upgrade (give a position that meets it), or a lower seat.
   document.addEventListener("scheduler:slotAssigned", async (e) => {
     const {
       pill,
-      dz,
       record,
       note: loadedNote,
       fromDz: priorDz = null,
     } = e.detail;
+    /** The seat being filled; the role box can move it to a lower seat. */
+    let dz = e.detail.dz;
     const volId = Number(pill.dataset.id);
     const shiftStart = Number(dz.dataset.shiftStartMins);
     const shiftEnd = Number(dz.dataset.shiftEndMins);
@@ -319,9 +333,8 @@ export async function initDomActions() {
     delete pill.dataset.conflictNote;
     delete pill.dataset.blackoutNote;
 
-    const volName =
-      pill.querySelector(".pill-name")?.textContent?.trim() ||
-      "This volunteer";
+    // "First Last" for sentences (the pill itself reads "Last, First").
+    const volName = pillFirstLast(pill);
 
     /**
      * Undo this drop on the page only (Return to Pool): a move goes back
@@ -358,6 +371,29 @@ export async function initDomActions() {
     if (shiftCrew && volRow && !isOnCrew(volRow, shiftCrew.id)) {
       addToCrew = await _showCrewModal(volName, shiftCrew);
       if (!addToCrew) {
+        cancelDrop();
+        return;
+      }
+    }
+
+    // Role requirement (3.4.0): the seat's role may need a permission or a
+    // position. The server checks the same thing.
+    let upgradePositionId = null;
+    const seatRole = roleOfDz(dz);
+    if (seatRole?.requirement && !meetsRequirement(volRow, seatRole.requirement)) {
+      const lowerDz = findLowerSeat(dz, volRow);
+      const choice = await _showRoleRequirementModal(volName, seatRole, lowerDz);
+      if (choice.action === "upgrade") {
+        upgradePositionId = choice.positionId;
+      } else if (choice.action === "lower" && lowerDz && !lowerDz.querySelector(".name-pill")) {
+        trackUnassign(dz);
+        const fromGroup = dz;
+        lowerDz.appendChild(pill);
+        sortDzAreaByName(lowerDz);
+        sortDzAreaByName(fromGroup);
+        dz = lowerDz;
+        if (shiftStart > 0 && shiftEnd > 0) trackAssign(volId, shiftStart, shiftEnd, dz);
+      } else {
         cancelDrop();
         return;
       }
@@ -401,11 +437,18 @@ export async function initDomActions() {
     if (record) {
       // For DZ→DZ moves: delete the old slot first, then insert the new one
       if (priorDz) await recordUnassign(pill, priorDz);
-      const saved = await recordAssign(pill, dz, noteToSave, { addToCrew });
+      const saved = await recordAssign(pill, dz, noteToSave, { addToCrew, upgradePositionId });
       if (saved.ok && saved.addedToCrew && volRow && shiftCrew) {
         // Now on the crew (3.3.0): keep the roster and badges in step.
         volRow.crews = [...(volRow.crews || []), shiftCrew.id];
         _addCrewBadges(volId);
+      }
+      if (saved.ok && upgradePositionId && volRow && seatRole?.requirement) {
+        // Now holds the position (3.4.0): later drops won't ask again.
+        volRow.positionIds = [...(volRow.positionIds || []), upgradePositionId];
+        if (seatRole.requirement.kind === "permission" && seatRole.requirement.permissionKey) {
+          volRow.rolePermissions = [...(volRow.rolePermissions || []), seatRole.requirement.permissionKey];
+        }
       }
       if (!saved.ok) {
         // The server refused the slot (3.1.0, TODO #11): take the pill back
@@ -712,6 +755,189 @@ export async function initDomActions() {
       modalEl.addEventListener("hidden.bs.modal", () => {
         modalEl.remove();
         resolveOnce(addChosen);
+      });
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+  }
+
+  /**
+   * The role box (3.4.0): the seat's role needs a permission or a position
+   * the person doesn't have. There is no Place Anyway. Choices:
+   *   - Return to Pool;
+   *   - Upgrade — give them a position that meets the requirement (people
+   *     who can assign positions; the positions are fetched when the box
+   *     opens, each one they can't give is shown with why); the position is
+   *     kept even if the placement is undone;
+   *   - Place as <lower role> — the first empty seat of a lower role at the
+   *     same location that they do qualify for (only when there is one).
+   * Resolves once the box has finished closing. Built with textContent, so
+   * names are never parsed as HTML.
+   *
+   * @param {string} volName - "First Last".
+   * @param {import("./schedulerRoles.js").SeatRole} role
+   * @param {HTMLElement|null} lowerDz
+   * @returns {Promise<{ action: "pool"|"upgrade"|"lower", positionId?: number }>}
+   */
+  function _showRoleRequirementModal(volName, role, lowerDz) {
+    return new Promise((resolve) => {
+      const firstName = volName.split(" ")[0] || volName;
+      const req = role.requirement;
+      const mayUpgrade = canAssignPositions();
+      const lowerRole = lowerDz ? roleOfDz(lowerDz) : null;
+      /** @type {{ action: "pool"|"upgrade"|"lower", positionId?: number }} */
+      let choice = { action: "pool" };
+
+      const modalEl = document.createElement("div");
+      modalEl.className = "modal fade";
+      modalEl.setAttribute("tabindex", "-1");
+      modalEl.setAttribute("aria-labelledby", "sched-role-title");
+
+      const dialog = document.createElement("div");
+      dialog.className = "modal-dialog modal-dialog-centered";
+      const content = document.createElement("div");
+      content.className = "modal-content";
+
+      const header = document.createElement("div");
+      header.className = "modal-header";
+      const title = document.createElement("h5");
+      title.className = "modal-title";
+      title.id = "sched-role-title";
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-user-shield text-warning me-2";
+      icon.setAttribute("aria-hidden", "true");
+      title.append(icon, `Can't take the ${role.name} seat`);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "btn-close";
+      close.setAttribute("data-bs-dismiss", "modal");
+      close.setAttribute("aria-label", "Close");
+      header.append(title, close);
+
+      const body = document.createElement("div");
+      body.className = "modal-body";
+      const what = document.createElement("p");
+      what.className = "mb-2";
+      const who = document.createElement("strong");
+      who.textContent = volName;
+      const roleName = document.createElement("strong");
+      roleName.textContent = role.name;
+      const need = document.createElement("strong");
+      // "…someone who can lead shifts." reads better than "…can Lead shifts."
+      const label = req?.label || "";
+      need.textContent = req?.kind === "permission"
+        ? label.charAt(0).toLowerCase() + label.slice(1)
+        : label;
+      what.append(
+        who,
+        " can't take the ",
+        roleName,
+        req?.kind === "position" ? " seat — it needs the " : " seat — it needs someone who can ",
+        need,
+        req?.kind === "position" ? " position." : ".",
+      );
+      body.append(what);
+
+      /** @type {HTMLSelectElement|null} */
+      let picker = null;
+      /** @type {HTMLButtonElement|null} */
+      let upgradeBtn = null;
+      const how = document.createElement("p");
+      how.className = "mb-0 small text-muted";
+      if (mayUpgrade) {
+        how.textContent = "Loading positions…";
+        const pickWrap = document.createElement("div");
+        pickWrap.className = "mt-2 d-none";
+        const pickLabel = document.createElement("label");
+        pickLabel.className = "form-label small mb-1";
+        pickLabel.htmlFor = "sched-role-upgrade";
+        pickLabel.textContent = `Give ${firstName} the position`;
+        picker = document.createElement("select");
+        picker.className = "form-select form-select-sm";
+        picker.id = "sched-role-upgrade";
+        pickWrap.append(pickLabel, picker);
+        body.append(how, pickWrap);
+
+        fetch(`/api/scheduler/roles/${role.id}/upgrade-options`)
+          .then((r) => r.json())
+          .then((data) => {
+            const options = data.success ? data.options || [] : [];
+            const usable = options.filter((o) => !o.reason);
+            if (usable.length === 0) {
+              how.textContent = options.length
+                ? `You can't give the positions that can do this: ${options[0].reason}`
+                : "No position in this department gives that.";
+              return;
+            }
+            for (const o of usable) {
+              const opt = document.createElement("option");
+              opt.value = String(o.id);
+              opt.textContent = o.name;
+              picker.append(opt);
+            }
+            how.textContent = `${firstName} keeps the position even if you undo this placement.`;
+            if (usable.length > 1) pickWrap.classList.remove("d-none");
+            if (upgradeBtn) {
+              upgradeBtn.textContent = usable.length > 1
+                ? `Give position and place`
+                : `Give ${firstName} the ${usable[0].name} position`;
+              upgradeBtn.disabled = false;
+            }
+          })
+          .catch(() => {
+            how.textContent = "Couldn't load the positions. Try again, or use Positions → People.";
+          });
+      } else {
+        how.textContent = "Someone who can assign positions can give them what this seat needs (Positions → People).";
+        body.append(how);
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "modal-footer";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "btn btn-outline-secondary";
+      back.textContent = "Return to Pool";
+      back.addEventListener("click", () => {
+        choice = { action: "pool" };
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+      });
+      footer.append(back);
+
+      if (lowerRole) {
+        const lower = document.createElement("button");
+        lower.type = "button";
+        lower.className = mayUpgrade ? "btn btn-outline-primary" : "btn btn-primary";
+        lower.textContent = `Place as ${lowerRole.name}`;
+        lower.addEventListener("click", () => {
+          choice = { action: "lower" };
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        footer.append(lower);
+      }
+
+      if (mayUpgrade) {
+        upgradeBtn = document.createElement("button");
+        upgradeBtn.type = "button";
+        upgradeBtn.className = "btn btn-primary";
+        upgradeBtn.textContent = "Give position and place";
+        upgradeBtn.disabled = true;
+        upgradeBtn.addEventListener("click", () => {
+          const positionId = Number(picker?.value);
+          if (!positionId) return;
+          choice = { action: "upgrade", positionId };
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        footer.append(upgradeBtn);
+      }
+
+      content.append(header, body, footer);
+      dialog.append(content);
+      modalEl.append(dialog);
+      document.body.appendChild(modalEl);
+
+      modalEl.addEventListener("hidden.bs.modal", () => {
+        modalEl.remove();
+        resolve(choice);
       });
       bootstrap.Modal.getOrCreateInstance(modalEl).show();
     });
@@ -1064,10 +1290,10 @@ export async function initDomActions() {
       pill.dataset.hasNote             = v.has_note ? "1" : "0";
       pill.dataset.pendingConstraints  = String(v.pending_constraints || 0);
 
-      // Name row
+      // Name row — "Last, First" (3.4.0), matching the last-name sort.
       const nameSpan = document.createElement("span");
       nameSpan.classList.add("pill-name");
-      nameSpan.textContent = `${v.firstName} ${v.lastName}`;
+      nameSpan.textContent = lastFirst(v);
       pill.appendChild(nameSpan);
 
       // Crew badge row — one badge per assigned crew; intake note badge if present
@@ -1733,16 +1959,6 @@ export async function initDomActions() {
 
         if (subCols[0] === null || locValues.every((l) => !l.name)) {
           // No named locations — single block spanning all dept sub-columns
-          const aggMin = locValues.reduce((s, l) => s + (l.vol_min || 0), 0);
-          const aggIdeal = locValues.reduce(
-            (s, l) => s + (l.vol_ideal || 0),
-            0,
-          );
-          const aggMax = locValues.reduce(
-            (s, l) => s + (l.vol_max || aggIdeal),
-            0,
-          );
-
           const block = _makeShiftBlockEl(
             shift,
             deptKey,
@@ -1752,13 +1968,12 @@ export async function initDomActions() {
           );
           block.dataset.subcol = "all";
           block.dataset.assignmentId = String(locValues[0]?.id ?? "");
+          // Seats belong to one location (3.4.0): the first one's roles.
+          // (Before, every unnamed location's numbers were added up onto the
+          // first location's id, which the server then refused past its own.)
           _appendDropzones(
             block,
-            !!shift.has_keyman,
-            !!shift.has_keyman_asst,
-            aggMin,
-            aggIdeal,
-            aggMax,
+            locValues[0]?.roles || [],
             locValues[0]?.id ?? null,
             startMins,
             endMins,
@@ -1770,10 +1985,6 @@ export async function initDomActions() {
             if (!loc.name) continue;
             const subIdx = subCols.indexOf(loc.name);
             if (subIdx === -1) continue;
-
-            const min = loc.vol_min || 0;
-            const ideal = loc.vol_ideal || 0;
-            const max = loc.vol_max || ideal;
 
             const block = _makeShiftBlockEl(
               shift,
@@ -1787,11 +1998,7 @@ export async function initDomActions() {
             block.dataset.locationName = loc.name;
             _appendDropzones(
               block,
-              !!shift.has_keyman,
-              !!shift.has_keyman_asst,
-              min,
-              ideal,
-              max,
+              loc.roles || [],
               loc.id ?? null,
               startMins,
               endMins,
@@ -2523,16 +2730,15 @@ export async function initDomActions() {
   }
 
   /**
-   * Build and append a dropzone area into a shift block.
-   * KM/KA leadership slots are prepended based on per-shift flags,
-   * followed by regular volunteer slots color-coded by min/ideal/max tier.
+   * Build and append a location's seats into a shift block (3.4.0): one
+   * .sched-role-group per crew role, in the order the server sends them
+   * (leads, assistants, then members), each with the role's Max seats.
+   * Lead and assistant seats show the role's short label; member seats are
+   * coloured required / ideal / extra by the role's Min / Target, and show
+   * their short label only when the location has more than one member role.
    *
    * @param {HTMLElement} block
-   * @param {boolean}     hasKeyman      - Whether this shift has a Keyman slot.
-   * @param {boolean}     hasKeymanAsst  - Whether this shift has a Keyman Assistant slot.
-   * @param {number}      min
-   * @param {number}      ideal
-   * @param {number}      max
+   * @param {Array<object>} roles        - The location's roles (getSchedulerData() SchedulerRoleSeats).
    * @param {number|null} assignmentId   - The schedule_assignments.id for persistence.
    * @param {number}      shiftStartMins - Shift start in minutes from midnight.
    * @param {number}      shiftEndMins   - Shift end in minutes from midnight.
@@ -2540,11 +2746,7 @@ export async function initDomActions() {
    */
   function _appendDropzones(
     block,
-    hasKeyman,
-    hasKeymanAsst,
-    min,
-    ideal,
-    max,
+    roles,
     assignmentId,
     shiftStartMins,
     shiftEndMins,
@@ -2552,100 +2754,108 @@ export async function initDomActions() {
     const dzArea = document.createElement("div");
     dzArea.classList.add("sched-dropzone-area");
 
-    if (hasKeyman) {
-      const kmDz = _makeDropzoneEl(
-        "keyman",
-        "dz-keyman",
-        assignmentId,
-        "keyman",
-        0,
-        shiftStartMins,
-        shiftEndMins,
-      );
-      dzArea.appendChild(kmDz);
-      makeDroppable(kmDz, {}, { "droppable:drop": onDrop });
-    }
+    const seated = (roles || []).filter((r) => r.max > 0);
+    const memberRoles = seated.filter((r) => r.tier === "member").length;
 
-    if (hasKeymanAsst) {
-      const kaDz = _makeDropzoneEl(
-        "keyman_asst",
-        "dz-keyman-asst",
-        assignmentId,
-        "keyman_asst",
-        0,
-        shiftStartMins,
-        shiftEndMins,
-      );
-      dzArea.appendChild(kaDz);
-      makeDroppable(kaDz, {}, { "droppable:drop": onDrop });
-    }
-
-    // KM and KA count toward the shift total, so subtract them from the
-    // volunteer slot budget to keep the aggregate at min/ideal/max.
-    const leaderCount = (hasKeyman ? 1 : 0) + (hasKeymanAsst ? 1 : 0);
-    const volMin   = Math.max(0, min   - leaderCount);
-    const volIdeal = Math.max(0, ideal - leaderCount);
-    const volMax   = Math.max(0, max   - leaderCount);
-
-    if (volMax === 0 && leaderCount === 0) {
+    if (seated.length === 0 || assignmentId == null) {
       const hint = document.createElement("p");
       hint.classList.add("sched-no-slots-hint");
       hint.textContent = "No slots defined";
       dzArea.appendChild(hint);
     } else {
-      for (let i = 0; i < volMax; i++) {
-        let dzClass;
-        if (i < volMin) dzClass = "dz-required";
-        else if (i < volIdeal) dzClass = "dz-ideal";
-        else dzClass = "dz-extra";
+      for (const role of seated) {
+        const group = document.createElement("div");
+        group.classList.add("sched-role-group");
+        group.dataset.roleId = String(role.id);
+        const showLabel = role.tier !== "member" || memberRoles > 1;
 
-        const dz = _makeDropzoneEl(
-          null,
-          dzClass,
-          assignmentId,
-          "volunteer",
-          i,
-          shiftStartMins,
-          shiftEndMins,
-        );
-        dzArea.appendChild(dz);
-        makeDroppable(dz, {}, { "droppable:drop": onDrop });
+        for (let i = 0; i < role.max; i++) {
+          let dzClass;
+          if (role.tier === "lead") dzClass = "dz-role-lead";
+          else if (role.tier === "assistant") dzClass = "dz-role-assistant";
+          else if (i < role.min) dzClass = "dz-required";
+          else if (i < role.target) dzClass = "dz-ideal";
+          else dzClass = "dz-extra";
+
+          const dz = _makeDropzoneEl(
+            role,
+            dzClass,
+            assignmentId,
+            i,
+            shiftStartMins,
+            shiftEndMins,
+            showLabel,
+          );
+          group.appendChild(dz);
+          makeDroppable(dz, {}, { "droppable:drop": onDrop });
+        }
+        dzArea.appendChild(group);
       }
     }
 
     block.appendChild(dzArea);
   }
 
+  /** Pre-3.4.0 slot type of each tier, still written for one release. @type {Record<string, string>} */
+  const LEGACY_SLOT_TYPE = { lead: "keyman", assistant: "keyman_asst", member: "volunteer" };
+
   /**
-   * Create a single drop zone element.
+   * Create one seat (3.4.0): its role, requirement and position are kept in
+   * data-role-* / data-req-* / data-slot-index (read back by
+   * schedulerRoles.js roleOfDz()). The short label shown on the seat and on
+   * the pill in it comes from the --role-label custom property; a role with
+   * its own colour sets --role-color / --role-text. The tooltip names the
+   * role, its duties and what it needs.
    *
-   * @param {string|null} role         - data-role value, or null for regular slots.
+   * @param {object}      role         - SchedulerRoleSeats from getSchedulerData().
    * @param {string}      dzClass      - CSS modifier class.
-   * @param {number|null} assignmentId - schedule_assignments.id for this slot group.
-   * @param {string|null} slotType     - 'keyman' | 'keyman_asst' | 'volunteer'.
-   * @param {number|null} slotIndex    - 0-based position within the slot type.
+   * @param {number}      assignmentId - schedule_assignments.id of the location.
+   * @param {number}      slotIndex    - 0-based seat number within the role.
    * @param {number|null} [shiftStartMins] - Shift start minutes (for conflict detection).
    * @param {number|null} [shiftEndMins]   - Shift end minutes (for conflict detection).
+   * @param {boolean}     [showLabel]  - Show the role's short label on the seat.
    * @returns {HTMLElement}
    */
   function _makeDropzoneEl(
     role,
     dzClass,
     assignmentId,
-    slotType,
     slotIndex,
     shiftStartMins,
     shiftEndMins,
+    showLabel = false,
   ) {
     const dz = document.createElement("div");
-    dz.classList.add("scheduler-dropzone", dzClass);
-    if (role) dz.dataset.role = role;
-    if (assignmentId != null) dz.dataset.assignmentId = String(assignmentId);
-    if (slotType) dz.dataset.slotType = slotType;
-    if (slotIndex != null) dz.dataset.slotIndex = String(slotIndex);
+    dz.classList.add("scheduler-dropzone", dzClass, `dz-tier-${role.tier}`);
+    dz.dataset.assignmentId = String(assignmentId);
+    dz.dataset.roleId = String(role.id);
+    dz.dataset.roleName = role.name || "";
+    dz.dataset.roleShort = role.shortLabel || "";
+    dz.dataset.roleTier = role.tier;
+    dz.dataset.slotType = LEGACY_SLOT_TYPE[role.tier] || "volunteer";
+    dz.dataset.slotIndex = String(slotIndex);
+    if (role.requirement) {
+      dz.dataset.reqKind = role.requirement.kind;
+      if (role.requirement.permissionKey) dz.dataset.reqKey = role.requirement.permissionKey;
+      if (role.requirement.positionId) dz.dataset.reqPositionId = String(role.requirement.positionId);
+      dz.dataset.reqLabel = role.requirement.label || role.requirement.positionName || "";
+    }
     if (shiftStartMins != null)
       dz.dataset.shiftStartMins = String(shiftStartMins);
     if (shiftEndMins != null) dz.dataset.shiftEndMins = String(shiftEndMins);
+
+    dz.style.setProperty("--role-label", JSON.stringify(role.shortLabel || role.name || ""));
+    if (showLabel) dz.classList.add("dz-labelled");
+    if (role.color) {
+      dz.dataset.roleColor = role.color;
+      dz.style.setProperty("--role-color", role.color);
+      dz.style.setProperty("--role-text", window.CrewColors?.textFor(role.color) || "#000");
+    }
+
+    const tip = [role.name];
+    if (role.duties) tip.push(role.duties);
+    if (role.requirement) tip.push(`Needs: ${dz.dataset.reqLabel}`);
+    dz.title = tip.filter(Boolean).join(" — ");
     return dz;
   }
 
@@ -2800,12 +3010,16 @@ export async function initDomActions() {
       const loadedVolIds = new Set();
 
       for (const a of data.assignments) {
+        // Seats by role (3.4.0); a seat saved without a role falls back to
+        // its pre-3.4.0 slot type.
         const dz = _gridEl?.querySelector(
-          `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-slot-type="${a.slot_type}"][data-slot-index="${a.slot_index}"]`,
+          a.role_id
+            ? `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-role-id="${a.role_id}"][data-slot-index="${a.slot_index}"]`
+            : `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-slot-type="${a.slot_type}"][data-slot-index="${a.slot_index}"]`,
         );
         if (!dz) {
           console.warn(
-            `[scheduler] _loadDayAssignments: no DZ found for assignment_id=${a.schedule_assignment_id} slot_type=${a.slot_type} slot_index=${a.slot_index}`,
+            `[scheduler] _loadDayAssignments: no DZ found for assignment_id=${a.schedule_assignment_id} role_id=${a.role_id} slot_index=${a.slot_index}`,
           );
           continue;
         }
@@ -2820,7 +3034,7 @@ export async function initDomActions() {
           continue;
         }
 
-        silentlyPlacePill(pill, dz, a.id, a.note || null);
+        silentlyPlacePill(pill, dz, a.id, a.note || null, a.duty || null);
         loadedVolIds.add(a.volunteer_id);
       }
 
@@ -2831,13 +3045,11 @@ export async function initDomActions() {
         _recheckConflictBadges(volId);
       }
 
-      // Sort every restored dropzone area alphabetically by volunteer name,
-      // matching the order applied on interactive drops.
+      // Sort every restored role's seats alphabetically by volunteer name,
+      // matching the order applied on interactive drops (3.4.0: per role).
       if (_gridEl) {
-        for (const area of _gridEl.querySelectorAll(".sched-dropzone-area")) {
-          const firstDz = area.querySelector(
-            ".scheduler-dropzone:not(.dz-keyman):not(.dz-keyman-asst)",
-          );
+        for (const group of _gridEl.querySelectorAll(".sched-role-group")) {
+          const firstDz = group.querySelector(".scheduler-dropzone");
           if (firstDz) sortDzAreaByName(firstDz);
         }
       }

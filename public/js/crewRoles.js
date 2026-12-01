@@ -1,0 +1,405 @@
+/**
+ * @file public/js/crewRoles.js
+ * @description Crews page (Timelines → Manage Crews): the Roles box
+ * (3.4.0). Each crew's roles — the seats on its shifts — and the
+ * department-wide roles any crew can use, with a crew's own duties text for
+ * those.
+ *
+ * A role has a name and a short label (shown in texts, e.g. "K"), a tier
+ * underneath (lead / assistant / member: what the app does with it —
+ * leader rows, contacts, analysis), duties, an optional requirement (a
+ * permission or a position; the Scheduler won't seat someone without it), a
+ * default count (seats a new location gets), a colour (default: the
+ * crew's), an order and an active switch.
+ *
+ * Opened by `.crew-roles-btn` (data-id = crew id, empty for the
+ * department-wide roles). Reads and saves through /api/crew-roles; reloads
+ * the page when the box closes after a change, so the Roles column is
+ * current. Built with textContent, so names are never parsed as HTML.
+ */
+
+const panel = document.getElementById("crewRolesPanel");
+
+if (panel) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const titleEl = document.getElementById("crewRolesTitle");
+    const introEl = document.getElementById("crewRolesIntro");
+    const statusEl = document.getElementById("crewRolesStatus");
+    const listEl = document.getElementById("crewRolesList");
+    const sharedEl = document.getElementById("crewRolesShared");
+    const addBtn = document.getElementById("crewRoleAddBtn");
+    const form = /** @type {HTMLFormElement} */ (document.getElementById("crewRoleForm"));
+    const formTitle = document.getElementById("crewRoleFormTitle");
+    const f = {
+        id: /** @type {HTMLInputElement} */ (document.getElementById("crRoleId")),
+        name: /** @type {HTMLInputElement} */ (document.getElementById("crName")),
+        short: /** @type {HTMLInputElement} */ (document.getElementById("crShort")),
+        tier: /** @type {HTMLSelectElement} */ (document.getElementById("crTier")),
+        sortOrder: /** @type {HTMLInputElement} */ (document.getElementById("crSortOrder")),
+        defaultCount: /** @type {HTMLInputElement} */ (document.getElementById("crDefaultCount")),
+        duties: /** @type {HTMLTextAreaElement} */ (document.getElementById("crDuties")),
+        reqKind: /** @type {HTMLSelectElement} */ (document.getElementById("crReqKind")),
+        reqPermission: /** @type {HTMLSelectElement} */ (document.getElementById("crReqPermission")),
+        reqPermissionWrap: document.getElementById("crReqPermissionWrap"),
+        reqPosition: /** @type {HTMLSelectElement} */ (document.getElementById("crReqPosition")),
+        reqPositionWrap: document.getElementById("crReqPositionWrap"),
+        color: /** @type {HTMLInputElement} */ (document.getElementById("crColor")),
+        crewColor: /** @type {HTMLInputElement} */ (document.getElementById("crCrewColor")),
+        active: /** @type {HTMLInputElement} */ (document.getElementById("crActive")),
+        cancel: document.getElementById("crewRoleCancelBtn"),
+        save: /** @type {HTMLButtonElement} */ (document.getElementById("crewRoleSaveBtn")),
+    };
+
+    const TIER_LABEL = { lead: "Lead", assistant: "Assistant", member: "Member" };
+    const TIER_RANK = { lead: 0, assistant: 1, member: 2 };
+
+    /** The crew the box is open for; null = department-wide roles. @type {{ id: number, name: string, color: string }|null} */
+    let crew = null;
+    /** Last /api/crew-roles answer. @type {any} */
+    let data = null;
+    /** Something was saved; reload the page when the box closes. */
+    let changed = false;
+
+    /**
+     * Show a message above the list.
+     *
+     * @param {string} msg
+     * @param {"danger"|"success"} [type]
+     * @returns {void}
+     */
+    function showStatus(msg, type = "danger") {
+        const box = document.createElement("div");
+        box.className = `alert alert-${type} py-2 small`;
+        box.setAttribute("role", type === "danger" ? "alert" : "status");
+        box.textContent = msg;
+        statusEl.replaceChildren(box);
+    }
+
+    /**
+     * JSON request to the roles API; throws with the server's message.
+     *
+     * @param {string} url
+     * @param {"GET"|"POST"|"PUT"} method
+     * @param {object} [body]
+     * @returns {Promise<any>}
+     */
+    async function api(url, method = "GET", body = undefined) {
+        const res = await fetch(url, {
+            method,
+            headers: method === "GET" ? {} : { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.error || "Request failed.");
+        return json;
+    }
+
+    /**
+     * What a role needs, in words.
+     *
+     * @param {any} r
+     * @returns {string}
+     */
+    function needsText(r) {
+        if (r.requiredPermission) return r.requiredPermissionLabel || r.requiredPermission;
+        if (r.requiredPositionId) return `Position: ${r.requiredPositionName || r.requiredPositionId}`;
+        return "Anyone";
+    }
+
+    /**
+     * A small colour dot for a role (its own colour, else the crew's).
+     *
+     * @param {string|null} color
+     * @returns {HTMLElement}
+     */
+    function dot(color) {
+        const el = document.createElement("span");
+        el.className = "crew-dot me-1";
+        el.setAttribute("aria-hidden", "true");
+        const c = color || crew?.color || null;
+        if (c) window.CrewColors?.paint(el, c);
+        return el;
+    }
+
+    /**
+     * Fill the requirement pickers from the API answer (once per load).
+     *
+     * @returns {void}
+     */
+    function fillPickers() {
+        f.reqPermission.replaceChildren();
+        /** @type {Map<string, HTMLOptGroupElement>} */
+        const groups = new Map();
+        for (const p of data.permissions) {
+            if (!groups.has(p.category)) {
+                const g = document.createElement("optgroup");
+                g.label = p.category;
+                groups.set(p.category, g);
+                f.reqPermission.append(g);
+            }
+            const opt = document.createElement("option");
+            opt.value = p.key;
+            opt.textContent = p.label;
+            groups.get(p.category).append(opt);
+        }
+        f.reqPosition.replaceChildren();
+        for (const p of data.positions) {
+            const opt = document.createElement("option");
+            opt.value = String(p.id);
+            opt.textContent = p.name;
+            f.reqPosition.append(opt);
+        }
+    }
+
+    /**
+     * Show the permission or position picker for the chosen requirement.
+     *
+     * @returns {void}
+     */
+    function syncReqKind() {
+        f.reqPermissionWrap.classList.toggle("d-none", f.reqKind.value !== "permission");
+        f.reqPositionWrap.classList.toggle("d-none", f.reqKind.value !== "position");
+    }
+
+    /**
+     * Build a table of roles.
+     *
+     * @param {any[]} roles
+     * @param {{ editable: boolean, overrideFor?: number|null }} opts
+     *        editable: Edit buttons; overrideFor: a crew id, to show and edit
+     *        its duties text for these department-wide roles.
+     * @returns {HTMLElement}
+     */
+    function rolesTable(roles, { editable, overrideFor = null }) {
+        const table = document.createElement("table");
+        table.className = "table table-sm align-middle crew-roles-table";
+        const head = document.createElement("thead");
+        head.className = "table-light";
+        const hr = document.createElement("tr");
+        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", overrideFor ? "Duties for this crew" : "Duties", "Status", ""];
+        for (const c of cols) {
+            const th = document.createElement("th");
+            th.textContent = c;
+            if (c === "") {
+                const span = document.createElement("span");
+                span.className = "visually-hidden";
+                span.textContent = "Actions";
+                th.append(span);
+            }
+            hr.append(th);
+        }
+        head.append(hr);
+        const body = document.createElement("tbody");
+        for (const r of roles) {
+            const tr = document.createElement("tr");
+            if (!r.active) tr.className = "table-secondary text-muted";
+            const cells = [
+                String(r.sortOrder),
+                null,
+                r.shortLabel,
+                TIER_LABEL[r.tier] || r.tier,
+                needsText(r),
+                String(r.defaultCount),
+                null,
+                r.active ? (r.inUse ? `Active · ${r.inUse} location${r.inUse === 1 ? "" : "s"}` : "Active") : "Retired",
+                null,
+            ];
+            cells.forEach((text, i) => {
+                const td = document.createElement("td");
+                if (i === 1) {
+                    const strong = document.createElement("strong");
+                    strong.textContent = r.name;
+                    td.append(dot(r.color), strong);
+                } else if (i === 6) {
+                    if (overrideFor) {
+                        const own = data.overrides.find((o) => o.roleId === r.id && o.categoryId === overrideFor);
+                        const wrap = document.createElement("div");
+                        wrap.className = "d-flex gap-1";
+                        const input = document.createElement("input");
+                        input.type = "text";
+                        input.className = "form-control form-control-sm";
+                        input.maxLength = 300;
+                        input.value = own?.duties || "";
+                        input.placeholder = r.duties || "Same as the role's";
+                        input.setAttribute("aria-label", `Duties of ${r.name} for ${crew?.name || "this crew"}`);
+                        const save = document.createElement("button");
+                        save.type = "button";
+                        save.className = "btn btn-outline-secondary btn-sm";
+                        save.textContent = "Save";
+                        save.addEventListener("click", async () => {
+                            save.disabled = true;
+                            try {
+                                await api(`/api/crew-roles/${r.id}/overrides/${overrideFor}`, "PUT", { duties: input.value });
+                                changed = true;
+                                await load();
+                                showStatus(`Duties for ${r.name} saved.`, "success");
+                            } catch (err) {
+                                showStatus(err instanceof Error ? err.message : String(err));
+                                save.disabled = false;
+                            }
+                        });
+                        wrap.append(input, save);
+                        td.append(wrap);
+                    } else {
+                        td.className = "small";
+                        td.textContent = r.duties || "—";
+                    }
+                } else if (i === 8) {
+                    td.className = "text-end";
+                    if (editable) {
+                        const edit = document.createElement("button");
+                        edit.type = "button";
+                        edit.className = "btn btn-outline-secondary btn-sm";
+                        edit.setAttribute("aria-label", `Edit ${r.name}`);
+                        const icon = document.createElement("i");
+                        icon.className = "fa-solid fa-pen";
+                        edit.append(icon);
+                        edit.addEventListener("click", () => openForm(r));
+                        td.append(edit);
+                    }
+                } else {
+                    td.textContent = text ?? "";
+                    if (i === 0 || i === 5) td.className = "text-center small text-muted";
+                }
+                tr.append(td);
+            });
+            body.append(tr);
+        }
+        table.append(head, body);
+        return table;
+    }
+
+    /**
+     * Draw the box for the current crew (or the department-wide roles).
+     *
+     * @returns {void}
+     */
+    function render() {
+        const byOrder = (a, b) => (TIER_RANK[a.tier] - TIER_RANK[b.tier]) || (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name);
+        const own = data.roles.filter((r) => (crew ? r.categoryId === crew.id : r.categoryId === null)).sort(byOrder);
+        listEl.replaceChildren();
+        if (own.length) {
+            listEl.append(rolesTable(own, { editable: true }));
+        } else {
+            const p = document.createElement("p");
+            p.className = "text-muted small";
+            p.textContent = crew ? "This crew has no roles of its own yet." : "No department-wide roles yet.";
+            listEl.append(p);
+        }
+
+        sharedEl.replaceChildren();
+        if (crew) {
+            const shared = data.roles.filter((r) => r.categoryId === null && r.active).sort(byOrder);
+            if (shared.length) {
+                const h = document.createElement("h6");
+                h.className = "fw-semibold mt-2";
+                h.textContent = "Department-wide roles";
+                const p = document.createElement("p");
+                p.className = "small text-muted";
+                p.textContent = `Any crew can use these. Give ${crew.name} its own duties text if it differs; blank uses the role's own.`;
+                sharedEl.append(h, p, rolesTable(shared, { editable: false, overrideFor: crew.id }));
+            }
+        }
+    }
+
+    /**
+     * Load roles from the server and redraw.
+     *
+     * @returns {Promise<void>}
+     */
+    async function load() {
+        data = await api("/api/crew-roles");
+        fillPickers();
+        render();
+    }
+
+    /**
+     * Open the role form, empty (add) or for one role (edit).
+     *
+     * @param {any|null} role
+     * @returns {void}
+     */
+    function openForm(role) {
+        form.classList.remove("d-none");
+        statusEl.replaceChildren();
+        f.id.value = role ? String(role.id) : "";
+        f.name.value = role?.name || "";
+        f.short.value = role?.shortLabel || "";
+        f.tier.value = role?.tier || "member";
+        f.sortOrder.value = String(role?.sortOrder ?? 0);
+        f.defaultCount.value = String(role?.defaultCount ?? 0);
+        f.duties.value = role?.duties || "";
+        f.reqKind.value = role?.requiredPermission ? "permission" : role?.requiredPositionId ? "position" : "none";
+        if (role?.requiredPermission) f.reqPermission.value = role.requiredPermission;
+        if (role?.requiredPositionId) f.reqPosition.value = String(role.requiredPositionId);
+        f.crewColor.checked = !role?.color;
+        f.color.value = role?.color || crew?.color || "#6c757d";
+        f.color.disabled = f.crewColor.checked;
+        f.active.checked = role ? role.active : true;
+        syncReqKind();
+        formTitle.textContent = role ? `Edit — ${role.name}` : "Add Role";
+        f.name.focus();
+        form.scrollIntoView({ block: "nearest" });
+    }
+
+    f.reqKind.addEventListener("change", syncReqKind);
+    f.crewColor.addEventListener("change", () => { f.color.disabled = f.crewColor.checked; });
+    f.cancel.addEventListener("click", () => form.classList.add("d-none"));
+    addBtn.addEventListener("click", () => openForm(null));
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        f.save.disabled = true;
+        const id = f.id.value ? Number(f.id.value) : null;
+        const body = {
+            categoryId: crew ? crew.id : null,
+            name: f.name.value,
+            shortLabel: f.short.value,
+            tier: f.tier.value,
+            duties: f.duties.value,
+            requirementKind: f.reqKind.value,
+            requiredPermission: f.reqKind.value === "permission" ? f.reqPermission.value : null,
+            requiredPositionId: f.reqKind.value === "position" ? Number(f.reqPosition.value) : null,
+            defaultCount: Number(f.defaultCount.value) || 0,
+            color: f.crewColor.checked ? null : f.color.value,
+            sortOrder: Number(f.sortOrder.value) || 0,
+            active: f.active.checked,
+        };
+        try {
+            await api(id ? `/api/crew-roles/${id}` : "/api/crew-roles", id ? "PUT" : "POST", body);
+            changed = true;
+            form.classList.add("d-none");
+            await load();
+            showStatus(`${body.name.trim()} saved.`, "success");
+        } catch (err) {
+            showStatus(err instanceof Error ? err.message : String(err));
+        } finally {
+            f.save.disabled = false;
+        }
+    });
+
+    document.querySelectorAll(".crew-roles-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const b = /** @type {HTMLElement} */ (btn);
+            crew = b.dataset.id ? { id: Number(b.dataset.id), name: b.dataset.name || "", color: b.dataset.color || "" } : null;
+            titleEl.textContent = crew ? `Roles — ${crew.name}` : "Department-wide roles";
+            introEl.textContent = crew
+                ? `The seats on ${crew.name}'s shifts. Leads run a location and are the contact for the others; members can be split into as many roles as you need (Wand, Radio, Driver…). Each location's numbers per role are set in Timelines.`
+                : "Roles any crew can use, next to its own. A crew can give one of these its own duties text (open that crew's Roles).";
+            form.classList.add("d-none");
+            statusEl.replaceChildren();
+            listEl.replaceChildren();
+            sharedEl.replaceChildren();
+            bootstrap.Modal.getOrCreateInstance(panel).show();
+            try {
+                await load();
+            } catch (err) {
+                showStatus(err instanceof Error ? err.message : String(err));
+            }
+        });
+    });
+
+    panel.addEventListener("hidden.bs.modal", () => {
+        if (changed) window.location.reload();
+    });
+}

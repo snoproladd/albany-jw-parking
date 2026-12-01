@@ -1,0 +1,29 @@
+/**
+ * @file public/styles/schedulerCategories.css
+ * @description Crews page and Timelines (3.4.0): the crew Roles box and the
+ * location form's seats-by-role rows.
+ */
+
+/* Crews → Roles box */
+.crew-roles-table td,
+.crew-roles-table th {
+    white-space: nowrap;
+}
+
+.crew-roles-table td:nth-child(7) {
+    white-space: normal;
+    min-width: 14rem;
+}
+
+.crew-role-form {
+    background: var(--bs-tertiary-bg);
+}
+
+/* Timelines → Assign Location: seats by role */
+.assign-roles-table .assign-role-num {
+    width: 6.5rem;
+}
+
+.assign-roles-table .assign-role-id {
+    min-width: 12rem;
+}

@@ -8,6 +8,11 @@
  *
  *   Safe to re-run — clears all demo tables before inserting.
  *
+ *   Crew roles (3.4.0): seeded shifts are linked to their crew, crews
+ *   without roles get Lead / Assistant / Volunteer, and each location gets
+ *   a Lead seat plus member seats (step 8b). Run
+ *   scripts/migrations/crew_roles.sql before the first seed.
+ *
  * Usage (from project root):
  *   node scripts/seedDemo.js
  *
@@ -3569,6 +3574,88 @@ async function seed() {
       assignCount++;
     }
     log(`  ${assignCount} assignments.`);
+
+    // -------------------------------------------------------------------
+    // 8b. Crew roles (3.4.0) — seats are drawn per crew role
+    // -------------------------------------------------------------------
+    // Clearing schedule_assignments removed the old shift_role_slots rows
+    // (cascade); crew_roles hang off scheduler_categories, which this
+    // script keeps. So: link the seeded shifts to their crew (the SHIFTS
+    // list still names the crew key in `dept`), give any crew without roles
+    // the demo set (Lead / Assistant / Volunteer, the same set
+    // scripts/migrations/crew_roles.sql seeds), then give every seeded
+    // location a Lead seat plus member seats from its old numbers.
+    log("Seeding crew roles...");
+    const roleRes = await pool.request().query(`
+      IF COL_LENGTH('shifts', 'department') IS NOT NULL
+        EXEC sp_executesql N'
+          UPDATE sh
+          SET    category_id = sc.id
+          FROM   shifts sh
+          JOIN   scheduler_categories sc
+                 ON sc.dept_key = sh.department AND sc.department_id = 1
+          WHERE  sh.category_id IS NULL;';
+
+      INSERT INTO crew_roles
+          (department_id, category_id, name, short_label, tier, required_permission, default_count, sort_order)
+      SELECT sc.department_id, sc.id, v.name, v.short_label, v.tier, v.required_permission, v.default_count, v.sort_order
+      FROM   scheduler_categories sc
+      CROSS JOIN (VALUES
+          (N'Lead',      N'L', 'lead',      N'shifts.lead', 1, 1),
+          (N'Assistant', N'A', 'assistant', NULL,           1, 2),
+          (N'Volunteer', N'V', 'member',    NULL,           0, 3)
+      ) AS v(name, short_label, tier, required_permission, default_count, sort_order)
+      WHERE  NOT EXISTS (SELECT 1 FROM crew_roles r WHERE r.category_id = sc.id);
+      DECLARE @rolesAdded INT = @@ROWCOUNT;
+
+      INSERT INTO shift_role_slots
+          (schedule_assignment_id, role_id, department_id, min_count, target_count, max_count)
+      SELECT sa.id, x.role_id, sa.department_id, x.mn, x.tg, x.mx
+      FROM   schedule_assignments sa
+      JOIN   shifts sh ON sh.id = sa.shift_id
+      CROSS APPLY (SELECT
+          (SELECT TOP 1 r.id FROM crew_roles r
+           WHERE r.category_id = sh.category_id AND r.tier = 'lead'   AND r.active = 1
+           ORDER BY r.sort_order, r.id) AS lead_id,
+          (SELECT TOP 1 r.id FROM crew_roles r
+           WHERE r.category_id = sh.category_id AND r.tier = 'member' AND r.active = 1
+           ORDER BY r.sort_order, r.id) AS member_id) d
+      CROSS APPLY (SELECT
+          ISNULL(sa.vol_min, 0) - 1                                    AS mn_raw,
+          ISNULL(sa.volunteer_need, 0) - 1                             AS tg_raw,
+          COALESCE(NULLIF(sa.vol_max, 0), sa.volunteer_need, 0) - 1    AS mx_raw) m
+      CROSS APPLY (VALUES
+          (d.lead_id, 1, 1, 1),
+          (d.member_id,
+           CASE WHEN m.mn_raw < 0 THEN 0 ELSE m.mn_raw END,
+           CASE WHEN m.tg_raw < 0 THEN 0 ELSE m.tg_raw END,
+           CASE WHEN m.mx_raw < 0 THEN 0 ELSE m.mx_raw END)
+      ) AS x(role_id, mn, tg, mx)
+      WHERE  sh.category_id IS NOT NULL
+        AND  x.role_id IS NOT NULL
+        AND  (x.mn > 0 OR x.tg > 0 OR x.mx > 0)
+        AND  NOT EXISTS (SELECT 1 FROM shift_role_slots rs
+                         WHERE rs.schedule_assignment_id = sa.id AND rs.role_id = x.role_id);
+      DECLARE @slotsAdded INT = @@ROWCOUNT;
+
+      -- Old fields in step with the roles, for one release (3.4.x drops them)
+      UPDATE sh
+      SET    has_keyman = CASE WHEN EXISTS (
+                 SELECT 1 FROM shift_role_slots rs
+                 JOIN schedule_assignments sa2 ON sa2.id = rs.schedule_assignment_id
+                 JOIN crew_roles r ON r.id = rs.role_id
+                 WHERE sa2.shift_id = sh.id AND r.tier = 'lead' AND rs.max_count > 0)
+                 THEN 1 ELSE 0 END
+      FROM   shifts sh;
+
+      SELECT @rolesAdded AS roles_added, @slotsAdded AS slot_rows_added,
+             (SELECT COUNT(*) FROM shifts WHERE category_id IS NULL) AS shifts_without_crew;
+    `);
+    const rr = roleRes.recordset?.[0] || {};
+    log(
+      `  ${rr.roles_added ?? 0} crew roles added, ${rr.slot_rows_added ?? 0} role slot rows` +
+      (rr.shifts_without_crew ? ` (${rr.shifts_without_crew} shifts have no crew and draw no seats).` : "."),
+    );
 
     // -------------------------------------------------------------------
     // 9. Volunteers — fictional roster

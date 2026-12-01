@@ -21,6 +21,7 @@ parking/
 │   ├── alertScheduler.js      # Shift-alert scheduling engine (cron-like timer)
 │   ├── capacityAlerter.js     # Event-driven capacity threshold engine (edge-triggered SMS alerts)
 │   ├── blobStorage.js         # Azure Blob Storage helpers (sign photos, lesson photos, maps-files sync, published file streaming)
+│   ├── crewRoleText.js        # How a seat's crew role and duty read in texts/emails (3.4.0)
 │   ├── dbSync.js              # All database query functions
 │   ├── graphClient.js         # Microsoft Graph API client (OneDrive listing, download, upload)
 │   ├── mapsSync.js            # Background + on-demand sync: SharePoint "Maps" folder -> maps-files blob container
@@ -379,6 +380,13 @@ parking/
   No inline `<script>` blocks, no inline event handlers. SVG presentation attributes
   (`stroke=`, `fill=`) and CSS custom properties (`style.setProperty`) are used in
   preference to `element.style.x = ...` where the distinction matters.
+- **Crew roles (3.4.0):** seats belong to roles (`crew_roles`, `shift_role_slots`),
+  not to fixed slot types. Server queries select a seat's role with
+  `seatRoleSelectSql()` / `seatRoleFields()` and a location's leaders (lead and
+  assistant tiers) with `getLocationLeaders()` in `lib/dbSync.js`. Every text or
+  email that names a role goes through `lib/crewRoleText.js` (leaders always tagged;
+  members only when their location has more than one member role). Never test
+  `slot_type === 'keyman'` in new code — use the role's `tier`.
 - **Schedule violation analysis:** `lib/scheduleAnalyzer.js` uses a two-layer model.
   The rule engine runs first (deterministic; violations have `confidence = null`). The
   AI layer receives all rule-engine violations plus schedule context and returns enhanced
@@ -449,10 +457,15 @@ parking/
   Sign Builder form.
 - **Scheduler (2.54.0):** 9-file ES module suite under `public/js/scheduler*.js`.
   Drag-and-drop grid built on `agnostic-draggable` (UMD). Key behaviors:
-  - **Auto-routing:** `_resolveDropTarget()` in `schedulerDraggable.js` redirects drops on
-    occupied slots or unqualified KM/KA slots to the first empty volunteer DZ in the same
-    shift. Shared by `canDrop` (accept gate) and `onDrop` (placement). KM/KA fill normally
-    when the slot is empty and the volunteer qualifies.
+  - **Seats by crew role (3.4.0):** each location draws `shift_role_slots.max_count`
+    seats per role, grouped in `.sched-role-group` and labelled with the role's short
+    label (`--role-label`) and colour. A drop on a taken seat moves to the next empty
+    seat of the same role. A drop on a role whose requirement (permission or position)
+    the person lacks opens the role box (`_showRoleRequirementModal`): Return to Pool,
+    Place as a lower role, or Give a qualifying position (`positions.assign`). The
+    server refuses the same placements (`SlotAssignmentError` reason
+    `role_requirement`), so the box is never the only check. Helpers in
+    `public/js/schedulerRoles.js`.
   - **Expand-on-hover:** shift blocks whose content overflows their grid-row height show a
     gradient fade indicator (`sched-shift-truncated`). After a 750 ms hover delay the block
     expands to reveal all dropzones, floating above adjacent shifts (`z-index: 10`).

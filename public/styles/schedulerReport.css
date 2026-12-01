@@ -177,12 +177,12 @@
     line-height: 1.35;
 }
 
-.report-vol-row.is-keyman {
+.report-vol-row.is-lead {
     background: var(--bs-primary-bg-subtle);
     font-weight: 700;
 }
 
-.report-vol-row.is-keyman-asst {
+.report-vol-row.is-assistant {
     background: var(--bs-info-bg-subtle);
     font-weight: 600;
 }
@@ -213,14 +213,34 @@
     padding-left: 0.5rem;
 }
 
-.role-km {
+/* Role badges (3.4.0): coloured by tier, or by the role's own colour
+   (Timelines → Crews → Roles) when it has one. */
+.role-tier-lead {
     background: var(--bs-primary);
     color: #fff;
 }
 
-.role-ka {
+.role-tier-assistant {
     background: var(--bs-info);
     color: #000;
+}
+
+.role-tier-member {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+.report-vol-role-badge.has-role-color {
+    background: var(--role-color);
+    color: #fff;
+    border-color: transparent;
+}
+
+.report-vol-duty {
+    font-size: 0.72rem;
+    color: var(--bs-secondary-color);
+    font-weight: 400;
 }
 
 .report-vol-empty {
@@ -231,11 +251,11 @@
 }
 
 /* Keyman rows tinted with the crew's colour (3.3.0; was three crews only). */
-.report-dept[data-crew-color] .report-vol-row.is-keyman {
+.report-dept[data-crew-color] .report-vol-row.is-lead {
     background: color-mix(in srgb, var(--crew-color) 12%, transparent);
 }
 
-.report-dept[data-crew-color] .report-vol-row.is-keyman-asst {
+.report-dept[data-crew-color] .report-vol-row.is-assistant {
     background: color-mix(in srgb, var(--crew-color) 7%, transparent);
 }
 
@@ -364,14 +384,19 @@
         print-color-adjust: exact;
     }
 
-    .report-vol-row.is-keyman {
+    .report-vol-row.is-lead {
         background: #cfe2ff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
 
-    .report-vol-row.is-keyman-asst {
+    .report-vol-row.is-assistant {
         background: #cff4fc !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report-vol-role-badge {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }

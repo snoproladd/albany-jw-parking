@@ -3,6 +3,94 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.4.0] — 2026-12-01
+
+Crew roles: every seat on a shift location belongs to one of the crew's
+roles, instead of one of three fixed slot types (Keyman / Keyman Asst /
+Volunteer). Departments name their own roles, set who may fill them, and
+set Min / Target / Max per role at each location. Schedules, texts,
+reminders and Schedule Analysis follow the roles.
+
+### Upgrading
+- Run `scripts/migrations/crew_roles.sql` **before deploying** (local, then
+  production), and **once more right after deploying** — a seat saved by
+  3.3 code in between gets its role then. Check with
+  `scripts/checkCrewRoles.sql` (read-only; expect 0 failures).
+- The migration seeds each crew's roles from today's setup (Parking:
+  Keyman `K` — needs `shifts.lead`, Keyman Asst `KA`, Volunteer `V`; demo:
+  Lead `L`, Assistant `A`, Volunteer `V`), fills role seats from the old
+  Keyman switches and volunteer numbers (same seats as before), points
+  every placed person at their role, and widens Schedule Analysis's type
+  check.
+- Because the new unique index on seats is filtered, any script that writes
+  `shift_slot_assignments` must run with `SET QUOTED_IDENTIFIER ON`.
+- Re-run `crew_roles.sql` after a demo reseed only if `seedDemo.js` reports
+  shifts without a crew.
+
+### Added
+- **Crew roles** (`crew_roles`, `crew_role_overrides`, `shift_role_slots`;
+  `shift_slot_assignments.role_id` / `.duty`;
+  `schedule_publish_snapshots.role_id`; all under `rls_department`). A role
+  has a name, short label, tier (lead / assistant / member), duties, colour,
+  default count, and an optional requirement — a permission **or** a
+  position. Roles belong to a crew or to the whole department (a crew can
+  override a department role's duties).
+- **Roles panel** on Timelines → Crews (`public/js/crewRoles.js`;
+  `GET/POST /api/crew-roles`, `PUT /api/crew-roles/:id`,
+  `PUT /api/crew-roles/:id/overrides/:categoryId`, `eventTypes.manage`).
+- **Seats by role** in Timelines → Assign Location: Min / Target / Max per
+  role (replaces the shift's Keyman / Keyman Asst switches and the location's
+  volunteer numbers). Shift cards summarise them, e.g. "K 1 · KA 1 · V 2/4/6".
+  Copy Day copies each location's roles.
+- **Scheduler by role**: seats are grouped and labelled by role (short
+  label, role colour). Dropping someone who doesn't meet a role's requirement
+  opens a box with **Return to Pool**, **Place as** a lower role, or **Give**
+  them a qualifying position (`positions.assign`) — enforced on the server,
+  no "place anyway". Right-click: **Move to** another role, **Set Duty**.
+  Duties stay with the person through moves, undo and redo.
+- **`lib/crewRoleText.js`**: one place for how roles read in texts and
+  emails. Lead and assistant seats are always tagged; a member seat only
+  when its location has more than one member role. Duties follow the tag.
+- **Shift alert placeholders** `{role}` (" as Keyman"), `{roleName}`,
+  `{duty}` and `{leads}` (the location's lead(s) with phone, T-15 only). The
+  default templates use `{role}`; the T-15 default adds `{duty}{leads}`.
+- **Schedule Analysis** types **Missing Lead** (a lead role below its Min,
+  high) and **Role Requirement** (someone seated in a role they don't
+  qualify for, with Remove from Shift). Understaffed is now per role
+  ("short of Wand: 1 of 2").
+
+### Changed
+- **Schedule Report (and PDF), Volunteer Schedule / My Schedule and the
+  dashboard** show each person's role and duty, and list every lead and
+  assistant at the location as contacts, labelled with their role (was one
+  KM and one KA). Volunteer Schedule labels the badge "Your Role" ("Role"
+  when a scheduler views someone else's).
+- **Publish texts and emails** tag roles and duties through
+  `crewRoleText.js`; differential publish always notifies anyone in a lead
+  or assistant seat, and a role change counts as a change (compared by
+  role; the first publish after the upgrade compares by the old slot type,
+  so it doesn't re-notify everyone). Email wording: "The schedule has been
+  updated" (was "The parking schedule").
+- **Send schedule** text and email tag the role and duty.
+- **Scheduler names** read "Last, First" and sort by last name.
+- `shifts.lead` now reads "Can be placed in a crew role that requires it".
+- Tours (Scheduler, Timelines, Schedule Report, Volunteer Schedule) name
+  roles from the department's own setup instead of "Keyman".
+- `scripts/seedDemo.js` links seeded shifts to their crew, gives crews
+  without roles Lead / Assistant / Volunteer, and gives each location a Lead
+  seat plus member seats.
+
+### Fixed
+- Schedule Report: the Keyman row was styled as a Keyman Assistant row.
+- Dashboard shift list escapes names and labels when it redraws for another
+  day.
+
+### Kept for one release
+- `shifts.has_keyman` / `has_keyman_asst`, `schedule_assignments.vol_*` and
+  `shift_slot_assignments.slot_type` are still written, in step with the
+  roles, so 3.3 code keeps working during the deploy. They and
+  `volunteer_in.crew_*` are dropped in a 3.4.x clean-up.
+
 ## [3.3.2] — 2026-12-01
 
 No database migration.

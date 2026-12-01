@@ -304,7 +304,7 @@ export const PERMISSION_CATALOG = Object.freeze([
         "Choose which crews are restricted and who may see them.",
         "scheduling", { replaces: ["manageScheduleSensitivity"] }),
     def("shifts.lead", "Lead shifts",
-        "Can be placed in a shift's Keyman or Keyman Assistant slot.",
+        "Can be placed in a crew role that requires it (by default the lead role, e.g. Keyman).",
         "scheduling", { replaces: ["KEYMAN+"] }),
     def("constraints.review", "Review scheduling constraints",
         "Review and apply volunteers' scheduling constraints.",

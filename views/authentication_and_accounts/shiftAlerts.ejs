@@ -242,11 +242,16 @@
                     Placeholders: <code>{firstName}</code> <code>{shiftType}</code>
                     <code>{shiftLabel}</code> <code>{time}</code>
                     <code>{date}</code> <code>{code}</code>
-                    <code>{shifts}</code>
+                    <code>{shifts}</code> <code>{role}</code> <code>{roleName}</code>
+                    <code>{duty}</code> <code>{leads}</code>
                     <span class="d-block text-muted sa-label-sm mt-1">
                         <code>{shifts}</code> only renders for the All Upcoming category.
                         <code>{code}</code> only triggers attendance check-in when sent
                         in reply to a T-15 alert.
+                        <code>{role}</code> adds &ldquo;as&nbsp;&lt;role&gt;&rdquo; for leaders (and
+                        for members where a location has more than one member role);
+                        <code>{duty}</code> adds the duty from the Scheduler;
+                        <code>{leads}</code> lists the location&rsquo;s leads (T-15 only).
                     </span>
                 </div>
                 <%# Template validation warning — populated by shiftAlerts.js %>
@@ -281,4 +286,4 @@
     <script type="module" src="/js/shiftAlerts.js"></script>
     <script type="module" src="/js/tours/shiftAlertsTour.js"></script>
 </body>
-</html>
+</html>

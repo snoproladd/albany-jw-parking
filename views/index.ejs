@@ -165,10 +165,13 @@
                             <div class="db-shift-main">
                               <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                                 <span class="fw-semibold"><%= shift.shift_label %></span>
-                                <% if (shift.slot_type === 'keyman') { %>
-                                  <span class="badge db-badge-km">KM</span>
-                                <% } else if (shift.slot_type === 'keyman_asst') { %>
-                                  <span class="badge db-badge-ka">KA</span>
+                                <%# The seat's crew role (3.4.0): shown for leaders, and for %>
+                                <%# members when the location has more than one member role. %>
+                                <% if (shift.role_tier === 'lead' || shift.role_tier === 'assistant' || shift.member_roles > 1) { %>
+                                  <span class="badge db-badge-tier-<%= shift.role_tier %>" title="<%= shift.role_name %>"><%= shift.role_short || shift.role_name %></span>
+                                <% } %>
+                                <% if (shift.duty) { %>
+                                  <span class="db-shift-duty"><i class="fa-solid fa-clipboard-list me-1"></i><%= shift.duty %></span>
                                 <% } %>
                               </div>
                               <div class="text-muted small">
@@ -183,30 +186,20 @@
                             </div>
                           </div>
 
-                          <% if (shift.keyman || shift.keyman_asst) { %>
+                          <%# The location's leaders (3.4.0: lead and assistant seats, you left out) %>
+                          <% if (shift.leaders && shift.leaders.length) { %>
                             <div class="db-shift-leaders mt-2">
-                              <% if (shift.keyman) { %>
+                              <% shift.leaders.forEach(function(l) { %>
                                 <div class="db-leader-row">
-                                  <span class="db-leader-badge db-badge-km">KM</span>
-                                  <span class="db-leader-name"><%= shift.keyman.firstName %> <%= shift.keyman.lastName %></span>
-                                  <% if (shift.keyman.phone) { %>
-                                    <a href="tel:<%= shift.keyman.phone %>" class="db-leader-phone">
-                                      <i class="fa-solid fa-phone fa-xs me-1"></i><%= shift.keyman.phone %>
+                                  <span class="db-leader-badge db-badge-tier-<%= l.role_tier %>" title="<%= l.role_name %>"><%= l.role_short || l.role_name %></span>
+                                  <span class="db-leader-name"><%= l.firstName %> <%= l.lastName %></span>
+                                  <% if (l.phone) { %>
+                                    <a href="tel:<%= l.phone %>" class="db-leader-phone">
+                                      <i class="fa-solid fa-phone fa-xs me-1"></i><%= l.phone %>
                                     </a>
                                   <% } %>
                                 </div>
-                              <% } %>
-                              <% if (shift.keyman_asst) { %>
-                                <div class="db-leader-row">
-                                  <span class="db-leader-badge db-badge-ka">KA</span>
-                                  <span class="db-leader-name"><%= shift.keyman_asst.firstName %> <%= shift.keyman_asst.lastName %></span>
-                                  <% if (shift.keyman_asst.phone) { %>
-                                    <a href="tel:<%= shift.keyman_asst.phone %>" class="db-leader-phone">
-                                      <i class="fa-solid fa-phone fa-xs me-1"></i><%= shift.keyman_asst.phone %>
-                                    </a>
-                                  <% } %>
-                                </div>
-                              <% } %>
+                              <% }) %>
                             </div>
                           <% } %>
                         </div>

@@ -142,7 +142,7 @@ function buildShiftAlertsTour() {
     steps.push({
         id: "sa-override",
         title: "Message override",
-        text: "Leave this blank to use the default template for the selected category, or write a custom message using the placeholder tokens shown below. The preview updates live as you type, and a warning appears here if your override is missing a placeholder the category needs.",
+        text: "Leave this blank to use the default template for the selected category, or write a custom message using the placeholder tokens shown below. The preview updates live as you type, and a warning appears here if your override is missing a placeholder the category needs. {role}, {duty} and {leads} fill in each person's crew role, their duty and their location's leads.",
         attachTo: { element: "#saFormOverride", on: "top" },
         beforeShowPromise: () => activateTab("sa-schedules-tab").then(openShiftAlertsForm),
         when: { hide: closeShiftAlertsForm },

@@ -31,6 +31,14 @@ function run(label, vol, dayInfos) {
 
 const vol = { id: 1, firstName: 'Jake', lastName: 'Ladd' };
 
+// Seat role fields (3.4.0, lib/crewRoleText.js). member_roles is how many
+// member roles the seat's location has: a member seat is only tagged when
+// there are two or more.
+const KEYMAN = { slot_type: 'keyman',      role_name: 'Keyman',      role_short: 'K',  role_tier: 'lead',      member_roles: 1 };
+const KA     = { slot_type: 'keyman_asst', role_name: 'Keyman Asst', role_short: 'KA', role_tier: 'assistant', member_roles: 1 };
+const VOL    = { slot_type: 'volunteer',   role_name: 'Volunteer',   role_short: 'V',  role_tier: 'member',    member_roles: 1 };
+const WAND   = { slot_type: 'volunteer',   role_name: 'Wand',        role_short: 'W',  role_tier: 'member',    member_roles: 2 };
+
 // ── Case 1: 3 days, single location each (matches your actual SMS sample)
 run('3 days, single location (Parking Desk)', vol, [
     {
@@ -38,11 +46,11 @@ run('3 days, single location (Parking Desk)', vol, [
         downloadUrl: 'https://www.albanyjwparking.org/schedule/pdf/1782849778706-Friday_Schedule_Jul_3_2026.pdf',
         isRemoved: false,
         assignments: [
-            { shift_label: 'Desk AM 1',         location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', slot_type: null },
-            { shift_label: 'Desk AM 2',         location_name: 'Parking Desk', start_time: '11:10 AM', end_time: '12:45 PM', slot_type: null },
-            { shift_label: 'Desk Afternoon 1',  location_name: 'Parking Desk', start_time: '12:45 PM', end_time: '2:00 PM',  slot_type: null },
-            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:00 PM',  end_time: '3:30 PM',  slot_type: null },
-            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '3:30 PM',  end_time: '5:00 PM',  slot_type: null },
+            { shift_label: 'Desk AM 1',         location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', ...VOL },
+            { shift_label: 'Desk AM 2',         location_name: 'Parking Desk', start_time: '11:10 AM', end_time: '12:45 PM', ...VOL },
+            { shift_label: 'Desk Afternoon 1',  location_name: 'Parking Desk', start_time: '12:45 PM', end_time: '2:00 PM',  ...VOL },
+            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:00 PM',  end_time: '3:30 PM',  ...VOL },
+            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '3:30 PM',  end_time: '5:00 PM',  ...VOL },
         ],
     },
     {
@@ -50,14 +58,14 @@ run('3 days, single location (Parking Desk)', vol, [
         downloadUrl: 'https://www.albanyjwparking.org/schedule/pdf/1782849798329-Saturday_Schedule_Jul_4_2026.pdf',
         isRemoved: false,
         assignments: [
-            { shift_label: 'Pre-Session Desk',  location_name: 'Parking Desk', start_time: '5:30 AM',  end_time: '10:00 AM', slot_type: 'keyman' },
-            { shift_label: 'Desk Morning 1',    location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:00 AM', slot_type: null },
-            { shift_label: 'Morning Desk 2',    location_name: 'Parking Desk', start_time: '11:00 AM', end_time: '12:00 PM', slot_type: null },
-            { shift_label: 'Desk Lunch',        location_name: 'Parking Desk', start_time: '12:00 PM', end_time: '1:00 PM',  slot_type: null },
-            { shift_label: 'Afternoon Desk 1',  location_name: 'Parking Desk', start_time: '1:00 PM',  end_time: '2:15 PM',  slot_type: null },
-            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:15 PM',  end_time: '3:30 PM',  slot_type: null },
-            { shift_label: 'Afternoon Desk 3',  location_name: 'Parking Desk', start_time: '3:30 PM',  end_time: '4:30 PM',  slot_type: null },
-            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '4:30 PM',  end_time: '6:00 PM',  slot_type: null },
+            { shift_label: 'Pre-Session Desk',  location_name: 'Parking Desk', start_time: '5:30 AM',  end_time: '10:00 AM', ...KEYMAN },
+            { shift_label: 'Desk Morning 1',    location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:00 AM', ...VOL },
+            { shift_label: 'Morning Desk 2',    location_name: 'Parking Desk', start_time: '11:00 AM', end_time: '12:00 PM', ...VOL },
+            { shift_label: 'Desk Lunch',        location_name: 'Parking Desk', start_time: '12:00 PM', end_time: '1:00 PM',  ...VOL },
+            { shift_label: 'Afternoon Desk 1',  location_name: 'Parking Desk', start_time: '1:00 PM',  end_time: '2:15 PM',  ...VOL },
+            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:15 PM',  end_time: '3:30 PM',  ...VOL },
+            { shift_label: 'Afternoon Desk 3',  location_name: 'Parking Desk', start_time: '3:30 PM',  end_time: '4:30 PM',  ...VOL },
+            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '4:30 PM',  end_time: '6:00 PM',  ...VOL },
         ],
     },
     {
@@ -65,12 +73,12 @@ run('3 days, single location (Parking Desk)', vol, [
         downloadUrl: 'https://www.albanyjwparking.org/schedule/pdf/1782849812089-Sunday_Schedule_Jul_5_2026.pdf',
         isRemoved: false,
         assignments: [
-            { shift_label: 'Pre-Session Desk',  location_name: 'Parking Desk', start_time: '5:30 AM',  end_time: '10:00 AM', slot_type: null },
-            { shift_label: 'Morning Desk 1',    location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', slot_type: null },
-            { shift_label: 'Morning Desk 2',    location_name: 'Parking Desk', start_time: '11:10 AM', end_time: '12:45 PM', slot_type: null },
-            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '12:45 PM', end_time: '2:00 PM',  slot_type: null },
-            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:00 PM',  end_time: '3:45 PM',  slot_type: null },
-            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '3:45 PM',  end_time: '5:00 PM',  slot_type: null },
+            { shift_label: 'Pre-Session Desk',  location_name: 'Parking Desk', start_time: '5:30 AM',  end_time: '10:00 AM', ...VOL },
+            { shift_label: 'Morning Desk 1',    location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', ...VOL },
+            { shift_label: 'Morning Desk 2',    location_name: 'Parking Desk', start_time: '11:10 AM', end_time: '12:45 PM', ...VOL },
+            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '12:45 PM', end_time: '2:00 PM',  ...VOL },
+            { shift_label: 'Afternoon Desk 2',  location_name: 'Parking Desk', start_time: '2:00 PM',  end_time: '3:45 PM',  ...VOL },
+            { shift_label: 'Post-Session Desk', location_name: 'Parking Desk', start_time: '3:45 PM',  end_time: '5:00 PM',  ...VOL },
         ],
     },
 ]);
@@ -82,10 +90,25 @@ run('Single day, multi-location', vol, [
         downloadUrl: 'https://example.com/saturday.pdf',
         isRemoved: false,
         assignments: [
-            { shift_label: 'Lot Setup',    location_name: 'Garage A',     start_time: '6:00 AM',  end_time: '8:00 AM',  slot_type: 'keyman' },
-            { shift_label: 'Lot Coverage', location_name: 'Garage A',     start_time: '8:00 AM',  end_time: '10:00 AM', slot_type: null },
-            { shift_label: 'Desk Morning', location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '12:00 PM', slot_type: null },
-            { shift_label: 'Drop-off',     location_name: 'North Entry',  start_time: '12:00 PM', end_time: '2:00 PM',  slot_type: 'keyman_asst' },
+            { shift_label: 'Lot Setup',    location_name: 'Garage A',     start_time: '6:00 AM',  end_time: '8:00 AM',  ...KEYMAN },
+            { shift_label: 'Lot Coverage', location_name: 'Garage A',     start_time: '8:00 AM',  end_time: '10:00 AM', ...VOL },
+            { shift_label: 'Desk Morning', location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '12:00 PM', ...VOL },
+            { shift_label: 'Drop-off',     location_name: 'North Entry',  start_time: '12:00 PM', end_time: '2:00 PM',  ...KA },
+        ],
+    },
+]);
+
+// ── Case 2b: crew roles and duties (3.4.0) — two member roles at Security
+// Gate, so the Wand seat is tagged; duties follow the tag
+run('Crew roles + duties', vol, [
+    {
+        dayId: 1, dayLabel: 'Saturday', conventionDate: '2026-07-04',
+        downloadUrl: 'https://example.com/saturday.pdf',
+        isRemoved: false,
+        assignments: [
+            { shift_label: 'Gate AM', location_name: 'Security Gate', start_time: '6:00 AM', end_time: '8:00 AM', ...KEYMAN, duty: 'Radio check' },
+            { shift_label: 'Gate Mid', location_name: 'Security Gate', start_time: '8:00 AM', end_time: '10:00 AM', ...WAND, duty: 'East door' },
+            { shift_label: 'Gate Late', location_name: 'Security Gate', start_time: '10:00 AM', end_time: '12:00 PM', ...VOL, duty: 'Line control' },
         ],
     },
 ]);
@@ -97,7 +120,7 @@ run('Removed from one day', vol, [
         downloadUrl: 'https://example.com/friday.pdf',
         isRemoved: true,
         assignments: [
-            { shift_label: 'Desk AM 1', location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', slot_type: null },
+            { shift_label: 'Desk AM 1', location_name: 'Parking Desk', start_time: '10:00 AM', end_time: '11:10 AM', ...VOL },
         ],
     },
 ]);

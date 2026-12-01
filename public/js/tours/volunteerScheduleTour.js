@@ -68,7 +68,7 @@ function buildVolunteerScheduleTour() {
     steps.push({
         id: "vs-print",
         title: "Print",
-        text: "Opens the browser print dialog with a print-optimized layout — useful for a physical copy at the welcome desk or in a keyman's binder.",
+        text: "Opens the browser print dialog with a print-optimized layout — useful for a physical copy at the welcome desk or in a location lead's binder.",
         attachTo: { element: "#vs-print-btn", on: "bottom" },
         buttons: null,
     });
@@ -87,7 +87,7 @@ function buildVolunteerScheduleTour() {
         steps.push({
             id: "vs-assignment",
             title: "Reading an assignment card",
-            text: "Each card shows the shift label and time, a department badge, the location, and a role badge — <strong>Keyman</strong>, <strong>Keyman Asst</strong>, or <strong>Volunteer</strong>. When applicable, KM and KA contact rows show who's leading that shift, and a note icon surfaces any special instructions.",
+            text: "Each card shows the shift label and time, a department badge, the location, and a badge with the crew role for that spot, and any duty given on the Scheduler. Contact rows below list the location's leaders, each labeled with their role, and a note icon surfaces any special instructions.",
             attachTo: { element: ".vs-assignment", on: "top" },
             buttons: null,
         });

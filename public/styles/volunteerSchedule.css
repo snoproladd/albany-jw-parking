@@ -337,8 +337,12 @@
     align-items: center;
 }
 
-.vs-role-row {
+.vs-role-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
     margin-top: 0.1rem;
+    margin-right: 0.35rem;
 }
 
 .vs-role-badge {
@@ -349,20 +353,33 @@
     border-radius: 0.2rem;
 }
 
-.vs-role-badge.role-km {
+.vs-role-badge.role-tier-lead {
     background: var(--bs-primary);
     color: #fff;
 }
 
-.vs-role-badge.role-ka {
+.vs-role-badge.role-tier-assistant {
     background: var(--bs-info);
     color: #fff;
 }
 
-.vs-role-badge.role-vol {
+.vs-role-badge.role-tier-member {
     background: var(--bs-secondary-bg);
     color: var(--bs-secondary-color);
     border: 1px solid var(--bs-border-color);
+}
+
+/* A role with its own colour (Timelines → Crews → Roles, 3.4.0) */
+.vs-role-badge.has-role-color {
+    background: var(--role-color);
+    color: #fff;
+    border-color: transparent;
+}
+
+.vs-duty {
+    margin-left: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
 }
 
 .vs-leader-row {
@@ -475,15 +492,22 @@
         print-color-adjust: exact;
     }
 
-    .vs-role-badge.role-km {
+    .vs-role-badge.role-tier-lead {
         background: #0d6efd !important;
         color: #fff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
 
-    .vs-role-badge.role-ka {
+    .vs-role-badge.role-tier-assistant {
         background: #0dcaf0 !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .vs-role-badge.has-role-color {
+        background: var(--role-color) !important;
         color: #fff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;

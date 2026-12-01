@@ -6,7 +6,8 @@ import crypto from "crypto";
 import sql from "mssql";
 import { withScope } from "../lib/sql.js";
 import { getEffectivePermissions, getPositionMatrix } from "../lib/positions.js";
-import { getPermission } from "../src/config/permissions.js";
+import { getPermission, CATEGORIES, PERMISSION_CATALOG } from "../src/config/permissions.js";
+import { rolePositionOptions, givePersonPosition } from "./positionsRoutes.js";
 import { generateMagicLinkToken, hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import QRCode from "qrcode";
 
@@ -126,6 +127,11 @@ import {
   getSchedulerData,
   getSchedulerVolunteers,
   saveSlotAssignment,
+  setSlotDuty,
+  getCrewRoleRequirement,
+  getCrewRoles,
+  saveCrewRole,
+  setCrewRoleOverride,
   SlotAssignmentError,
   deleteSlotAssignment,
   getSlotAssignmentsByDay,
@@ -226,6 +232,7 @@ import { PDF_SECRET, publishDays } from "../lib/publishSchedule.js";
 import { startPublishJob, getPublishJob, publishJobView } from "../lib/publishJobs.js";
 import { buildAlertMessage, sendAlertSms, sendRows, scheduleFireAt } from "../lib/alertScheduler.js";
 import { getBrand } from "../lib/branding.js";
+import { smsRoleTag, emailRoleTag, dutySuffix } from "../lib/crewRoleText.js";
 import {
   buildTrackerRows,
   buildTrackerCampaigns,
@@ -2433,11 +2440,15 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const schedulerCategories = await getSchedulerCategories();
+        const [schedulerCategories, crewRoleData] = await Promise.all([
+          getSchedulerCategories(),
+          getCrewRoles(),
+        ]);
         return res.render("authentication_and_accounts/timelines", {
           csrfToken: req.csrfToken(),
           view: "event-types",
           eventTypes: schedulerCategories,
+          crewRoles: crewRoleData.roles,
           conventionDays: [],
           timeline: [],
           year: await getActiveYear(),
@@ -2523,6 +2534,172 @@ export function oversightRouter({
           "timelines/scheduler-categories PUT error:",
           err,
         );
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
+
+  // ===========================
+  // CREW ROLES (3.4.0)
+  // ===========================
+
+  /**
+   * Read and check a crew role from a request body (3.4.0).
+   *
+   * @param {Record<string, any>} body
+   * @returns {{ ok: true, data: import("../lib/dbSync.js").CrewRoleInput } | { ok: false, error: string }}
+   */
+  function crewRoleInput(body) {
+    const b = body || {};
+    const name = String(b.name ?? "").trim().slice(0, 60);
+    const shortLabel = String(b.shortLabel ?? "").trim().slice(0, 12);
+    const tier = String(b.tier ?? "");
+    if (!name) return { ok: false, error: "The role needs a name." };
+    if (!shortLabel) return { ok: false, error: "The role needs a short label (used in texts, e.g. K)." };
+    if (!["lead", "assistant", "member"].includes(tier))
+      return { ok: false, error: "Pick a tier: lead, assistant or member." };
+    let requiredPermission = null;
+    let requiredPositionId = null;
+    if (b.requirementKind === "permission") {
+      const def = getPermission(String(b.requiredPermission ?? ""));
+      if (!def || def.scope !== "department")
+        return { ok: false, error: "Pick a permission this department can give." };
+      requiredPermission = def.key;
+    } else if (b.requirementKind === "position") {
+      requiredPositionId = Number(b.requiredPositionId);
+      if (!Number.isInteger(requiredPositionId) || requiredPositionId <= 0)
+        return { ok: false, error: "Pick a position." };
+    }
+    const color = String(b.color ?? "").trim();
+    if (color && !/^#[0-9a-f]{6}$/i.test(color))
+      return { ok: false, error: "The colour must look like #1a2b3c." };
+    const categoryId = b.categoryId == null || b.categoryId === "" ? null : Number(b.categoryId);
+    if (categoryId !== null && (!Number.isInteger(categoryId) || categoryId <= 0))
+      return { ok: false, error: "Unknown crew." };
+    return {
+      ok: true,
+      data: {
+        categoryId,
+        name,
+        shortLabel,
+        tier: /** @type {'lead'|'assistant'|'member'} */ (tier),
+        duties: String(b.duties ?? "").trim().slice(0, 300) || null,
+        requiredPermission,
+        requiredPositionId,
+        defaultCount: Math.min(20, Math.max(0, Math.trunc(Number(b.defaultCount) || 0))),
+        color: color || null,
+        sortOrder: Math.min(999, Math.max(0, Math.trunc(Number(b.sortOrder) || 0))),
+        active: b.active !== false && b.active !== "false",
+      },
+    };
+  }
+
+  /**
+   * GET /api/crew-roles
+   * The department's crew roles and duties overrides (3.4.0), plus what the
+   * role editor offers as a requirement: the department's active positions
+   * and the permissions a department can give, by category.
+   *
+   * @requires eventTypes.manage permission
+   */
+  router.get(
+    "/api/crew-roles",
+    requireAuth,
+    requirePermission("eventTypes.manage"),
+    async (req, res) => {
+      try {
+        const [{ roles, overrides }, positions] = await Promise.all([
+          getCrewRoles(),
+          getPositionMatrix(req.session.departmentId),
+        ]);
+        const permissions = PERMISSION_CATALOG
+          .filter((p) => p.scope === "department")
+          .map((p) => ({
+            key: p.key,
+            label: p.label,
+            category: CATEGORIES.find((c) => c.id === p.category)?.label ?? p.category,
+          }));
+        return res.json({
+          success: true,
+          roles: roles.map((r) => ({
+            ...r,
+            requiredPermissionLabel: r.requiredPermission
+              ? getPermission(r.requiredPermission)?.label ?? r.requiredPermission
+              : null,
+          })),
+          overrides,
+          positions: positions.filter((p) => p.active).map((p) => ({ id: p.id, name: p.name })),
+          permissions,
+        });
+      } catch (err) {
+        (logError || console.error)("api/crew-roles GET error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
+
+  /**
+   * POST /api/crew-roles — add a crew role (3.4.0).
+   * PUT  /api/crew-roles/:id — change one.
+   * Body: { categoryId|null, name, shortLabel, tier, duties, requirementKind
+   *         ('none'|'permission'|'position'), requiredPermission,
+   *         requiredPositionId, defaultCount, color|null, sortOrder, active }
+   * Response: { success, id } or 400 { success: false, error }.
+   *
+   * @requires eventTypes.manage permission
+   */
+  for (const [method, path] of [["post", "/api/crew-roles"], ["put", "/api/crew-roles/:id"]]) {
+    router[method](
+      path,
+      requireAuth,
+      requirePermission("eventTypes.manage"),
+      csrfProtection,
+      async (req, res) => {
+        const id = method === "put" ? Number(req.params.id) : null;
+        if (method === "put" && (!Number.isInteger(id) || id <= 0))
+          return res.status(400).json({ success: false, error: "Invalid role." });
+        const input = crewRoleInput(req.body);
+        if (!input.ok) return res.status(400).json({ success: false, error: input.error });
+        try {
+          const saved = await saveCrewRole(id, input.data);
+          if (!saved.ok) return res.status(400).json({ success: false, error: saved.error });
+          return res.json({ success: true, id: saved.id });
+        } catch (err) {
+          (logError || console.error)(`api/crew-roles ${method.toUpperCase()} error:`, err);
+          return res.status(500).json({ success: false, error: "Server error." });
+        }
+      },
+    );
+  }
+
+  /**
+   * PUT /api/crew-roles/:id/overrides/:categoryId
+   * A crew's own duties text for a department-wide role (3.4.0); empty
+   * clears it (the role's own text is used).
+   * Body: { duties: string }
+   *
+   * @requires eventTypes.manage permission
+   */
+  router.put(
+    "/api/crew-roles/:id/overrides/:categoryId",
+    requireAuth,
+    requirePermission("eventTypes.manage"),
+    csrfProtection,
+    async (req, res) => {
+      const roleId = Number(req.params.id);
+      const categoryId = Number(req.params.categoryId);
+      if (!Number.isInteger(roleId) || !Number.isInteger(categoryId))
+        return res.status(400).json({ success: false, error: "Invalid request." });
+      try {
+        const ok = await setCrewRoleOverride(roleId, categoryId, req.body?.duties ?? null);
+        if (!ok)
+          return res.status(400).json({
+            success: false,
+            error: "Only department-wide roles take a crew's own duties.",
+          });
+        return res.json({ success: true });
+      } catch (err) {
+        (logError || console.error)("api/crew-roles override error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
     },
@@ -2693,9 +2870,22 @@ export function oversightRouter({
           if (selectedDay) timeline = await getFullDayTimeline(dayId);
         }
 
+        // Crew roles for the location form (3.4.0): active ones only.
+        const crewRoles = (await getCrewRoles()).roles
+          .filter((r) => r.active)
+          .map((r) => ({
+            id: r.id,
+            categoryId: r.categoryId,
+            name: r.name,
+            shortLabel: r.shortLabel,
+            tier: r.tier,
+            defaultCount: r.defaultCount,
+          }));
+
         return res.render("authentication_and_accounts/timelines", {
           csrfToken: req.csrfToken(),
           view: "timelines",
+          crewRoles,
           year,
           currentYear: await getActiveYear(),
           eventTypes: schedulerCategories,
@@ -3051,8 +3241,6 @@ export function oversightRouter({
         notes,
         sms_code,
         is_meeting,
-        has_keyman,
-        has_keyman_asst,
         double_booking_category_ids,
         allow_same_crew,
       } = req.body || {};
@@ -3098,12 +3286,6 @@ export function oversightRouter({
           notes,
           sms_code: sms_code?.trim() || null,
           is_meeting: isMeeting,
-          has_keyman: isMeeting
-            ? false
-            : has_keyman !== false && has_keyman !== "false",
-          has_keyman_asst: isMeeting
-            ? false
-            : has_keyman_asst !== false && has_keyman_asst !== "false",
           // Crews this shift may overlap with in the Scheduler (3.1.0).
           double_booking_category_ids: isMeeting
             ? []
@@ -3124,9 +3306,10 @@ export function oversightRouter({
 
   /**
    * PUT /oversight/tools/timelines/shifts/:id
-   * Update a shift. Scheduler slot assignments that no longer fit (fewer
-   * volunteers, a Keyman slot added) move into an empty slot on the same
-   * location or go back to the Scheduler pool (3.1.0, TODO #11).
+   * Update a shift. Seats are set per location (3.4.0); when the shift's crew
+   * changes, its locations' seats move to the new crew's roles of the same
+   * tier, and Scheduler slot assignments that no longer fit move into an
+   * empty slot on the same location or go back to the Scheduler pool.
    *
    * Body (JSON): the shift fields, plus `preview: true` to save nothing and
    * only report who would be moved or returned.
@@ -3149,8 +3332,6 @@ export function oversightRouter({
         sms_code,
         invitable,
         is_meeting,
-        has_keyman,
-        has_keyman_asst,
         double_booking_category_ids,
         allow_same_crew,
         preview,
@@ -3198,12 +3379,6 @@ export function oversightRouter({
             sms_code !== undefined ? sms_code?.trim() || null : undefined,
           invitable: !!invitable,
           is_meeting: isMeeting,
-          has_keyman: isMeeting
-            ? false
-            : has_keyman !== false && has_keyman !== "false",
-          has_keyman_asst: isMeeting
-            ? false
-            : has_keyman_asst !== false && has_keyman_asst !== "false",
           // Crews this shift may overlap with in the Scheduler (3.1.0);
           // left unchanged when the form doesn't send the list.
           double_booking_category_ids: isMeeting
@@ -3281,26 +3456,18 @@ export function oversightRouter({
     requirePermission("shifts.manage"),
     csrfProtection,
     async (req, res) => {
-      const {
-        shift_id,
-        location_task_id,
-        volunteer_need,
-        vol_min,
-        vol_max,
-        notes,
-      } = req.body || {};
+      const { shift_id, location_task_id, roles, notes } = req.body || {};
       if (!shift_id || !location_task_id)
         return res
           .status(400)
           .json({ success: false, error: "Missing required fields." });
       try {
+        // Seats by role (3.4.0): [{ role_id, min, target, max }]. Without a
+        // list, the crew's roles that have a default count.
         const id = await createScheduleAssignment({
           shift_id: Number(shift_id),
           location_task_id: Number(location_task_id),
-          volunteer_need:
-            volunteer_need != null ? Number(volunteer_need) : null,
-          vol_min: vol_min != null && vol_min !== "" ? Number(vol_min) : null,
-          vol_max: vol_max != null && vol_max !== "" ? Number(vol_max) : null,
+          roles: Array.isArray(roles) ? roles : undefined,
           notes,
         });
         return res.json({ success: true, id });
@@ -3312,11 +3479,12 @@ export function oversightRouter({
   );
   /**
    * PUT /oversight/tools/timelines/assignments/:id
-   * Update a location's volunteer numbers and notes on a shift. Scheduler
-   * slot assignments that no longer fit move into an empty slot on the same
+   * Update a location's seats and notes on a shift. Scheduler slot
+   * assignments that no longer fit move into an empty slot on the same
    * location or go back to the Scheduler pool (3.1.0, TODO #11).
    *
-   * Body (JSON): { volunteer_need, vol_min, vol_max, notes, preview? } —
+   * Body (JSON): { roles: [{ role_id, min, target, max }] (3.4.0; roles
+   * left out are removed), notes, preview? } —
    * `preview: true` saves nothing and only reports who would be moved or returned.
    * Response: { success, preview, moved: DisplacedPerson[], returned: DisplacedPerson[] }
    */
@@ -3329,16 +3497,11 @@ export function oversightRouter({
       const id = Number(req.params.id);
       if (!id)
         return res.status(400).json({ success: false, error: "Invalid id." });
-      const { volunteer_need, vol_min, vol_max, notes, preview } = req.body || {};
+      const { roles, notes, preview } = req.body || {};
       const isPreview = preview === true || preview === "true" || req.query.preview === "1";
       try {
         const changes = await updateScheduleAssignment(id, {
-          volunteer_need:
-            volunteer_need != null && volunteer_need !== ""
-              ? Number(volunteer_need)
-              : null,
-          vol_min: vol_min != null && vol_min !== "" ? Number(vol_min) : null,
-          vol_max: vol_max != null && vol_max !== "" ? Number(vol_max) : null,
+          roles: Array.isArray(roles) ? roles : undefined,
           notes,
         }, { preview: isPreview });
         if (!changes.updated)
@@ -6503,6 +6666,7 @@ export function oversightRouter({
           actorId: req.session.userId || 0,
           canPublish: res.locals.can("scheduler.publish"),
           canAssignCrews: res.locals.can("crews.assign"),
+          canAssignPositions: res.locals.can("positions.assign"),
         });
       } catch (err) {
         (logError || console.error)("scheduler GET error:", err);
@@ -6653,8 +6817,14 @@ export function oversightRouter({
    * Persist a volunteer-to-slot assignment.
    *
    * Body (JSON): { schedule_assignment_id, convention_day_id, volunteer_id,
-   *               slot_type, slot_index, note?, addToCrew? }
-   * Response:    { success: boolean, id: number, addedToCrew: boolean }
+   *               role_id (3.4.0; or the pre-3.4.0 slot_type), slot_index,
+   *               note?, duty?, addToCrew?, upgradePositionId? }
+   *              upgradePositionId (3.4.0, the role box's Upgrade): first give
+   *              the person that position (positions.assign; it must meet
+   *              the role's requirement), then place them. The position is
+   *              kept even if the placement is undone.
+   * Response:    { success: boolean, id: number, addedToCrew: boolean,
+   *               roleId: number|null }
    *              409 { success: false, reason, error } when the slot doesn't
    *              exist, is taken, or the person is already on that location
    *              (3.1.0, TODO #11; reasons in SLOT_REFUSAL_MESSAGES).
@@ -6662,6 +6832,11 @@ export function oversightRouter({
    *              crew {id, name} and canAddToCrew (holds crews.assign); a
    *              resend with addToCrew: true adds them to the crew and
    *              places them (403 without crews.assign).
+   *              409 reason 'role_requirement' (3.4.0) carries role
+   *              {id, name, shortLabel, tier}, requirement {kind,
+   *              permissionKey, positionId, positionName, label},
+   *              lowerSeat {roleId, roleName, slotType, slotIndex}|null and
+   *              canAssignPositions (holds positions.assign).
    *
    * @requires scheduler.use permission
    */
@@ -6675,16 +6850,21 @@ export function oversightRouter({
         schedule_assignment_id,
         convention_day_id,
         volunteer_id,
+        role_id,
         slot_type,
         slot_index,
         note,
+        duty,
         addToCrew,
+        upgradePositionId,
       } = req.body || {};
+      const roleId = Number(role_id);
+      const hasRole = Number.isInteger(roleId) && roleId > 0;
       if (
         !schedule_assignment_id ||
         !convention_day_id ||
         !volunteer_id ||
-        !slot_type ||
+        (!hasRole && !slot_type) ||
         slot_index == null
       )
         return res
@@ -6698,13 +6878,48 @@ export function oversightRouter({
             success: false,
             error: "You can't add people to crews.",
           });
+        // Upgrade (3.4.0): give a position that meets the seat's requirement.
+        if (upgradePositionId != null) {
+          const positionId = Number(upgradePositionId);
+          if (!res.locals.can("positions.assign"))
+            return res.status(403).json({
+              success: false,
+              error: "You can't change people's positions.",
+            });
+          const role = hasRole ? await getCrewRoleRequirement(roleId) : null;
+          if (!role?.requirement || !Number.isInteger(positionId))
+            return res
+              .status(400)
+              .json({ success: false, error: "That seat has nothing to upgrade to." });
+          const options = await rolePositionOptions(req.session, role.requirement);
+          const option = options.find((o) => o.id === positionId);
+          if (!option)
+            return res.status(400).json({
+              success: false,
+              error: "That position doesn't meet what the seat needs.",
+            });
+          if (option.reason)
+            return res.status(403).json({ success: false, error: option.reason });
+          const given = await givePersonPosition(
+            req.session,
+            Number(volunteer_id),
+            positionId,
+            `Placed as ${role.name} on the Scheduler.`,
+          );
+          if (!given.ok)
+            return res
+              .status(given.status)
+              .json({ success: false, error: given.error });
+        }
         const saved = await saveSlotAssignment({
           schedule_assignment_id: Number(schedule_assignment_id),
           convention_day_id: Number(convention_day_id),
           volunteer_id: Number(volunteer_id),
-          slot_type: String(slot_type),
+          role_id: hasRole ? roleId : null,
+          slot_type: slot_type ? String(slot_type) : null,
           slot_index: Number(slot_index),
           note: note ? String(note) : null,
+          duty: duty ? String(duty) : null,
           add_to_crew: addToCrew === true,
           added_by: req.session.userId,
         });
@@ -6712,9 +6927,20 @@ export function oversightRouter({
           success: true,
           id: saved.id,
           addedToCrew: saved.addedToCrew,
+          roleId: saved.roleId,
         });
       } catch (err) {
         if (err instanceof SlotAssignmentError) {
+          const requirement = err.requirement
+            ? {
+                ...err.requirement,
+                label:
+                  err.requirement.kind === "permission"
+                    ? getPermission(err.requirement.permissionKey)?.label ??
+                      err.requirement.permissionKey
+                    : err.requirement.positionName,
+              }
+            : null;
           return res.status(409).json({
             success: false,
             reason: err.reason,
@@ -6722,6 +6948,12 @@ export function oversightRouter({
             crew: err.crew,
             canAddToCrew:
               err.reason === "not_on_crew" && res.locals.can("crews.assign"),
+            role: err.role,
+            requirement,
+            lowerSeat: err.lowerSeat,
+            canAssignPositions:
+              err.reason === "role_requirement" &&
+              res.locals.can("positions.assign"),
           });
         }
         (logError || console.error)("api/scheduler/slots POST error:", err);
@@ -6752,6 +6984,83 @@ export function oversightRouter({
         return res.json({ success: ok });
       } catch (err) {
         (logError || console.error)("api/scheduler/slots DELETE error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
+
+  /**
+   * PATCH /api/scheduler/slots/:id/duty
+   * Set or clear the duty on one seat (3.4.0) — the per-person detail a
+   * role doesn't say, e.g. "east entrance". At most 200 characters.
+   *
+   * Body (JSON): { duty: string }   empty clears it
+   * Response:    { success: boolean, duty: string|null }
+   *
+   * @requires scheduler.use permission
+   */
+  router.patch(
+    "/api/scheduler/slots/:id/duty",
+    requireAuth,
+    requirePermission("scheduler.use"),
+    csrfProtection,
+    async (req, res) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0)
+        return res.status(400).json({ success: false, error: "Invalid id." });
+      const duty = String(req.body?.duty ?? "").trim().slice(0, 200) || null;
+      try {
+        const ok = await setSlotDuty(id, duty);
+        if (!ok)
+          return res
+            .status(404)
+            .json({ success: false, error: "That seat no longer exists. Reload the Scheduler." });
+        return res.json({ success: true, duty });
+      } catch (err) {
+        (logError || console.error)("api/scheduler/slots duty error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
+
+  /**
+   * GET /api/scheduler/roles/:roleId/upgrade-options
+   * The positions that meet a crew role's requirement (3.4.0, the role
+   * box's Upgrade), each with why the signed-in person can't give it (null
+   * when they can).
+   *
+   * Response: { success: boolean, role: { id, name }, requirement,
+   *             options: Array<{ id, name, reason }> }
+   *
+   * @requires scheduler.use and positions.assign permissions
+   */
+  router.get(
+    "/api/scheduler/roles/:roleId/upgrade-options",
+    requireAuth,
+    requirePermission("scheduler.use"),
+    async (req, res) => {
+      if (!res.locals.can("positions.assign"))
+        return res
+          .status(403)
+          .json({ success: false, error: "You can't change people's positions." });
+      const roleId = Number(req.params.roleId);
+      if (!Number.isInteger(roleId) || roleId <= 0)
+        return res.status(400).json({ success: false, error: "Invalid role." });
+      try {
+        const role = await getCrewRoleRequirement(roleId);
+        if (!role)
+          return res.status(404).json({ success: false, error: "Role not found." });
+        const options = role.requirement
+          ? await rolePositionOptions(req.session, role.requirement)
+          : [];
+        return res.json({
+          success: true,
+          role: { id: role.id, name: role.name },
+          requirement: role.requirement,
+          options: options.map((o) => ({ id: o.id, name: o.name, reason: o.reason })),
+        });
+      } catch (err) {
+        (logError || console.error)("api/scheduler/roles upgrade-options error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
     },
@@ -7176,6 +7485,24 @@ export function oversightRouter({
         const dayLabels = Object.keys(schedule.day || {});
         if (dayLabels.length > 0) {
           schedule.day[dayLabels[0]].sessions = sessions;
+        }
+        // Role requirements (3.4.0) carry the words the role box shows:
+        // the permission's label, or the position's name.
+        for (const day of Object.values(schedule.day || {})) {
+          for (const dept of Object.values(day.department || {})) {
+            for (const shift of Object.values(dept.shift || {})) {
+              for (const loc of Object.values(shift.location || {})) {
+                for (const role of loc.roles || []) {
+                  if (!role.requirement) continue;
+                  role.requirement.label =
+                    role.requirement.kind === "permission"
+                      ? getPermission(role.requirement.permissionKey)?.label ??
+                        role.requirement.permissionKey
+                      : role.requirement.positionName;
+                }
+              }
+            }
+          }
         }
         return res.json({ success: true, schedule });
       } catch (err) {
@@ -8565,12 +8892,10 @@ export function oversightRouter({
               const time = [a.start_time, a.end_time]
                 .filter(Boolean)
                 .join(" - ");
+              // Crew role (3.4.0, lib/crewRoleText.js): short tag in a text,
+              // full name in an email, then the seat's duty.
               const role =
-                a.slot_type === "keyman"
-                  ? " [KM]"
-                  : a.slot_type === "keyman_asst"
-                    ? " [KA]"
-                    : "";
+                (channel === "sms" ? smsRoleTag(a) : emailRoleTag(a)) + dutySuffix(a);
               lines.push(
                 `  ${a.shift_label} ${time ? `(${time})` : ""} — ${a.location_name}${role}`,
               );

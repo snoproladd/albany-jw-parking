@@ -65,10 +65,23 @@ function buildSchedulerTour() {
     buttons: null,
   });
 
+  // Role names on today's grid (3.4.0), so the text uses this department's
+  // words: lead and assistant roles, e.g. "Keyman, Keyman Asst".
+  const roleNames = [
+    ...new Set(
+      [...document.querySelectorAll(".dz-tier-lead[data-role-name], .dz-tier-assistant[data-role-name]")]
+        .map((el) => el.dataset.roleName)
+        .filter(Boolean),
+    ),
+  ];
+  const leadWords = roleNames.length
+    ? roleNames.map((n) => `<strong>${n.replace(/[&<>"]/g, "")}</strong>`).join(", ")
+    : "lead and assistant";
+
   steps.push({
     id: "sc-drop-behavior",
     title: "Smart drop behavior",
-    text: "Drops are smart. If you drop a pill on an <strong>occupied slot</strong> or a KM/KA slot the volunteer doesn't qualify for, it <strong>auto-routes to the first empty volunteer slot</strong> in the same shift. If the person isn't on that shift's crew, the crew box offers <strong>Return to Pool</strong> — or, if you can assign crews, <strong>Add them to the crew</strong> and place them. If the shift overlaps an existing assignment or blackout window, a conflict box lets you override or cancel.",
+    text: `Drops are smart. If you drop a pill on an <strong>occupied slot</strong>, it goes to the next empty slot of the same role. If the person isn't on that shift's crew, the crew box offers <strong>Return to Pool</strong> — or, if you can assign crews, <strong>Add them to the crew</strong>. If the slot's role needs a permission or position they don't have (for example ${leadWords} slots), the role box offers <strong>Return to Pool</strong>, a <strong>lower slot</strong> they can take, or — if you can assign positions — <strong>Give them a position</strong> that can. If the shift overlaps an existing assignment or blackout window, a conflict box lets you override or cancel. Right-click a placed pill to <strong>move it to another role</strong> or <strong>set a duty</strong>.`,
     buttons: null,
   });
 
@@ -76,7 +89,7 @@ function buildSchedulerTour() {
     id: "sc-grid",
     title: "The shift grid",
     text: dayLoaded
-      ? "Shifts are organized by department and session. Drop zones are color-coded: <strong>pink</strong> = required, <strong>blue</strong> = ideal, <strong>grey</strong> = extra, with <strong>KM</strong> and <strong>KA</strong> slots for qualified roles. Short shifts show a gradient fade — <strong>hover for about a second</strong> to expand and see all slots."
+      ? `Shifts are organized by department and session. Each location's slots are grouped by role, leaders first (${leadWords}, marked with their short label). Other slots are color-coded: <strong>pink</strong> = required, <strong>blue</strong> = ideal, <strong>grey</strong> = extra. Hover a slot to see its role and what it needs. Short shifts show a gradient fade — <strong>hover for about a second</strong> to expand and see all slots.`
       : "Once you select a day, shifts appear here organized by department and session. Drop zones are color-coded by urgency. Short shifts expand on hover to reveal all their slots.",
     attachTo: {
       element: dayLoaded ? "#daySchedule" : "#schedulerEmpty",

@@ -24,7 +24,8 @@
 <body data-authed="true" class="bg-body-tertiary scheduler-body"
       data-actor-id="<%= actorId %>"
       data-can-publish="<%= canPublish ? 'true' : 'false' %>"
-      data-can-assign-crews="<%= canAssignCrews ? 'true' : 'false' %>">
+      data-can-assign-crews="<%= canAssignCrews ? 'true' : 'false' %>"
+      data-can-assign-positions="<%= typeof canAssignPositions !== 'undefined' && canAssignPositions ? 'true' : 'false' %>">
   <%- include('../partials/header') %>
 
   <div class="scheduler-layout">

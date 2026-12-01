@@ -75,27 +75,49 @@ Schema highlights:
     no schedule assignments. Appears in a dedicated Meetings column in the
     Scheduler and uses `MT` SMS code prefix. T-15 alerts broadcast to all
     day volunteers not scheduled elsewhere during the meeting window.
-  - `shifts.has_keyman / has_keyman_asst BIT` — whether this shift exposes
-    a Keyman or Keyman Assistant drop zone in the Scheduler. Both default to
-    1. Leadership slots count toward Min/Target/Max; volunteer slot budget is
-    reduced accordingly. Not applicable to meeting shifts.
+  - `shifts.has_keyman / has_keyman_asst BIT` — **legacy (3.4.0)**: kept in
+    step with the role rows (1 when any location of the shift has a lead /
+    assistant role seat) for one release; dropped in the 3.4.x clean-up.
+    Seats come from `shift_role_slots`.
   - `shifts.category_id INT FK → scheduler_categories` — links each crew
     shift to a scheduler category (NULL for meeting shifts). Replaced the
     former `department` (NVARCHAR) and `event_type_id` (INT FK) columns.
-  - `schedule_assignments.vol_min / vol_max` — flanking `volunteer_need`
-    (vol_ideal) for slot sizing and color-coding
+  - `schedule_assignments.vol_min / volunteer_need / vol_max` — **legacy
+    (3.4.0)**: the sums of the location's `shift_role_slots` Min / Target /
+    Max, kept in step for one release
+  - `crew_roles` (3.4.0) — a crew's roles (`category_id`) or the
+    department's (`category_id` NULL): `name`, `short_label`, `tier`
+    (`lead` / `assistant` / `member`), `duties`, `required_permission` **or**
+    `required_position_id` (at most one), `default_count`, `color`, `icon`,
+    `sort_order`, `active`, `department_id`. A new location gets each active
+    role's `default_count` seats.
+  - `crew_role_overrides` (3.4.0) — a crew's own `duties` for a
+    department-wide role; PK `(role_id, category_id)`
+  - `shift_role_slots` (3.4.0) — per location (`schedule_assignment_id`)
+    and role: `min_count` / `target_count` / `max_count`. The Scheduler
+    draws `max_count` seats of the role (indexes 0..max−1); Min and Target
+    colour them required / ideal. Cascades on location delete. Schedule
+    Analysis reports a role below its Min (`missing_lead` for the lead tier,
+    else `understaffed`).
   - `shift_double_booking` — which crews (`scheduler_categories`) a shift may
     overlap with in the Scheduler (3.1.0): `shift_id`, `category_id`,
     `department_id` (row-level security); PK `(shift_id, category_id)`,
     cascades on shift or crew delete. Two overlapping placements are allowed
     when either shift lists the other's crew
-  - `shift_slot_assignments` — live scheduler assignments (volunteer → slot);
-    one row per slot, cascades on schedule_assignment delete. Unique keys:
-    `uq_ssa_slot` (one person per slot) and `uq_ssa_assignment_volunteer`
-    (one place per person per location, 3.1.0). The slots a location has
-    follow the Scheduler grid: KM / KA slot 0 when the shift has them, and
-    volunteer slots 0..n-1 with n = max(0, Max (or Target) − KM − KA)
-    (`slotCapacitySql()` in `lib/dbSync.js`)
+  - `shift_slot_assignments` — live scheduler assignments (volunteer →
+    seat); one row per seat, cascades on schedule_assignment delete.
+    3.4.0: `role_id` (the seat's crew role) and `duty` (per-person duty,
+    NVARCHAR(200)); `slot_type` is legacy, written from the role's tier
+    (lead → keyman, assistant → keyman_asst, member → volunteer) for one
+    release. Unique keys: `uq_ssa_role_slot` (schedule_assignment_id,
+    role_id, slot_index) WHERE role_id IS NOT NULL — filtered, so scripts
+    that write this table need `SET QUOTED_IDENTIFIER ON` — and
+    `uq_ssa_assignment_volunteer` (one place per person per location,
+    3.1.0). When a location's roles change, `reconcileSlotsSql()` moves
+    people out of seats the grid no longer draws (same role → open member
+    seat with no requirement → back to the pool).
+  - `schedule_publish_snapshots.role_id` (3.4.0) — so a role change counts
+    as a change for differential publish
 - `scheduler_categories` — shift categories replacing `dbo.event_types`.
   Fields: `dept_key` (stable machine key, unique), `name` (editable display
   label), `color` (hex), `is_sensitive BIT` (controls schedule visibility),

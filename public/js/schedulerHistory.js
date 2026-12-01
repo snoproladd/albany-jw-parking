@@ -18,13 +18,16 @@ import {
   onDragStart,
   onDragStop,
 } from "./schedulerDraggable.js";
+import { seatName, setPillDuty } from "./schedulerRoles.js";
 
 // ─────────────────────────────────────────────
 //  Module state
 // ─────────────────────────────────────────────
 
 /**
- * @typedef {{ type: 'assign'|'unassign', volunteerId: number, dz: HTMLElement, dbId: number }} HistoryCmd
+ * @typedef {{ type: 'assign'|'unassign', volunteerId: number, dz: HTMLElement,
+ *             dbId: number, note?: string|null, duty?: string|null }} HistoryCmd
+ * `duty` (3.4.0): the seat's duty, put back when the entry is redone/undone.
  */
 
 /** @type {HistoryCmd[]} */
@@ -102,19 +105,26 @@ export function clearHistory() {
  * "Add to crew"; the server honours it only with crews.assign). Undo of
  * this entry removes the seat only — they stay on the crew.
  *
+ * Seats are crew roles (3.4.0): the seat is the drop zone's data-role-id +
+ * data-slot-index. `upgradePositionId` (the role box's Upgrade) first gives
+ * the person that position (positions.assign); undo removes the seat only —
+ * they keep the position. The pill's duty (data-duty) is saved with it, so
+ * a move keeps it.
+ *
  * @param {HTMLElement} pill
  * @param {HTMLElement} dz
  * @param {string|null} [note]
- * @param {{ addToCrew?: boolean }} [options]
+ * @param {{ addToCrew?: boolean, upgradePositionId?: number|null }} [options]
  * @returns {Promise<{ ok: boolean, addedToCrew?: boolean, reason?: string|null, message?: string }>}
  */
-export async function recordAssign(pill, dz, note = null, { addToCrew = false } = {}) {
+export async function recordAssign(pill, dz, note = null, { addToCrew = false, upgradePositionId = null } = {}) {
   const volunteerId  = Number(pill.dataset.id);
   const assignmentId = Number(dz.dataset.assignmentId);
-  const slotType     = dz.dataset.slotType;
+  const roleId       = Number(dz.dataset.roleId);
   const slotIndex    = Number(dz.dataset.slotIndex);
+  const duty         = pill.dataset.duty || null;
 
-  if (!assignmentId || !volunteerId || !slotType || isNaN(slotIndex)) {
+  if (!assignmentId || !volunteerId || !roleId || isNaN(slotIndex)) {
     return { ok: false, reason: null, message: "That slot could not be saved." };
   }
 
@@ -123,15 +133,17 @@ export async function recordAssign(pill, dz, note = null, { addToCrew = false } 
       schedule_assignment_id: assignmentId,
       convention_day_id:      _currentDayId,
       volunteer_id:           volunteerId,
-      slot_type:              slotType,
+      role_id:                roleId,
       slot_index:             slotIndex,
       note,
+      duty,
       ...(addToCrew ? { addToCrew: true } : {}),
+      ...(upgradePositionId ? { upgradePositionId } : {}),
     });
     const id = saved.id;
     dz.dataset.slotDbId = String(id);
     _redoStack = [];
-    _undoStack.push({ type: 'assign', volunteerId, dz, dbId: id, note });
+    _undoStack.push({ type: 'assign', volunteerId, dz, dbId: id, note, duty });
     _syncButtons();
     return { ok: true, addedToCrew: saved.addedToCrew };
   } catch (err) {
@@ -164,6 +176,7 @@ export async function recordUnassign(pill, fromDz) {
       volunteerId: Number(pill.dataset.id),
       dz: fromDz,
       dbId,
+      duty: pill.dataset.duty || null,
     });
     _syncButtons();
   } catch (err) {
@@ -178,10 +191,12 @@ export async function recordUnassign(pill, fromDz) {
  * @param {HTMLElement} pill
  * @param {HTMLElement} dz
  * @param {number}      dbId - The existing shift_slot_assignments.id.
+ * @param {string|null} [note]
+ * @param {string|null} [duty] - The seat's duty (3.4.0).
  * @returns {void}
  */
-export function silentlyPlacePill(pill, dz, dbId, note = null) {
-  _movePillToDz(pill, dz, note);
+export function silentlyPlacePill(pill, dz, dbId, note = null, duty = null) {
+  _movePillToDz(pill, dz, note, duty);
   dz.dataset.slotDbId = String(dbId);
 }
 
@@ -213,12 +228,13 @@ export async function undo() {
           schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
           convention_day_id: _currentDayId,
           volunteer_id: cmd.volunteerId,
-          slot_type: cmd.dz.dataset.slotType,
+          role_id: Number(cmd.dz.dataset.roleId),
           slot_index: Number(cmd.dz.dataset.slotIndex),
+          duty: cmd.duty || null,
         });
         cmd.dbId = newId;
         cmd.dz.dataset.slotDbId = String(newId);
-        _movePillToDz(pill, cmd.dz);
+        _movePillToDz(pill, cmd.dz, null, cmd.duty || null);
       } catch (err) {
         console.error("[scheduler] undo unassign error:", err);
         _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
@@ -252,12 +268,13 @@ export async function redo() {
           schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
           convention_day_id: _currentDayId,
           volunteer_id: cmd.volunteerId,
-          slot_type: cmd.dz.dataset.slotType,
+          role_id: Number(cmd.dz.dataset.roleId),
           slot_index: Number(cmd.dz.dataset.slotIndex),
+          duty: cmd.duty || null,
         });
         cmd.dbId = newId;
         cmd.dz.dataset.slotDbId = String(newId);
-        _movePillToDz(pill, cmd.dz);
+        _movePillToDz(pill, cmd.dz, null, cmd.duty || null);
       } catch (err) {
         console.error("[scheduler] redo assign error:", err);
         _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
@@ -284,14 +301,17 @@ export async function redo() {
 /**
  * Move a pill into a dropzone, rebinding it as a draggable.
  *
- * @param {HTMLElement} pill
+ * @param {HTMLElement} poolPill
  * @param {HTMLElement} dz
+ * @param {string|null} [note]
+ * @param {string|null} [duty] - The seat's duty (3.4.0).
  * @returns {void}
  */
-function _movePillToDz(poolPill, dz, note = null) {
+function _movePillToDz(poolPill, dz, note = null, duty = null) {
   // Pool pill stays in pool — clone goes into the dropzone
   const clone = _clonePillForDz(poolPill);
   if (note) clone.dataset.conflictNote = note;
+  setPillDuty(clone, duty);
   _resetPillTransform(clone);
   dz.appendChild(clone);
   makeDraggable(
@@ -356,7 +376,7 @@ async function _apiSave(data) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.success) {
     // 409 carries `reason` (see SLOT_REFUSAL_MESSAGES in lib/dbSync.js).
-    throw Object.assign(new Error(json.error || "Save failed"), { reason: json.reason ?? null });
+    throw Object.assign(new Error(json.error || "Save failed"), { reason: json.reason ?? null, detail: json });
   }
   return { id: json.id, addedToCrew: !!json.addedToCrew };
 }
@@ -425,15 +445,9 @@ function _clonePillForDz(poolPill) {
   clone.classList.remove('in-pool');
   clone.style.display = ''; // Clear any filter-applied display from pool pill
   clone.querySelector('.pill-assign-badge')?.remove();
+  // Seat form of the name (3.4.0): "Last, F."
   const nameEl = clone.querySelector('.pill-name');
-  if (nameEl) {
-    const suffix = clone.dataset.suffix || '';
-    const parts  = nameEl.textContent.trim().split(' ');
-    if (parts.length >= 2) {
-      const abbreviated = `${parts[0].charAt(0)}. ${parts.slice(1).join(' ')}`;
-      nameEl.textContent = suffix ? `${abbreviated} ${suffix}` : abbreviated;
-    }
-  }
+  if (nameEl) nameEl.textContent = seatName(clone);
   return clone;
 }
 

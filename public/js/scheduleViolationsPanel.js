@@ -13,6 +13,8 @@
  *  - double_booking:       same as time_overlap (allowed overlap, 3.1.0)
  *  - blackout_violation:   Remove from Shift (the conflicting assignment)
  *  - pre/post_overload:    Remove from Shift (the stored shift_id)
+ *  - role_requirement:     Remove from Shift (someone in a crew role whose
+ *                          requirement they don't meet, 3.4.0)
  *
  * After any action: conflict grid is refreshed (window.cgRefresh) and the
  * violation is acknowledged. Panel reloads from server.
@@ -504,7 +506,8 @@
     } else if (
       v.violation_type === "blackout_violation" ||
       v.violation_type === "pre_session_overload" ||
-      v.violation_type === "post_session_overload"
+      v.violation_type === "post_session_overload" ||
+      v.violation_type === "role_requirement"
     ) {
       if (v.shift_id) addRemoveBtn(v.shift_id);
     }
@@ -773,6 +776,8 @@
       pre_session_overload: "Pre-Session Overload",
       post_session_overload: "Post-Session Overload",
       understaffed: "Understaffed Slot",
+      missing_lead: "Missing Lead",
+      role_requirement: "Role Requirement",
       daily_load: "Daily Load",
       coverage_gap: "Coverage Gap",
       ai_observation: "AI Observation",

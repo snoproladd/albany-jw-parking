@@ -469,6 +469,93 @@ function buildPeopleData({ person, positions, editor, department, isSelf, defaul
 }
 
 /**
+ * The session department's active positions that meet a crew role's
+ * requirement (3.4.0, the Scheduler's "Upgrade" in the role box), each with
+ * why the session's person can't give it (positionAssignReason()), or null
+ * when they can. A permission requirement is met by any position carrying
+ * the permission; a position requirement only by that position.
+ *
+ * @param {Record<string, any>} session
+ * @param {{ kind: "permission"|"position", permissionKey: string|null, positionId: number|null }} requirement
+ * @returns {Promise<Array<{ id: number, name: string, reason: string|null, permissions: string[] }>>}
+ */
+export async function rolePositionOptions(session, requirement) {
+    return withScope("system", async () => {
+        const positions = (await getPositionMatrix(session.departmentId)).filter((p) => p.active);
+        const editor = await loadEditor(session);
+        return positions
+            .filter((p) => (requirement.kind === "position"
+                ? p.id === requirement.positionId
+                : p.permissions.includes(requirement.permissionKey ?? "")))
+            .map((p) => ({
+                id: p.id,
+                name: p.name,
+                reason: positionAssignReason(editor, p),
+                permissions: p.permissions,
+            }));
+    });
+}
+
+/**
+ * Give one person one more position in the session's department (3.4.0,
+ * the Scheduler's "Upgrade"), with the same checks and history as
+ * Positions → People: planPersonSave() then savePersonAccess(). Their other
+ * positions and grants stay as they are.
+ *
+ * @param {Record<string, any>} session
+ * @param {number} volunteerId
+ * @param {number} positionId
+ * @param {string|null} note  Logged with the change.
+ * @returns {Promise<{ ok: true } | { ok: false, status: number, error: string }>}
+ */
+export async function givePersonPosition(session, volunteerId, positionId, note) {
+    const departments = await getActiveDepartments();
+    const department = departments.find((d) => d.id === session.departmentId) ?? null;
+    if (!department) return { ok: false, status: 400, error: "Department not found." };
+    if (!canAssignIn(session, department)) {
+        return { ok: false, status: 403, error: "You can't change people's positions." };
+    }
+    return withScope("system", async () => {
+        const person = await getPersonAccess(volunteerId, department.id);
+        if (!person) return { ok: false, status: 404, error: "That person isn't a member of this department." };
+        if (person.positionIds.includes(positionId)) return { ok: true };
+
+        const positions = (await getPositionMatrix(department.id)).filter((p) => p.active);
+        const editor = await loadEditor(session, department.id);
+        const plan = planPersonSave({
+            editor,
+            departmentSlug: department.slug,
+            positions,
+            person,
+            isSelf: volunteerId === session.userId,
+            defaultExpiry: await defaultGrantExpiry(),
+            input: {
+                positions: [...person.positionIds, positionId],
+                grants: person.grants.map((g) => g.key),
+                note,
+            },
+        });
+        if (plan.errors.length) return { ok: false, status: 400, error: plan.errors.join(" ") };
+        if (plan.positionsRemove.length || plan.grantsRemove.length) {
+            return { ok: false, status: 400, error: "That change would take other access away; use Positions → People." };
+        }
+        await savePersonAccess({
+            departmentId: department.id,
+            volunteerId,
+            positionsAdd: plan.positionsAdd,
+            positionsRemove: [],
+            grantsAdd: plan.grantsAdd,
+            grantsRemove: [],
+            tierDown: plan.tierDown,
+            note: plan.note,
+            actorId: session.userId,
+            actorName: actorName(session),
+        });
+        return { ok: true };
+    });
+}
+
+/**
  * Factory: build the Positions page router.
  *
  * @param {{ csrfProtection: import("express").RequestHandler, logError?: (...args: any[]) => void }} deps

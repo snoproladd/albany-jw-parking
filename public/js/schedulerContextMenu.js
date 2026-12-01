@@ -4,7 +4,8 @@
  *
  * Context-sensitive behaviour:
  *  - Pill in pool  → View/Edit · Today's Assignments · Highlight · Copy Name · (stubs)
- *  - Pill in DZ    → Remove from Slot (top) · meet-up point · divider · all pool items
+ *  - Pill in DZ    → Remove from Slot (top) · Move to <other role> · Set duty…
+ *                    (3.4.0) · meet-up point · divider · all pool items
  *  - Shift block or its drop zone (not on a pill) → meet-up point for that shift
  *
  * Meet-up point items say "Add" or "View / edit" from the day's meet-up
@@ -18,7 +19,8 @@
  *  - schedulerDraggable.js  (unbindDraggable only — no longer needs full pool ops)
  */
 
-import { unbindDraggable } from './schedulerDraggable.js';
+import { unbindDraggable, movePillToSeat } from './schedulerDraggable.js';
+import { roleOfDz, findEmptySeatOfRole, pillFirstLast, lastFirst, setPillDuty } from './schedulerRoles.js';
 import { trackAssign, untrackBlackout, getConflicts } from './schedulerConflicts.js';
 import {
     openRendezvousPanel,
@@ -111,7 +113,12 @@ function _onContextMenu(e) {
 
     const inDz    = pill.parentElement?.classList.contains('scheduler-dropzone');
     const volId   = Number(pill.dataset.id);
-    const volName = pill.querySelector('.pill-name')?.textContent?.trim() || 'Volunteer';
+    // "Last, First" (3.4.0), in full even for a pill in a seat.
+    const volName = lastFirst({
+        firstName: pill.dataset.firstName,
+        lastName:  pill.dataset.lastName,
+        suffix:    pill.dataset.suffix,
+    }) || 'Volunteer';
 
     _menuEl = _buildMenu(volId, volName, pill, inDz);
     document.body.appendChild(_menuEl);
@@ -173,6 +180,18 @@ function _buildMenu(volId, volName, pill, inDz) {
         menu.appendChild(_item('fa-solid fa-xmark', 'Remove from Slot', ['danger'], () => {
             _removePillFromSlot(pill);
         }));
+
+        // ── Change role (3.4.0): move to a seat of another role here ──
+        for (const item of _changeRoleItems(pill)) menu.appendChild(item);
+
+        // ── Duty (3.4.0) ──────────────────────────────────────────────
+        const seatId = Number(pill.parentElement?.dataset.slotDbId);
+        menu.appendChild(_item(
+            'fa-solid fa-clipboard-list',
+            pill.dataset.duty ? 'Edit Duty…' : 'Set Duty…',
+            seatId ? [] : ['muted'],
+            seatId ? () => { _showDutyModal(pill, seatId); } : null,
+        ));
 
         // ── Conflict list (DZ only) — live conflicts + saved note ─────
         const dzEl    = pill.parentElement;
@@ -310,7 +329,7 @@ function _buildMenu(volId, volName, pill, inDz) {
     }));
 
     menu.appendChild(_item('fa-regular fa-copy', 'Copy Name', [], () => {
-        navigator.clipboard?.writeText(volName).catch(() => {});
+        navigator.clipboard?.writeText(pillFirstLast(pill)).catch(() => {});
     }));
 
     // ── Future stubs ─────────────────────────────────────────────────
@@ -767,6 +786,145 @@ function _removePillFromSlot(pill) {
     document.dispatchEvent(new CustomEvent('scheduler:slotUnassigned', {
         detail: { pill, fromDz, record: true },
     }));
+}
+
+// ─────────────────────────────────────────────
+//  Change role / duty (3.4.0)
+// ─────────────────────────────────────────────
+
+/**
+ * "Move to <role>" items for a pill in a seat: one per other role at the
+ * same location, in grid order. Each moves the pill to that role's first
+ * empty seat as if it had been dragged there (movePillToSeat()), so the
+ * crew box, role box and conflict box run as usual; a role with no empty
+ * seat is shown greyed out.
+ *
+ * @param {HTMLElement} pill
+ * @returns {HTMLButtonElement[]}
+ */
+function _changeRoleItems(pill) {
+    const dz = pill.parentElement;
+    const area = dz?.closest('.sched-dropzone-area');
+    const current = roleOfDz(dz);
+    if (!area || !current) return [];
+    /** @type {HTMLButtonElement[]} */
+    const items = [];
+    for (const group of area.querySelectorAll('.sched-role-group')) {
+        const firstSeat = group.querySelector('.scheduler-dropzone');
+        const role = roleOfDz(firstSeat);
+        if (!role || role.id === current.id) continue;
+        const empty = firstSeat ? findEmptySeatOfRole(firstSeat) : null;
+        const item = _item(
+            'fa-solid fa-user-tag',
+            `Move to ${role.name}`,
+            empty ? [] : ['muted'],
+            empty ? () => { movePillToSeat(pill, empty); } : null,
+        );
+        if (!empty) item.title = `No empty ${role.name} seat here`;
+        items.push(item);
+    }
+    return items;
+}
+
+/**
+ * The duty box (3.4.0): set or clear the per-person detail for one seat,
+ * e.g. "east entrance" (at most 200 characters). Saved at once; shown on
+ * the pill's tooltip (setPillDuty()).
+ *
+ * @param {HTMLElement} pill
+ * @param {number} seatId  shift_slot_assignments.id
+ * @returns {void}
+ */
+function _showDutyModal(pill, seatId) {
+    const role = roleOfDz(pill.parentElement);
+    const modalEl = document.createElement('div');
+    modalEl.className = 'modal fade';
+    modalEl.setAttribute('tabindex', '-1');
+    modalEl.setAttribute('aria-labelledby', 'sched-duty-title');
+
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-dialog modal-dialog-centered';
+    const form = document.createElement('form');
+    form.className = 'modal-content';
+    form.noValidate = true;
+
+    const header = document.createElement('div');
+    header.className = 'modal-header';
+    const title = document.createElement('h5');
+    title.className = 'modal-title';
+    title.id = 'sched-duty-title';
+    title.textContent = `Duty — ${pillFirstLast(pill)}`;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-close';
+    close.setAttribute('data-bs-dismiss', 'modal');
+    close.setAttribute('aria-label', 'Close');
+    header.append(title, close);
+
+    const body = document.createElement('div');
+    body.className = 'modal-body';
+    const label = document.createElement('label');
+    label.className = 'form-label';
+    label.htmlFor = 'sched-duty-input';
+    label.textContent = role ? `What they do as ${role.name} on this shift` : 'What they do on this shift';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'form-control';
+    input.id = 'sched-duty-input';
+    input.maxLength = 200;
+    input.placeholder = 'e.g. East entrance';
+    input.value = pill.dataset.duty || '';
+    const help = document.createElement('div');
+    help.className = 'form-text';
+    help.textContent = 'Leave empty to clear it. Shown with their schedule.';
+    const err = document.createElement('div');
+    err.className = 'text-danger small mt-2 d-none';
+    body.append(label, input, help, err);
+
+    const footer = document.createElement('div');
+    footer.className = 'modal-footer';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn btn-outline-secondary';
+    cancel.setAttribute('data-bs-dismiss', 'modal');
+    cancel.textContent = 'Cancel';
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'btn btn-primary';
+    save.textContent = 'Save';
+    footer.append(cancel, save);
+
+    form.append(header, body, footer);
+    dialog.append(form);
+    modalEl.append(dialog);
+    document.body.appendChild(modalEl);
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        save.disabled = true;
+        err.classList.add('d-none');
+        try {
+            const res = await fetch(`/api/scheduler/slots/${seatId}/duty`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'csrf-token': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                },
+                body: JSON.stringify({ duty: input.value }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) throw new Error(data.error || 'Could not save the duty.');
+            setPillDuty(pill, data.duty);
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+        } catch (ex) {
+            err.textContent = ex instanceof Error ? ex.message : String(ex);
+            err.classList.remove('d-none');
+            save.disabled = false;
+        }
+    });
+    modalEl.addEventListener('shown.bs.modal', () => input.focus());
+    modalEl.addEventListener('hidden.bs.modal', () => modalEl.remove());
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
 // ─────────────────────────────────────────────

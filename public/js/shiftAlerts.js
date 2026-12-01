@@ -55,15 +55,16 @@ const DEPT_LABELS = Object.fromEntries(
  * constants in sync when changing wording.
  */
 const DEFAULT_ADVANCE_TPL =
-  `Albany JW Parking: Hi {firstName}, reminder: your {shiftType} shift is {date} ` +
+  `Albany JW Parking: Hi {firstName}, reminder: your {shiftType} shift{role} is {date} ` +
   `at {time}. We'll text you 15 minutes before it starts. Can't make it? ` +
   `Contact your overseer. Reply STOP to opt out.`;
 
-/** Default template for T-15 rolling alerts. */
+/** Default template for T-15 rolling alerts (mirrors DEFAULT_T15_TEMPLATE). */
 const DEFAULT_T15_TPL =
-  `Albany JW Parking: Hi {firstName}, your {shiftType} shift starts in 15 minutes ({time}). ` +
+  `Albany JW Parking: Hi {firstName}, your {shiftType} shift{role} starts in 15 minutes ({time}). ` +
   `Reply {code} when you arrive. ` +
-  `If you can\u2019t make it, please contact your overseer right away.`;
+  `If you can\u2019t make it, please contact your overseer right away.` +
+  `{duty}{leads}{rendezvous}`;
 
 /**
  * Default template for all_upcoming aggregate alerts.
@@ -80,10 +81,11 @@ const DEFAULT_AGGREGATE_TPL =
 /**
  * Sample {shifts} expansion used by updatePreview() to render a realistic
  * aggregate-alert preview. Uses the same compact bullet format as
- * formatShiftLine() server-side: "- Fri Aug 7, 7:00 AM - Ingress".
+ * formatShiftLine() server-side: "- Fri Aug 7, 7:00 AM - Ingress", with the
+ * crew role tag when the seat is tagged (3.4.0).
  */
 const SAMPLE_SHIFTS_BLOCK =
-  `- Fri Aug 7, 7:00 AM - Ingress\n` +
+  `- Fri Aug 7, 7:00 AM - Ingress [L]\n` +
   `- Sat Aug 8, 8:00 AM - Security\n` +
   `- Sun Aug 9, 2:00 PM - Egress`;
 
@@ -449,7 +451,13 @@ function updatePreview() {
     .replace(/\{time\}/g, "7:00 AM")
     .replace(/\{date\}/g, "Friday, August 7")
     .replace(/\{code\}/g, "FRIN")
-    .replace(/\{shifts\}/g, SAMPLE_SHIFTS_BLOCK);
+    .replace(/\{shifts\}/g, SAMPLE_SHIFTS_BLOCK)
+    // Crew role samples (3.4.0) — the real values come from each seat
+    .replace(/\{role\}/g, " as Lead")
+    .replace(/\{roleName\}/g, "Lead")
+    .replace(/\{duty\}/g, "\nDuty: East gate")
+    .replace(/\{leads\}/g, cat === "t15min" ? "\nLead: Sam Rivera (518-555-0142)" : "")
+    .replace(/\{rendezvous\}/g, "");
 
   preview.textContent = rendered;
   preview.classList.toggle("sa-msg-preview--custom", !!override);

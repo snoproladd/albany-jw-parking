@@ -250,13 +250,14 @@
                     <span class="vs-location-name"><%= a.location_name %></span>
                   </div>
 
+                  <%# The seat's crew role (3.4.0), in its own colour when it has one, %>
+                  <%# and the duty given on the Scheduler. %>
                   <div class="vs-role-row">
-                    <% if (a.slot_type === 'keyman') { %>
-                      <span class="vs-role-badge role-km">Keyman</span>
-                    <% } else if (a.slot_type === 'keyman_asst') { %>
-                      <span class="vs-role-badge role-ka">Keyman Asst</span>
-                    <% } else { %>
-                      <span class="vs-role-badge role-vol">Volunteer</span>
+                    <span class="vs-role-label"><%= mode === 'oversight' ? 'Role:' : 'Your Role:' %></span>
+                    <span class="vs-role-badge role-tier-<%= a.role_tier || 'member' %><%= a.role_color ? ' has-role-color' : '' %>"
+                          <% if (a.role_color) { %>style="--role-color: <%= a.role_color %>"<% } %>><%= a.role_name || 'Volunteer' %></span>
+                    <% if (a.duty) { %>
+                      <span class="vs-duty"><i class="fa-solid fa-clipboard-list me-1" aria-hidden="true"></i><%= a.duty %></span>
                     <% } %>
                   </div>
 
@@ -280,25 +281,17 @@
                     </div>
                   <% } %>
 
-                  <% if (a.slot_type !== 'keyman' && a.keyman) { %>
+                  <%# The location's leaders (3.4.0: everyone in a lead or assistant %>
+                  <%# seat but you), labelled with their role. %>
+                  <% (a.leaders || []).forEach(function (l) { %>
                     <div class="vs-leader-row">
-                      <span class="vs-leader-label">KM:</span>
-                      <span class="vs-leader-name"><%= a.keyman.lastName %>, <%= a.keyman.firstName %></span>
-                      <% if (a.keyman.phone) { %>
-                        <span class="vs-leader-phone"><%= a.keyman.phone %></span>
+                      <span class="vs-leader-label" title="<%= l.role_name %>"><%= l.role_short || l.role_name %>:</span>
+                      <span class="vs-leader-name"><%= l.lastName %>, <%= l.firstName %></span>
+                      <% if (l.phone) { %>
+                        <span class="vs-leader-phone"><%= l.phone %></span>
                       <% } %>
                     </div>
-                  <% } %>
-
-                  <% if (a.slot_type !== 'keyman_asst' && a.keyman_asst) { %>
-                    <div class="vs-leader-row">
-                      <span class="vs-leader-label">KA:</span>
-                      <span class="vs-leader-name"><%= a.keyman_asst.lastName %>, <%= a.keyman_asst.firstName %></span>
-                      <% if (a.keyman_asst.phone) { %>
-                        <span class="vs-leader-phone"><%= a.keyman_asst.phone %></span>
-                      <% } %>
-                    </div>
-                  <% } %>
+                  <% }) %>
 
                   <%# display_note drops "Overlap:" parts already shown in the callout. %>
                   <% if (a.display_note) { %>

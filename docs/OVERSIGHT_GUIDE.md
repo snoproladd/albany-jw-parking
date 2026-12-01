@@ -990,7 +990,12 @@ entered in **convention time**, like shift times. Limit a schedule to some
 crews (your department's active crews) or leave all unchecked; **Include volunteers with no
 department set** is on by default. Leave the message blank for the
 category's default text, or write your own with the placeholders shown (the
-preview updates as you type).
+preview updates as you type). *(3.4.0)* **{role}** adds "as Keyman" for a
+lead or assistant (and for a member where the location has more than one
+member role), **{roleName}** is the role's name, **{duty}** adds the duty set
+in the Scheduler, and **{leads}** lists the location's lead(s) with phone
+(T-15 only). The default texts use {role}; the T-15 default also adds
+{duty} and {leads}.
 
 On each card: **Next Alert Preview** (exactly who and which shifts the next
 send reaches), **Send Now** (fires a burst schedule now; nobody already
@@ -1058,28 +1063,27 @@ Expand a session to manage its shifts. Each shift has:
 - **Parking Meeting toggle** — marks the shift as a crew-agnostic meeting (e.g.
   a 6:15 AM keyman briefing). Meeting shifts have no department, appear in a
   dedicated "Meetings" column in the Scheduler, and use the `MT` SMS code prefix.
-  Toggling this on hides the department selector and the KM/KA toggles.
+  Toggling this on hides the department selector.
 - **Label** — display name for the shift
 - **Start / End time** — use the native time picker (AM/PM) to avoid ambiguity
 - **Scheduler Dept** — which crew column the shift occupies in the Scheduler grid.
   Hidden when the Parking Meeting toggle is on.
-- **Keyman / KM Asst toggles** — control whether a Keyman (KM) and/or Keyman
-  Assistant (KA) drop zone appear in the Scheduler for this shift. Both default to
-  on. KA requires KM — disabling Keyman automatically disables KM Asst. Hidden for
-  meeting shifts.
-- **Volunteer need** — how many volunteers are required
-- **Schedule Assignments** — locations attached to this shift, each with
-  **Min**, **Target**, and **Max** volunteer counts. These drive slot
-  color-coding in the Scheduler (red = below min, grey = up to target,
-  faded = up to max). Meeting shifts have no schedule assignments.
-  - The Keyman and KM Asst count toward the total: a location with Max 6 on
-    a shift with both shows a KM slot, a KA slot and 4 volunteer slots
-    (Max falls back to Target when it's empty).
-  - **Lowering the numbers, or turning a Keyman slot on, can leave people in
-    the Scheduler without a slot.** They move into an empty slot on the same
-    location if there is one; otherwise they go back to the Scheduler pool.
-    Before that happens, the form lists who would go back to the pool —
-    press **Save** again to go ahead, or **Cancel**.
+- **Schedule Assignments** — locations attached to this shift. *(3.4.0)*
+  Each location lists its **seats by crew role** (the shift's crew's roles —
+  see [Crew roles](#crew-roles-340)) with a **Min**, **Target** and **Max**
+  per role, e.g. Keyman 1/1/1, Keyman Asst 1/1/1, Volunteer 2/4/6. The
+  Scheduler draws Max seats of each role and colours them (pink = below Min,
+  blue = up to Target, grey = up to Max). A new location starts with each
+  role's default count. Meeting shifts have no schedule assignments. *(The
+  shift's Keyman / KM Asst switches and the location's single Min / Target /
+  Max were replaced by these in 3.4.0.)*
+  - The shift card sums them up per role, e.g. "K 1 · KA 1 · V 2/4/6".
+  - **Lowering a role's Max, or removing a role, can leave people in the
+    Scheduler without a seat.** They move to an empty seat of the same role,
+    then to an empty member seat that needs nothing; otherwise they go back
+    to the Scheduler pool. Before that happens, the form lists who would go
+    back to the pool — press **Save** again to go ahead, or **Cancel**.
+  - **Copy Day** copies each location's roles and numbers.
 - **Invitable toggle** — the envelope button marks a shift as available for
   invitations in the Messaging Center. Yellow = invitable.
 - **Allow double booking** — lets people on this shift also be placed in
@@ -1231,13 +1235,23 @@ color-coding renders correctly.
      both Overseer and Admin shows and sorts as Overseer. The **Position** filter
      still finds them under every position they hold.
 3. **Drag** a name pill from the pool onto any highlighted drop zone in the grid.
-   - Drop zones are color-coded: pink = required slots (below vol_min), blue =
-     ideal slots (up to vol_target), grey = extra slots (up to vol_max).
-   - **KM** slots (deeper blue) need someone who can lead a shift
-     (`shifts.lead`; Keyman and above by default). **KA** slots (cyan)
-     accept anyone. Both are controlled per-shift via the Keyman / KM Asst
-     toggles in Timelines — if a shift has no KM slot, the drop zone does not
-     appear and no KM can be assigned to it.
+   - Seats are grouped by **crew role** *(3.4.0)*, leads first, each marked
+     with the role's short label (e.g. **K**, **KA**) and colour. Within a
+     role, seats are colour-coded: pink = required (below the role's Min),
+     blue = ideal (up to Target), grey = extra (up to Max). The numbers are set
+     per location in Timelines.
+   - **Role requirements (3.4.0).** Dropping someone on a role they don't
+     qualify for (e.g. Keyman, which needs *Lead shifts*) opens a box that
+     names the requirement. Choose **Return to Pool**, **Place as** a lower
+     role at that location (when it has an empty seat), or — if you hold
+     **Assign positions** (`positions.assign`) — **Give *Name* the *Position***
+     position, which places them in one step. There is no Place Anyway, and the
+     server checks the same thing.
+   - **Right-click a placed name** for **Move to** another role at the same
+     location and **Set Duty** — a short note for that person (e.g. "East
+     gate") shown on their schedule, texts and the Schedule Report. Duties
+     stay with the person through moves and undo / redo.
+   - Names read **Last, First** and sort by last name.
    - **Crews (3.3.0).** Dropping someone on a shift of a crew they aren't on
      opens the **Not on this crew** box: "*Name* isn't on the *Crew* crew."
      **Return to Pool** takes the drop back. If you hold **Assign crews**
@@ -1251,10 +1265,9 @@ color-coding renders correctly.
      else just took it, or the person is already on that location — the pill
      comes back off the grid and a **Not placed** box says why. Reload the
      Scheduler if someone else is scheduling at the same time.
-   - **Auto-routing:** dropping a pill on an occupied slot, or on a KM/KA slot
-     the volunteer can't lead, automatically places the volunteer in the
-     next available volunteer slot within that same shift. If no empty volunteer
-     slots remain, the drop is rejected.
+   - **Auto-routing:** dropping a pill on an occupied seat places the person in
+     the next empty seat of the same role at that location. If that role has no
+     empty seat, the drop is rejected.
    - **Short shifts:** shift blocks that are too short to display all their drop
      zones show a gradient fade at the bottom. Hover over the block for about one
      second and it expands to reveal the full set of slots. Moving the mouse away
@@ -1287,8 +1300,11 @@ first schedulable day) and has its own day picker.
 - Departments appear in alphabetical order, each as its own section, with a
   page break between departments when printed.
 - Within each department, shifts appear in time order (earliest first). Each
-  location is a column card listing the **KM** (blue), **KA** (teal), and
-  regular volunteers sorted alphabetically by last name.
+  location is a column card listing its **leaders** first (lead roles in
+  blue, assistant roles in teal, with phone numbers), then everyone else by
+  role and last name. A badge shows each person's role (members only where
+  the location has more than one member role), and a line under the name
+  shows any **duty** set in the Scheduler.
 - The **Day** picker in the toolbar switches days without leaving the page.
 
 **Overlaps:** a person who is also on an overlapping shift that day gets a
@@ -1520,8 +1536,10 @@ convention days.
    bar** — results appear as you type (minimum 2 characters; same
    department, active volunteers only). Either one loads their schedule.
 2. The report shows all days with assignments, each listing the shift name,
-   time range, department, location, and role (Keyman, Keyman Asst, or
-   Volunteer). KM/KA contact info is shown for non-leadership volunteers.
+   time range, department, location, and **role** ("Your Role" on your own
+   schedule, in the role's colour) with any **duty**. The location's leaders
+   (everyone in a lead or assistant role but the person themself) are listed
+   with their role's short label and phone.
    A shift that overlaps another of the person's shifts that day says so:
    - **Allowed** (the shifts permit double booking) — blue: "Double booked
      with Signs · Morning. Please see overseer(s) to coordinate between
@@ -1616,6 +1634,31 @@ shown or editable in the edit modal — it is fixed at creation.
 Click **Add Category**. The modal shows a **Machine Key** field (required,
 unique, letters and underscores only), along with the display name, color,
 and sort order. The machine key cannot be changed after creation.
+
+#### Crew roles (3.4.0)
+
+Every seat on a shift location belongs to one of the crew's **roles**. Open
+them with the **Roles** button on a crew's row (or **Department Roles** above
+the table for roles every crew shares). Each role has:
+
+- **Name** and **short label** — e.g. *Keyman* / *K*, *Wand* / *W*. The
+  short label marks the seats in the Scheduler and tags the role in texts.
+- **Tier** — **Lead** (in charge of the location), **Assistant**, or
+  **Member**. Leads and assistants are listed as the location's contacts on
+  schedules, always get the publish notice, and are always named in texts;
+  a member role is named only where a location has more than one member
+  role. A lead role below its Min is reported as **Missing Lead**.
+- **Requirement** *(optional)* — a **permission** (e.g. *Lead shifts*,
+  `shifts.lead`) **or** a **position**. Only people who meet it can be placed
+  in the role; the Scheduler offers alternatives instead (below).
+- **Duties** — what the role does; a crew can write its own duties for a
+  department role.
+- **Default count**, **colour** (blank = the crew's colour) and **order**.
+- **Active** — a role that is no longer active shows as *Retired* and is not
+  offered for new locations.
+
+Parking starts with Keyman (K, needs *Lead shifts*), Keyman Asst (KA) and
+Volunteer (V) on every crew. The demo uses Lead / Assistant / Volunteer.
 
 #### Schedule visibility *(Overseer+)*
 
@@ -1762,7 +1805,9 @@ changed since the last run, the cached result is returned immediately.
 | **Blackout Violation** | Assigned shift overlaps the volunteer's blackout window |
 | **Pre-Session Overload** | 2+ pre-session shifts for one volunteer on one day |
 | **Post-Session Overload** | 2+ post-session shifts (Security excluded) |
-| **Understaffed Slot** | Slot assigned count falls below `vol_min` |
+| **Understaffed Slot** | A crew role at a location has fewer people than its Min (3.4.0: per role, e.g. "short of Wand: 1 of 2") |
+| **Missing Lead** | A lead role (e.g. Keyman) at a location is below its Min (3.4.0; high) |
+| **Role Requirement** | Someone is seated in a role whose requirement (permission or position) they don't meet — e.g. placed before the requirement was set (3.4.0; medium) |
 | **AI Observation** | Patterns identified by AI not covered by the rules above |
 
 #### Severity and confidence
@@ -1785,7 +1830,8 @@ Click any violation header to expand and see:
   if relevant.
 - **AI question** — if context is ambiguous the AI asks a clarifying question.
   Type your response and click **Re-analyze** to get an updated suggestion.
-- **Remove from Shift** buttons (for time overlap and blackout violations) —
+- **Remove from Shift** buttons (for time overlap, blackout, overload and role
+  requirement violations) —
   removes the volunteer from the named shift directly from the panel and
   refreshes the grid.
 - **View Blackouts** — opens the read-only blackout timeline for the volunteer.
@@ -2556,7 +2602,7 @@ always shows the real picture.
 |---|---|---|
 | **Volunteer** | 1 Basic | Own schedule and account, schedules, maps, the Sign Library and Sign Map (view), blackouts. Everyone who finishes registering gets it |
 | **Desk** | 2 Lead | Volunteer, plus attendance check-in and creating volunteer accounts |
-| **Keyman** | 2 Lead | Volunteer, plus leading a shift (KM slots), volunteer info, attendance, contact directory, meet-up points, submitting lessons |
+| **Keyman** | 2 Lead | Volunteer, plus leading a shift (crew roles that need *Lead shifts*), volunteer info, attendance, contact directory, meet-up points, submitting lessons |
 | **Overseer** | 3 Oversight | Keyman, plus editing volunteers, notes, Timelines, the Scheduler, locations, signs and the Sign Map, campaigns, shift and capacity alerts |
 | **Assistant Admin** | 4 Admin | Overseer, plus publishing schedules, positions for people, archiving volunteers, Decently, System Variables |
 | **Admin** | 4 Admin | Assistant Admin, plus editing positions themselves and Schedule Analysis Rules; the department's admin |

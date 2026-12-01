@@ -624,38 +624,49 @@
     opacity: 0.85;
 }
 
-/* Keyman leadership slot */
-.dz-keyman {
+/* Seats by crew role (3.4.0). A role's seats sit in a .sched-role-group,
+   which takes no space of its own so seats flow as before. The short label
+   comes from --role-label (set per seat from the role, e.g. "K", "KA");
+   a role with its own colour sets --role-color / --role-text. */
+.sched-role-group {
+    display: contents;
+}
+
+/* Lead-tier seat (Keyman, Desk Lead, …) */
+.dz-role-lead {
     border-color: #6ea8fe;
-    background: #9ec5fe;
-    color: #052c65;
+    background: var(--role-color, #9ec5fe);
+    color: var(--role-text, #052c65);
     font-weight: 700;
     min-width: 44px;
     flex: 0 0 auto;
 }
 
-.dz-keyman::after {
-    content: 'KM';
-    font-size: 0.65rem;
-    opacity: 0.75;
-}
-
-/* Keyman assistant slot */
-.dz-keyman-asst {
+/* Assistant-tier seat (Keyman Asst, …) */
+.dz-role-assistant {
     border-color: #6edff6;
-    background: #a6e9f6;
-    color: #032830;
+    background: var(--role-color, #a6e9f6);
+    color: var(--role-text, #032830);
     min-width: 44px;
     flex: 0 0 auto;
 }
 
-.dz-keyman-asst::after {
-    content: 'KA';
+/* Member seats of a role with its own colour keep the required / ideal /
+   extra background and show the colour as the border. */
+.dz-tier-member[data-role-color] {
+    border-color: var(--role-color);
+    border-style: solid;
+}
+
+/* The role's short label on an empty seat: always for lead / assistant
+   seats, and for member seats when a location has more than one member role */
+.dz-labelled::after {
+    content: var(--role-label);
     font-size: 0.65rem;
     opacity: 0.75;
 }
 
-/* Hide the KM/KA label once a pill occupies the slot */
+/* Hide the role label once a pill occupies the slot */
 .scheduler-dropzone:has(.name-pill)::after {
     display: none;
 }
@@ -846,15 +857,13 @@
     display: none;
 }
 
-/* KM/KA pills — compact layout: badge row floats as a corner overlay
-   so it doesn't push the volunteer name out of view */
-.dz-keyman .name-pill,
-.dz-keyman-asst .name-pill {
+/* Pills in labelled seats — compact layout: badge row floats as a corner
+   overlay so it doesn't push the volunteer name out of view */
+.dz-labelled .name-pill {
     position: relative;
 }
 
-.dz-keyman .pill-badge-row,
-.dz-keyman-asst .pill-badge-row {
+.dz-labelled .pill-badge-row {
     position: absolute;
     bottom: 1px;
     right: 1px;
@@ -863,22 +872,18 @@
     flex-wrap: nowrap;
 }
 
-.dz-keyman .pill-checkin-badge,
-.dz-keyman-asst .pill-checkin-badge,
-.dz-keyman .pill-conflict-badge,
-.dz-keyman-asst .pill-conflict-badge,
-.dz-keyman .pill-double-booked-badge,
-.dz-keyman-asst .pill-double-booked-badge,
-.dz-keyman .pill-note-badge,
-.dz-keyman-asst .pill-note-badge {
+.dz-labelled .pill-checkin-badge,
+.dz-labelled .pill-conflict-badge,
+.dz-labelled .pill-double-booked-badge,
+.dz-labelled .pill-note-badge {
     font-size: 0.48rem;
     padding: 0.01rem 0.06rem;
     margin: 0;
 }
 
-/* KM / KA role badge on pills dropped into leadership slots */
-.dz-keyman .name-pill::after,
-.dz-keyman-asst .name-pill::after {
+/* Role badge on pills in labelled seats (3.4.0: the role's short label) */
+.dz-labelled .name-pill::after {
+    content: var(--role-label);
     display: inline-flex;
     align-items: center;
     font-size: 0.58rem;
@@ -891,18 +896,28 @@
     line-height: 1.2;
 }
 
-.dz-keyman .name-pill::after {
-    content: 'KM';
+.dz-tier-lead .name-pill::after {
     background: var(--bs-primary-bg-subtle);
     color: var(--bs-primary-text-emphasis);
     border: 1px solid var(--bs-primary-border-subtle);
 }
 
-.dz-keyman-asst .name-pill::after {
-    content: 'KA';
+.dz-tier-assistant .name-pill::after {
     background: var(--bs-info-bg-subtle);
     color: var(--bs-info-text-emphasis);
     border: 1px solid var(--bs-info-border-subtle);
+}
+
+.dz-tier-member .name-pill::after {
+    background: var(--bs-secondary-bg-subtle);
+    color: var(--bs-secondary-text-emphasis);
+    border: 1px solid var(--bs-secondary-border-subtle);
+}
+
+/* A seat with a duty (3.4.0): dotted underline; the duty is in the tooltip */
+.name-pill.has-duty .pill-name {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
 }
 
 .sched-banner-label {

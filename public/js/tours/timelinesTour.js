@@ -123,7 +123,7 @@ function buildEventTypesTour() {
         tour.addStep({
             id: 'et-table',
             title: 'Your crews',
-            text: 'Each row shows the colour, name with its short label, order, status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
+            text: 'Each row shows the colour, name with its short label, order, the crew\'s <strong>roles</strong> (short labels), status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
             attachTo: { element: 'table.table-hover.align-middle', on: 'top' },
             buttons: navButtons(tour),
         });
@@ -133,6 +133,14 @@ function buildEventTypesTour() {
             title: 'Edit a crew',
             text: 'The pen icon on any row opens the same form, filled in with that crew\'s details. Changes apply straight away everywhere the crew appears.',
             attachTo: { element: '.et-edit-btn', on: 'left' },
+            buttons: navButtons(tour),
+        });
+
+        tour.addStep({
+            id: 'et-roles',
+            title: 'Roles',
+            text: 'The tag icon opens the crew\'s <strong>roles</strong> — the seats on its shifts. Each has a name and a short label (used in texts), a tier (<strong>lead</strong> runs a location and is the contact for the others, <strong>assistant</strong> is second in charge, <strong>member</strong> is everyone else — split members into as many roles as you need), duties, and optionally what it <strong>needs</strong>: a permission or a position. The Scheduler won\'t seat someone without it. <strong>Department Roles</strong> (top) are roles any crew can use.',
+            attachTo: { element: '.crew-roles-btn[data-id]:not([data-id=""])', on: 'left' },
             buttons: finishButtons(tour),
         });
     }
@@ -335,7 +343,7 @@ function buildTimelinesSessionsTour() {
         steps.push({
             id: 'tls-assign-form',
             title: 'Assign location form',
-            text: 'Select the location from the dropdown. Set three volunteer counts: <strong>Min</strong> (acceptable minimum), <strong>Target</strong> (ideal staffing), and <strong>Max</strong> (upper limit). These numbers appear in the Scheduler Report as your coverage targets for each spot. A shift can have multiple location assignments.',
+            text: 'Select the location from the dropdown, then its <strong>seats by role</strong>: one row per role (from the crew\'s setup) with <strong>Min</strong> (required), <strong>Target</strong> (ideal) and <strong>Max</strong> (seats shown in the Scheduler). A new location starts with the crew\'s leaders and an empty row for its members. A shift can have multiple location assignments.',
             attachTo: { element: '#assignFormPanel .modal-dialog', on: 'right' },
             beforeShowPromise() { return clickToOpenModal('.add-assignment-btn', 'assignFormPanel'); },
             when: { hide() { closeTourModal('assignFormPanel'); } },
