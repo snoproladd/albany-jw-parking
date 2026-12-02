@@ -550,7 +550,9 @@ From here you can update your:
   on the shifts next to mine** (on by default). Turned off, the people
   working with, before and after you see your name but not your phone — on
   their schedules and in the 15-minute / end-of-shift texts. Leads and
-  assistants always show their phone.
+  assistants always show their phone. *(3.11.1)* New volunteers also see this
+  box (ticked) on the contact step of registration, and the Privacy Policy
+  and Terms describe it.
 - **Personal info** — date of birth, gender, stamina rating
 - **Congregation info** — assigned congregation or visiting details
 - **Spiritual info** — privileges (pioneer, elder, ministerial servant, etc.)

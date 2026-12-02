@@ -345,7 +345,7 @@ export function createRegistrationRouter(deps) {
       console.log("[payload]", req.body);
       console.log("[session BEFORE]", req.session);
 
-      const { firstName, lastName, suffix, phone, SMSCapable, whatsappid } =
+      const { firstName, lastName, suffix, phone, SMSCapable, whatsappid, sharePhoneWithNeighbours } =
         req.body;
       const namesEditable = !req.session.disableNameFields;
       const regId = req.session.registrationId;
@@ -395,6 +395,8 @@ export function createRegistrationRouter(deps) {
         phone,
         SMSCapable,
         whatsappid,
+        // 3.11.1: share my phone with my shift neighbours (boolean, or left as it is)
+        typeof sharePhoneWithNeighbours === "boolean" ? sharePhoneWithNeighbours : undefined,
       );
 
       if (!row) {

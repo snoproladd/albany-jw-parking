@@ -3,6 +3,22 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.11.1] — 2026-12-02
+
+Tell volunteers about phone sharing when they sign up (3.11.0's setting
+was only in My Account).
+
+### Added
+- Registration (contact step): **Share my phone number with the volunteers
+  on the shifts next to mine**, ticked by default, with a short explanation;
+  saved through `POST /submit-volunteerInfo` → `updateDraftNamePhone()`
+  (`sharePhoneWithNeighbours`).
+- Privacy Policy (section 3) and Terms ("Messages from us"): volunteers on
+  neighbouring shifts may see your name and, if you allow it, your phone;
+  leads' phones are always shown to their crew.
+
+No migration.
+
 ## [3.11.0] — 2026-12-02
 
 Who works with you, before you and after you on your schedules (TODO #5,

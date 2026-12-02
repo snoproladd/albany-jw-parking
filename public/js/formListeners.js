@@ -399,7 +399,8 @@
 
   /**
    * Initialize volunteer info AJAX submit.
-   * Handles: first/last/suffix/phone/SMSCapable + WhatsApp ID.
+   * Handles: first/last/suffix/phone/SMSCapable + WhatsApp ID, and (3.11.1)
+   * the "share my phone with my shift neighbours" checkbox.
    * @param {string} csrfToken
    */
   function initVolunteerInfoForm(csrfToken) {
@@ -450,6 +451,8 @@
       );
       /** @type {HTMLInputElement | null} */
       const whatsappInput = document.getElementById("whatsappid");
+      /** @type {HTMLInputElement | null} */
+      const sharePhoneBox = document.getElementById("sharePhoneWithNeighbours");
 
       const payload = {
         firstName: firstName?.value.trim(),
@@ -458,6 +461,8 @@
         phone: phoneInput ? phoneInput.value.trim() : "",
         SMSCapable: smsRadio?.value === "yes",
         whatsappid: whatsappInput?.value.trim() || "",
+        // 3.11.1: undefined (no box on the page) leaves the setting as it is
+        sharePhoneWithNeighbours: sharePhoneBox ? sharePhoneBox.checked : undefined,
       };
 
       /** @type {any} */
