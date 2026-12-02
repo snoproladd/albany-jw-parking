@@ -932,9 +932,6 @@
                                             <strong><%= shift.label %></strong>
                                             <div class="text-muted small shift-meta">
                                               <span class="shift-meta-item"><span class="fmt-time" data-raw="<%= shift.start_time %>"></span> – <span class="fmt-time" data-raw="<%= shift.end_time %>"></span></span>
-                                              <% if (shift.volunteer_need) { %>
-                                                <span class="shift-meta-item"><i class="fa-solid fa-users me-1"></i><%= shift.volunteer_need %> needed</span>
-                                              <% } %>
                                               <% if (shift.sms_code) { %>
                                                 <span class="shift-meta-item">
                                                   <span class="badge badge-xs bg-dark text-white font-monospace">
@@ -967,7 +964,6 @@
                                               data-label="<%= shift.label %>"
                                               data-start="<%= shift.start_time instanceof Date ? shift.start_time.toISOString() : shift.start_time %>"
                                               data-end="<%= shift.end_time instanceof Date ? shift.end_time.toISOString() : shift.end_time %>"
-                                              data-need="<%= shift.volunteer_need || '' %>"
                                               data-notes="<%= shift.notes || '' %>"
                                               data-sms-code="<%= shift.sms_code || '' %>"
                                               data-category-id="<%= shift.category_id || '' %>"

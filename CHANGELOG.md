@@ -3,6 +3,81 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.8.2] — 2026-12-02
+
+Clean-up after crew roles (3.4.0) and crews by data (3.3.0): the old seat
+and crew columns are gone. Deleting a convention day no longer fails.
+
+**Upgrading — order matters (unlike earlier releases):**
+1. `scripts/checkLegacyColumns.sql` (read-only) — expect check 7 to FAIL
+   until step 2 (`shift_slot_assignments.slot_type` is NOT NULL).
+2. `scripts/migrations/legacy_columns_prepare.sql` — **before deploying**.
+   3.8.1 keeps working after it.
+3. Deploy 3.8.2.
+4. `scripts/migrations/drop_legacy_seat_columns.sql` — **after deploying**
+   (3.8.1 still writes the columns, so never before).
+
+### Removed
+- Columns, in both schemas: `shifts.has_keyman`, `has_keyman_asst`,
+  `volunteer_need`; `schedule_assignments.vol_min`, `volunteer_need`,
+  `vol_max`; `shift_slot_assignments.slot_type`;
+  `schedule_publish_snapshots.slot_type`; `volunteer_in.crew_lots_garages`,
+  `crew_signs`, `crew_security`, `crew_dropoff_pickup`,
+  `crew_mobile_support`, `crew_desk`. Seats come only from
+  `shift_role_slots` / `role_id`; crews only from `volunteer_crews`.
+- `lib/dbSync.js`: `legacySlotTypeSql()`, `tierFromSlotTypeSql()`,
+  `syncLegacyFromRoleSlotsSql()`. Saving a seat (`saveSlotAssignment`,
+  `POST /api/scheduler/slots`) needs `role_id`; the pre-3.4.0 `slot_type`
+  path is gone, and so is `lowerSeat.slotType` in the role box's refusal.
+- Shift create / update no longer take `volunteer_need` (no editor since
+  3.4.0); the Timelines shift card's old "N needed" line is gone.
+- The Scheduler's `data-slot-type` seat attribute and its fallback lookup.
+- `scripts/checkCrewRoles.sql` (compared the old columns with the roles).
+
+### Changed
+- `shift_slot_assignments.role_id` is NOT NULL, and `uq_ssa_role_slot` is
+  no longer filtered — scripts that write seats no longer need
+  `SET QUOTED_IDENTIFIER ON` for it.
+- Reports: the coverage summary's "needed" and the crew staffing chart's
+  **Need** add up the role seats' Target (leaders included), as the old
+  columns did. Meeting locations have no role seats, so their old numbers
+  no longer count.
+- Publishing compares a person's seats by role. If the last snapshot has
+  no roles at all (saved before 3.4.0, before the prepare step), it
+  compares by shift and location only instead of re-notifying everyone.
+  The prepare step gives old snapshots their role (the shift's crew role of
+  the old seat type).
+- Schedule Analysis: role counts are `min_count` / `target_count` /
+  `max_count` (were named `vol_min` / `vol_ideal` / `vol_max`); the AI
+  prompt no longer names Keyman.
+- The Scheduler's displaced-people report names the role a person left
+  (`fromRole`) instead of the old seat type.
+- `shiftCrewSize()` (`public/js/schedulerTimeUtils.js`) sums the
+  locations' role counts (`'min' | 'target' | 'max'`).
+- `scripts/seedDemo.js` seeds role seats straight from its roster numbers
+  and now gives every demo location an **Assistant** seat as well as a
+  Lead; it no longer writes the crew columns.
+- `crew_roles.sql` and `volunteer_crews.sql` skip their steps that read the
+  old columns once those are gone (still safe to re-run).
+
+### Fixed
+- **Deleting a convention day failed** when Schedule Analysis had findings
+  for it (and could fail on publish history, volunteers' blackouts for the
+  day, AI blackout suggestions or campaigns). Deleting a day, session or
+  shift now runs in one transaction and also clears those (shift-level:
+  findings naming the shift). Campaigns are kept and unlinked from the
+  day / shift. A day with **parking counts** is refused with a message
+  ("This day has N parking counts…") and nothing is deleted.
+  (`deleteShiftsSql()`, `DayDeleteError`; `DELETE
+  /oversight/tools/timelines/days/:id` answers 409 `day_has_counts`.)
+
+### Added
+- `scripts/checkLegacyColumns.sql` — read-only check before the drop
+  (seats without a role, snapshot fill, counts that would be lost, crew
+  flags vs memberships, dependent objects, NOT NULL columns).
+- `scripts/migrations/legacy_columns_prepare.sql`,
+  `scripts/migrations/drop_legacy_seat_columns.sql` (see Upgrading).
+
 ## [3.8.1] — 2026-12-01
 
 Demo seed brought up to date. No migration needed to deploy; an optional

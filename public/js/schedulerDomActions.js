@@ -2847,9 +2847,6 @@ export async function initDomActions() {
     block.appendChild(dzArea);
   }
 
-  /** Pre-3.4.0 slot type of each tier, still written for one release. @type {Record<string, string>} */
-  const LEGACY_SLOT_TYPE = { lead: "keyman", assistant: "keyman_asst", member: "volunteer" };
-
   /**
    * Create one seat (3.4.0): its role, requirement and position are kept in
    * data-role-* / data-req-* / data-slot-index (read back by
@@ -2883,7 +2880,6 @@ export async function initDomActions() {
     dz.dataset.roleName = role.name || "";
     dz.dataset.roleShort = role.shortLabel || "";
     dz.dataset.roleTier = role.tier;
-    dz.dataset.slotType = LEGACY_SLOT_TYPE[role.tier] || "volunteer";
     dz.dataset.slotIndex = String(slotIndex);
     if (role.requirement) {
       dz.dataset.reqKind = role.requirement.kind;
@@ -3061,12 +3057,9 @@ export async function initDomActions() {
       const loadedVolIds = new Set();
 
       for (const a of data.assignments) {
-        // Seats by role (3.4.0); a seat saved without a role falls back to
-        // its pre-3.4.0 slot type.
+        // Seats by role (3.4.0).
         const dz = _gridEl?.querySelector(
-          a.role_id
-            ? `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-role-id="${a.role_id}"][data-slot-index="${a.slot_index}"]`
-            : `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-slot-type="${a.slot_type}"][data-slot-index="${a.slot_index}"]`,
+          `.scheduler-dropzone[data-assignment-id="${a.schedule_assignment_id}"][data-role-id="${a.role_id}"][data-slot-index="${a.slot_index}"]`,
         );
         if (!dz) {
           console.warn(

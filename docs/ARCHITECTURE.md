@@ -385,8 +385,14 @@ parking/
   `seatRoleSelectSql()` / `seatRoleFields()` and a location's leaders (lead and
   assistant tiers) with `getLocationLeaders()` in `lib/dbSync.js`. Every text or
   email that names a role goes through `lib/crewRoleText.js` (leaders always tagged;
-  members only when their location has more than one member role). Never test
-  `slot_type === 'keyman'` in new code — use the role's `tier`.
+  members only when their location has more than one member role). Use the
+  role's `tier` for leader logic; the old `slot_type` column was dropped in 3.8.2.
+- **Deleting days, sessions and shifts (3.8.2):** `deleteShiftsSql()` in
+  `lib/dbSync.js` clears everything under the shifts it deletes (seats, alert log,
+  attendance, invitations, Schedule Analysis findings; campaigns unlinked) in the
+  caller's transaction. A new table that references `shifts`, `sessions` or
+  `convention_days` without ON DELETE CASCADE must be added there or to
+  `deleteConventionDay()`.
 - **Schedule violation analysis:** `lib/scheduleAnalyzer.js` uses a two-layer model.
   The rule engine runs first (deterministic; violations have `confidence = null`). The
   AI layer receives all rule-engine violations plus schedule context and returns enhanced

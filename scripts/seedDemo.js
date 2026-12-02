@@ -3554,13 +3554,12 @@ async function seed() {
         .input("label", sql.NVarChar(50), sh.label)
         .input("start", sql.NVarChar(8), sh.start)
         .input("end", sql.NVarChar(8), sh.end)
-        .input("need", sql.Int, sh.need)
         .input("code", sql.NVarChar(8), sh.code)
         .input("isMeeting", sql.Bit, isMeeting ? 1 : 0)
         .query(
-          `INSERT INTO shifts (session_id, category_id, label, start_time, end_time, volunteer_need, sms_code, is_meeting)
+          `INSERT INTO shifts (session_id, category_id, label, start_time, end_time, sms_code, is_meeting)
            OUTPUT INSERTED.id
-           VALUES (@sessId, @categoryId, @label, @start, @end, @need, @code, @isMeeting);`,
+           VALUES (@sessId, @categoryId, @label, @start, @end, @code, @isMeeting);`,
         );
       shiftMap[sh.oldId] = r.recordset[0].id;
     }
@@ -3574,6 +3573,13 @@ async function seed() {
     // -------------------------------------------------------------------
     log("Seeding schedule assignments...");
     let assignCount = 0;
+    /**
+     * Each seeded location and its roster numbers (Min / Target / Max, leaders
+     * included), turned into role seats in step 8b (3.8.2: no longer stored
+     * on schedule_assignments).
+     * @type {Array<{ id: number, mn: number, tg: number, mx: number }>}
+     */
+    const seatPlan = [];
     for (const [oldShiftId, oldLocId, need, volMin, volMax] of ASSIGNMENTS) {
       const newShiftId = shiftMap[oldShiftId];
       const newLocId = locMap[oldLocId];
@@ -3585,16 +3591,19 @@ async function seed() {
         log(`  WARN: no loc mapping for assignment locId=${oldLocId}`);
         continue;
       }
-      await pool
+      const ar = await pool
         .request()
         .input("shiftId", sql.Int, newShiftId)
         .input("locId", sql.Int, newLocId)
-        .input("need", sql.Int, need)
-        .input("volMin", sql.Int, volMin)
-        .input("volMax", sql.Int, volMax)
         .query(
-          `INSERT INTO schedule_assignments (shift_id, location_task_id, volunteer_need, vol_min, vol_max) VALUES (@shiftId, @locId, @need, @volMin, @volMax);`,
+          `INSERT INTO schedule_assignments (shift_id, location_task_id) OUTPUT INSERTED.id VALUES (@shiftId, @locId);`,
         );
+      seatPlan.push({
+        id: ar.recordset[0].id,
+        mn: Number(volMin) || 0,
+        tg: Number(need) || 0,
+        mx: Number(volMax) || Number(need) || 0,
+      });
       assignCount++;
     }
     log(`  ${assignCount} assignments.`);
@@ -3607,9 +3616,13 @@ async function seed() {
     // script keeps. Shifts already carry their crew (step 7). So: give any
     // crew without roles the demo set (Lead / Assistant / Volunteer, the
     // same set scripts/migrations/crew_roles.sql seeds), then give every
-    // seeded location a Lead seat plus member seats from its old numbers.
+    // seeded location a Lead and an Assistant seat plus member seats from
+    // its roster numbers less the Lead (3.8.2: from seatPlan, step 8).
     log("Seeding crew roles...");
-    const roleRes = await pool.request().query(`
+    const roleRes = await pool
+      .request()
+      .input("seatPlan", sql.NVarChar(sql.MAX), JSON.stringify(seatPlan))
+      .query(`
       INSERT INTO crew_roles
           (department_id, category_id, name, short_label, tier, required_permission, default_count, sort_order)
       SELECT sc.department_id, sc.id, v.name, v.short_label, v.tier, v.required_permission, v.default_count, v.sort_order
@@ -3625,21 +3638,26 @@ async function seed() {
       INSERT INTO shift_role_slots
           (schedule_assignment_id, role_id, department_id, min_count, target_count, max_count)
       SELECT sa.id, x.role_id, sa.department_id, x.mn, x.tg, x.mx
-      FROM   schedule_assignments sa
+      FROM   OPENJSON(@seatPlan) WITH (id INT, mn INT, tg INT, mx INT) p
+      JOIN   schedule_assignments sa ON sa.id = p.id
       JOIN   shifts sh ON sh.id = sa.shift_id
       CROSS APPLY (SELECT
           (SELECT TOP 1 r.id FROM crew_roles r
-           WHERE r.category_id = sh.category_id AND r.tier = 'lead'   AND r.active = 1
+           WHERE r.category_id = sh.category_id AND r.tier = 'lead'      AND r.active = 1
            ORDER BY r.sort_order, r.id) AS lead_id,
           (SELECT TOP 1 r.id FROM crew_roles r
-           WHERE r.category_id = sh.category_id AND r.tier = 'member' AND r.active = 1
+           WHERE r.category_id = sh.category_id AND r.tier = 'assistant' AND r.active = 1
+           ORDER BY r.sort_order, r.id) AS assistant_id,
+          (SELECT TOP 1 r.id FROM crew_roles r
+           WHERE r.category_id = sh.category_id AND r.tier = 'member'    AND r.active = 1
            ORDER BY r.sort_order, r.id) AS member_id) d
       CROSS APPLY (SELECT
-          ISNULL(sa.vol_min, 0) - 1                                    AS mn_raw,
-          ISNULL(sa.volunteer_need, 0) - 1                             AS tg_raw,
-          COALESCE(NULLIF(sa.vol_max, 0), sa.volunteer_need, 0) - 1    AS mx_raw) m
+          ISNULL(p.mn, 0) - 1 AS mn_raw,
+          ISNULL(p.tg, 0) - 1 AS tg_raw,
+          ISNULL(p.mx, 0) - 1 AS mx_raw) m
       CROSS APPLY (VALUES
           (d.lead_id, 1, 1, 1),
+          (d.assistant_id, 1, 1, 1),
           (d.member_id,
            CASE WHEN m.mn_raw < 0 THEN 0 ELSE m.mn_raw END,
            CASE WHEN m.tg_raw < 0 THEN 0 ELSE m.tg_raw END,
@@ -3651,16 +3669,6 @@ async function seed() {
         AND  NOT EXISTS (SELECT 1 FROM shift_role_slots rs
                          WHERE rs.schedule_assignment_id = sa.id AND rs.role_id = x.role_id);
       DECLARE @slotsAdded INT = @@ROWCOUNT;
-
-      -- Old fields in step with the roles, for one release (3.4.x drops them)
-      UPDATE sh
-      SET    has_keyman = CASE WHEN EXISTS (
-                 SELECT 1 FROM shift_role_slots rs
-                 JOIN schedule_assignments sa2 ON sa2.id = rs.schedule_assignment_id
-                 JOIN crew_roles r ON r.id = rs.role_id
-                 WHERE sa2.shift_id = sh.id AND r.tier = 'lead' AND rs.max_count > 0)
-                 THEN 1 ELSE 0 END
-      FROM   shifts sh;
 
       SELECT @rolesAdded AS roles_added, @slotsAdded AS slot_rows_added,
              (SELECT COUNT(*) FROM shifts WHERE category_id IS NULL AND is_meeting = 0) AS shifts_without_crew;
@@ -3733,11 +3741,6 @@ async function seed() {
       req.input("sfs", sql.Bit, v.sfs);
       req.input("smsOptIn", sql.Bit, v.smsOptIn);
       req.input("smsAlerts", sql.Bit, v.smsAlerts);
-      req.input("lotsGarages", sql.Bit, v.lotsGarages);
-      req.input("signs", sql.Bit, v.signs);
-      req.input("security", sql.Bit, v.security);
-      req.input("mobile", sql.Bit, v.mobile);
-      req.input("dropoff", sql.Bit, v.dropoff);
       req.input("pwHash", sql.VarBinary(32), pwPayload?.hash ?? null);
       req.input("pwSalt", sql.VarBinary(16), pwPayload?.salt ?? null);
       req.input("pwIter", sql.Int, pwPayload?.iterations ?? null);
@@ -3749,8 +3752,6 @@ async function seed() {
                     accountType, congregation, assignedToConv, attendExtra,
                     elder, regPioneer, auxPioneer, specPioneer, minServ, sfs,
                     sms_opted_in, sms_shift_alerts_opt_in,
-                    crew_lots_garages, crew_signs, crew_security,
-                    crew_mobile_support, crew_dropoff_pickup,
                     passwordHash, passwordSalt, passwordIter, passwordAlgo,
                     registration_status, account_status
                 )
@@ -3760,7 +3761,6 @@ async function seed() {
                     @accountType, @congregation, @assignedToConv, @attendExtra,
                     @elder, @regPioneer, @auxPioneer, @specPioneer, @minServ, @sfs,
                     @smsOptIn, @smsAlerts,
-                    @lotsGarages, @signs, @security, @mobile, @dropoff,
                     @pwHash, @pwSalt, @pwIter, @pwAlgo,
                     'completed', 'ok'
                 );
@@ -3811,9 +3811,9 @@ async function seed() {
     }
 
     // Crews (3.3.0: volunteer_crews, linked to the demo department's own
-    // crews by key). The crew_* columns above are still filled while they
-    // exist; the app reads only volunteer_crews. Clearing volunteer_in
-    // removed the old rows through the cascade.
+    // crews by key, from the roster's crew flags; 3.8.2 dropped the
+    // volunteer_in.crew_* columns). Clearing volunteer_in removed the old
+    // rows through the cascade.
     log("Assigning crews...");
     const crewRes = await pool.request().query(
       `SELECT id, dept_key FROM scheduler_categories WHERE department_id = 1;`,

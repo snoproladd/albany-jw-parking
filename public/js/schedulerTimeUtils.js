@@ -101,23 +101,21 @@ export function timeToRow(minutes, earliest) {
 // ─────────────────────────────────────────────
 
 /**
- * Calculate the total volunteer count across all locations in a shift at a
- * given staffing level.
+ * Calculate the total seat count across all locations in a shift at a given
+ * staffing level: the sum of every location's role Min, Target or Max
+ * (leaders included). Since 3.8.2 the numbers come from each location's
+ * `roles` (SchedulerRoleSeats from getSchedulerData()); the old per-location
+ * vol_min / vol_ideal / vol_max are gone.
  *
- * Handles two location shapes from the API:
- * - Flat (single location): `{ vol_min, vol_ideal, vol_max, … }`
- * - Keyed (multiple locations): `{ loc_1: { vol_min, … }, loc_2: { … } }`
- *
- * @param {object} shift - A shift object from the scheduler payload.
- * @param {'vol_min'|'vol_ideal'|'vol_max'} [level='vol_ideal']
+ * @param {object} shift - A shift object from the scheduler payload, with
+ *   `location: { loc_1: { roles: [...] }, loc_2: { ... } }`.
+ * @param {'min'|'target'|'max'} [level='target']
  * @returns {number}
  */
-export function shiftCrewSize(shift, level = "vol_ideal") {
-  const locs = shift.location;
-
-  // Flat single-location: level key sits directly on the object
-  if (locs[level] !== undefined) return locs[level] ?? 0;
-
-  // Keyed multi-location: sum across loc_1, loc_2, …
-  return Object.values(locs).reduce((sum, loc) => sum + (loc[level] ?? 0), 0);
+export function shiftCrewSize(shift, level = "target") {
+  return Object.values(shift.location || {}).reduce(
+    (sum, loc) =>
+      sum + (loc.roles || []).reduce((n, role) => n + (Number(role[level]) || 0), 0),
+    0,
+  );
 }

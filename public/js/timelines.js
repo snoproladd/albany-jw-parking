@@ -751,7 +751,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const id = Number(dayEditId.value);
       if (
         !id ||
-        !confirm("Delete this convention day and ALL its sessions, shifts, assignments, alert history, attendance, and invitations?")
+        !confirm("Delete this convention day and ALL its sessions, shifts, assignments, alert history, attendance, invitations, Schedule Analysis findings and publish history? Campaigns are kept. A day with parking counts can't be deleted.")
       )
         return;
       try {
@@ -1251,7 +1251,6 @@ document.addEventListener("DOMContentLoaded", () => {
           label:         shiftLabel.value.trim(),
           start_time:    parsedShiftStart,
           end_time:      parsedShiftEnd,
-          volunteer_need: null,
           category_id:   isMeeting ? null : (Number(deptVal) || null),
           sms_code:      shiftSmsCode.value.trim().toUpperCase() || null,
           notes:         shiftNotes.value.trim() || null,

@@ -58,6 +58,7 @@ import {
   createConventionDay,
   updateConventionDay,
   deleteConventionDay,
+  DayDeleteError,
   createSession,
   updateSession,
   deleteSession,
@@ -3032,6 +3033,17 @@ export function oversightRouter({
     },
   );
 
+  /**
+   * DELETE /oversight/tools/timelines/days/:id
+   * Delete a convention day and everything under it (deleteConventionDay();
+   * 3.8.2: one transaction, findings / publish history / blackouts cleared,
+   * campaigns unlinked).
+   * Response: { success }; 404 when there is no such day; 409
+   *           { success: false, reason: 'day_has_counts', count, error } when
+   *           the day has parking counts (kept — nothing is deleted).
+   *
+   * @requires convention.manageDays permission
+   */
   router.delete(
     "/oversight/tools/timelines/days/:id",
     requireAuth,
@@ -3047,6 +3059,11 @@ export function oversightRouter({
           return res.status(404).json({ success: false, error: "Not found." });
         return res.json({ success: true });
       } catch (err) {
+        // Parking counts are kept: the day is refused, nothing changes (3.8.2).
+        if (err instanceof DayDeleteError)
+          return res
+            .status(409)
+            .json({ success: false, reason: err.code, count: err.count, error: err.message });
         (logError || console.error)("timelines/days DELETE error:", err);
         return res.status(500).json({ success: false, error: "Server error." });
       }
@@ -3239,7 +3256,6 @@ export function oversightRouter({
         label,
         start_time,
         end_time,
-        volunteer_need,
         notes,
         sms_code,
         is_meeting,
@@ -3293,7 +3309,6 @@ export function oversightRouter({
           label,
           start_time: normStart,
           end_time: normEnd,
-          volunteer_need,
           notes,
           sms_code: sms_code?.trim() || null,
           is_meeting: isMeeting,
@@ -3338,7 +3353,6 @@ export function oversightRouter({
         label,
         start_time,
         end_time,
-        volunteer_need,
         notes,
         sms_code,
         invitable,
@@ -3393,7 +3407,6 @@ export function oversightRouter({
           label,
           start_time: normStart,
           end_time: normEnd,
-          volunteer_need,
           notes,
           sms_code:
             sms_code !== undefined ? sms_code?.trim() || null : undefined,
@@ -6840,7 +6853,7 @@ export function oversightRouter({
    * Persist a volunteer-to-slot assignment.
    *
    * Body (JSON): { schedule_assignment_id, convention_day_id, volunteer_id,
-   *               role_id (3.4.0; or the pre-3.4.0 slot_type), slot_index,
+   *               role_id (3.4.0), slot_index,
    *               note?, duty?, addToCrew?, upgradePositionId? }
    *              upgradePositionId (3.4.0, the role box's Upgrade): first give
    *              the person that position (positions.assign; it must meet
@@ -6858,7 +6871,7 @@ export function oversightRouter({
    *              409 reason 'role_requirement' (3.4.0) carries role
    *              {id, name, shortLabel, tier}, requirement {kind,
    *              permissionKey, positionId, positionName, label},
-   *              lowerSeat {roleId, roleName, slotType, slotIndex}|null and
+   *              lowerSeat {roleId, roleName, slotIndex}|null and
    *              canAssignPositions (holds positions.assign).
    *
    * @requires scheduler.use permission
@@ -6874,7 +6887,6 @@ export function oversightRouter({
         convention_day_id,
         volunteer_id,
         role_id,
-        slot_type,
         slot_index,
         note,
         duty,
@@ -6887,7 +6899,7 @@ export function oversightRouter({
         !schedule_assignment_id ||
         !convention_day_id ||
         !volunteer_id ||
-        (!hasRole && !slot_type) ||
+        !hasRole ||
         slot_index == null
       )
         return res
@@ -6909,7 +6921,7 @@ export function oversightRouter({
               success: false,
               error: "You can't change people's positions.",
             });
-          const role = hasRole ? await getCrewRoleRequirement(roleId) : null;
+          const role = await getCrewRoleRequirement(roleId);
           if (!role?.requirement || !Number.isInteger(positionId))
             return res
               .status(400)
@@ -6938,8 +6950,7 @@ export function oversightRouter({
           schedule_assignment_id: Number(schedule_assignment_id),
           convention_day_id: Number(convention_day_id),
           volunteer_id: Number(volunteer_id),
-          role_id: hasRole ? roleId : null,
-          slot_type: slot_type ? String(slot_type) : null,
+          role_id: roleId,
           slot_index: Number(slot_index),
           note: note ? String(note) : null,
           duty: duty ? String(duty) : null,

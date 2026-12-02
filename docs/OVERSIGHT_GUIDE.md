@@ -1046,6 +1046,15 @@ shifts, and schedule assignments — useful for setting up similar days quickly.
 It can copy into a different year: schedule assignments are matched to that
 year's locations by type and name, and shift SMS codes are kept.
 
+**Delete** (in a day's edit form) removes the day with all its sessions,
+shifts, schedule assignments and seats, alert history, attendance,
+invitations, Schedule Analysis findings, volunteers' blackouts for that day
+and its publish history. Campaigns sent for the day or its shifts are kept
+(no longer linked to it). A day that has **parking counts** can't be
+deleted — the form says how many; remove the counts first. Deleting a
+session or a shift clears what's under it the same way. *(3.8.2; before,
+a day with Schedule Analysis findings couldn't be deleted.)*
+
 Choosing an earlier year in the year picker shows that year read-only — see
 [Viewing a past year](#viewing-a-past-year).
 
@@ -1078,7 +1087,8 @@ Expand a session to manage its shifts. Each shift has:
   blue = up to Target, grey = up to Max). A new location starts with each
   role's default count. Meeting shifts have no schedule assignments. *(The
   shift's Keyman / KM Asst switches and the location's single Min / Target /
-  Max were replaced by these in 3.4.0.)*
+  Max were replaced by these in 3.4.0, and removed from the database in
+  3.8.2.)*
   - The shift card sums them up per role, e.g. "K 1 · KA 1 · V 2/4/6".
   - **Lowering a role's Max, or removing a role, can leave people in the
     Scheduler without a seat.** They move to an empty seat of the same role,

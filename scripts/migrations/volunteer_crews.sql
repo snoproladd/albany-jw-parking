@@ -10,8 +10,9 @@
 -- Before 3.3.0 membership was six fixed BIT columns on volunteer_in
 -- (crew_lots_garages, crew_signs, crew_security, crew_dropoff_pickup,
 -- crew_mobile_support, crew_desk), Parking's six crews, hard-coded across the
--- app. Those columns are kept (no longer written by the app) for one release
--- and dropped in a 3.4.x clean-up.
+-- app. Those columns were kept (no longer written by the app) for one release
+-- and dropped in 3.8.2 (drop_legacy_seat_columns.sql); after that the seed
+-- (step 3) skips itself.
 --
 -- Seed (first run only — while volunteer_crews is empty in that schema, so a
 -- re-run never re-adds someone removed in the app): each volunteer with a
@@ -102,6 +103,8 @@ CREATE INDEX IX_' + @schema + N'_vc_department ON ' + QUOTENAME(@schema) + N'.vo
 
         IF @existing > 0
             PRINT CONCAT(@schema, ': volunteer_crews already has ', @existing, ' rows - seed skipped.');
+        ELSE IF COL_LENGTH(QUOTENAME(@schema) + N'.volunteer_in', N'crew_signs') IS NULL
+            PRINT CONCAT(@schema, ': old crew_* columns already dropped (3.8.2) - seed skipped.');
         ELSE
         BEGIN
             SET @sql = CAST(N'' AS NVARCHAR(MAX)) + N'

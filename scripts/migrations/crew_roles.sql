@@ -34,7 +34,9 @@
 -- or the SET at the top, as here).
 --
 -- Old columns stay for one release (has_keyman*, vol_*, slot_type), written
--- in step with the roles by 3.4.0, and are dropped in a 3.4.x clean-up.
+-- in step with the roles by 3.4.0, and are dropped in 3.8.2
+-- (drop_legacy_seat_columns.sql). After that, steps 6 and 7 and the seat
+-- summary skip themselves.
 --
 -- Run locally first, then production (Jake runs Azure) BEFORE deploying 3.4.0,
 -- and once more right after deploying: a seat saved by the old code in
@@ -204,6 +206,11 @@ PRINT CONCAT(''' + @schema + N': '', @@ROWCOUNT, '' crew roles seeded.'');';
         EXEC sp_executesql @sql;
 
         -- 6. Role slots from today''s numbers (locations with none) ----------
+        IF COL_LENGTH(QUOTENAME(@schema) + N'.shifts', N'has_keyman') IS NULL
+           OR COL_LENGTH(QUOTENAME(@schema) + N'.schedule_assignments', N'vol_max') IS NULL
+            PRINT CONCAT(@schema, ': old seat numbers already dropped (3.8.2) - role slots not seeded.');
+        ELSE
+        BEGIN
         SET @sql = CAST(N'' AS NVARCHAR(MAX)) + N'
 INSERT INTO ' + QUOTENAME(@schema) + N'.shift_role_slots
     (schedule_assignment_id, role_id, department_id, min_count, target_count, max_count)
@@ -241,8 +248,13 @@ WHERE  sh.category_id IS NOT NULL
                    WHERE rs.schedule_assignment_id = sa.id);
 PRINT CONCAT(''' + @schema + N': '', @@ROWCOUNT, '' role slot rows added.'');';
         EXEC sp_executesql @sql;
+        END
 
         -- 7. Point seats at their role --------------------------------------
+        IF COL_LENGTH(QUOTENAME(@schema) + N'.shift_slot_assignments', N'slot_type') IS NULL
+            PRINT CONCAT(@schema, ': slot_type already dropped (3.8.2) - every seat has its role.');
+        ELSE
+        BEGIN
         SET @sql = CAST(N'' AS NVARCHAR(MAX)) + N'
 UPDATE ssa
 SET    role_id = x.role_id
@@ -260,6 +272,7 @@ CROSS APPLY (
 WHERE  ssa.role_id IS NULL;
 PRINT CONCAT(''' + @schema + N': '', @@ROWCOUNT, '' seats pointed at their role.'');';
         EXEC sp_executesql @sql;
+        END
 
         -- 8. Unique key by role ---------------------------------------------
         -- uq_ssa_slot may be a UNIQUE constraint (DROP CONSTRAINT) or a plain
@@ -371,15 +384,20 @@ SELECT ''' + @schema + N''' AS [schema], r.tier,
 FROM   ' + QUOTENAME(@schema) + N'.shift_role_slots rs
 JOIN   ' + QUOTENAME(@schema) + N'.crew_roles r ON r.id = rs.role_id
 GROUP  BY r.tier
-ORDER  BY CASE r.tier WHEN ''lead'' THEN 0 WHEN ''assistant'' THEN 1 ELSE 2 END;
+ORDER  BY CASE r.tier WHEN ''lead'' THEN 0 WHEN ''assistant'' THEN 1 ELSE 2 END;';
+        EXEC sp_executesql @sql;
 
+        IF COL_LENGTH(QUOTENAME(@schema) + N'.shift_slot_assignments', N'slot_type') IS NOT NULL
+        BEGIN
+            SET @sql = CAST(N'' AS NVARCHAR(MAX)) + N'
 SELECT ''' + @schema + N''' AS [schema], ssa.slot_type,
        SUM(CASE WHEN ssa.role_id IS NOT NULL THEN 1 ELSE 0 END) AS seats_with_role,
        SUM(CASE WHEN ssa.role_id IS NULL     THEN 1 ELSE 0 END) AS seats_without_role
 FROM   ' + QUOTENAME(@schema) + N'.shift_slot_assignments ssa
 GROUP  BY ssa.slot_type
 ORDER  BY ssa.slot_type;';
-        EXEC sp_executesql @sql;
+            EXEC sp_executesql @sql;
+        END
     END
     FETCH NEXT FROM schema_cursor INTO @schema;
 END

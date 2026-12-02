@@ -34,10 +34,10 @@ const vol = { id: 1, firstName: 'Jake', lastName: 'Ladd' };
 // Seat role fields (3.4.0, lib/crewRoleText.js). member_roles is how many
 // member roles the seat's location has: a member seat is only tagged when
 // there are two or more.
-const KEYMAN = { slot_type: 'keyman',      role_name: 'Keyman',      role_short: 'K',  role_tier: 'lead',      member_roles: 1 };
-const KA     = { slot_type: 'keyman_asst', role_name: 'Keyman Asst', role_short: 'KA', role_tier: 'assistant', member_roles: 1 };
-const VOL    = { slot_type: 'volunteer',   role_name: 'Volunteer',   role_short: 'V',  role_tier: 'member',    member_roles: 1 };
-const WAND   = { slot_type: 'volunteer',   role_name: 'Wand',        role_short: 'W',  role_tier: 'member',    member_roles: 2 };
+const KEYMAN = { role_name: 'Keyman',      role_short: 'K',  role_tier: 'lead',      member_roles: 1 };
+const KA     = { role_name: 'Keyman Asst', role_short: 'KA', role_tier: 'assistant', member_roles: 1 };
+const VOL    = { role_name: 'Volunteer',   role_short: 'V',  role_tier: 'member',    member_roles: 1 };
+const WAND   = { role_name: 'Wand',        role_short: 'W',  role_tier: 'member',    member_roles: 2 };
 
 // ── Case 1: 3 days, single location each (matches your actual SMS sample)
 run('3 days, single location (Parking Desk)', vol, [
