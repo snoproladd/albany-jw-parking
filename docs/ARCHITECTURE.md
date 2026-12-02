@@ -575,6 +575,17 @@ parking/
   UCS-2). `sendRows` in `lib/alertScheduler.js` is the single send pipeline
   used by both the scheduled tick and the manual Send Now route; it
   branches on `all_upcoming` to aggregate, otherwise sends per-row.
+- **Combined T-15 texts (3.9.0):** T-15 rolling texts go through
+  `groupT15Rows` + `sendT15Groups` (`lib/alertScheduler.js`), not
+  `sendRows`. A volunteer's crew shifts that start within the department's
+  `departments.t15_combine_minutes` (default 30, 0–60, Department Settings;
+  `getT15CombineMinutes()` falls back to 30) of their first due shift share
+  one text (`buildCombinedT15Message`), sent 15 minutes before the first.
+  Each shift gets its own `shift_alert_log` row with that text's
+  `twilio_sid`, which blocks its own T-15 later and lets its code check in
+  (each code checks in only its own shift). Meetings always get their own
+  text. Each tick passes its department id (`forEachActiveDepartment`) to
+  read the setting.
 - **Inbound SMS routing (2.66.0):** freeform volunteer SMS replies are analyzed by AI
   (`lib/smsInboundAnalyzer.js`) and routed to the Notes Report as actionable items.
   Decision tree: unknown callers → name-request reply + overseer alert; check-in codes

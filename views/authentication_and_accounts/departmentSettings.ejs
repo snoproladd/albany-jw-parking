@@ -2,12 +2,16 @@
     departmentSettings.ejs — Department Settings (3.8.0).
     Rendered by routes/departmentSettingsRoutes.js.
 
-    @param {{ id:number, name:string, description:string, icon:string|null }} department
+    @param {{ id:number, name:string, description:string, icon:string|null,
+               t15CombineMinutes:number }} department
+           t15CombineMinutes (3.9.0): shifts starting within this many minutes
+           of each other share one 15-minute reminder text.
     @param {number} year   Active convention year (for the year-based counts).
     @param {Array<{ id:string, title:string, icon:string, href:string,
                     purpose:string, value:number, label:string }>} cards
            Setup pages the person may open, with counts.
-    @param {{ name:number, description:number }} limits   Field lengths.
+    @param {{ name:number, description:number, t15CombineMax:number }} limits
+           Field lengths, and the largest reminder window (minutes).
     @param {string} csrfToken
 %>
 <!DOCTYPE html>
@@ -43,7 +47,7 @@
                         </a>
                     </div>
                     <p class="mb-0 mt-1 text-muted small">
-                        This department's name, description and icon, and its setup at a glance.
+                        This department's name, description, icon and reminder texts, and its setup at a glance.
                         Convention-wide settings (venue, time zone, lists) are under System Variables.
                     </p>
                 </header>
@@ -71,6 +75,21 @@
                                 <textarea id="deptDescription" class="form-control" rows="2"
                                           maxlength="<%= limits.description %>"><%= department.description %></textarea>
                                 <div class="form-text"><span id="deptDescriptionCount"></span></div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label for="deptT15Combine" class="form-label small">Combine 15-minute reminders</label>
+                                <div class="input-group dept-t15-combine">
+                                    <input type="number" id="deptT15Combine" class="form-control"
+                                           min="0" max="<%= limits.t15CombineMax %>" step="1" inputmode="numeric"
+                                           value="<%= department.t15CombineMinutes %>"
+                                           aria-describedby="deptT15CombineHelp" />
+                                    <span class="input-group-text">minutes</span>
+                                </div>
+                                <div class="form-text" id="deptT15CombineHelp">
+                                    A volunteer whose shifts start within this many minutes of each other gets one
+                                    text listing them all, 15 minutes before the first. 0 = only shifts that start
+                                    at the same time. Meetings always get their own text.
+                                </div>
                             </div>
                         </div>
 

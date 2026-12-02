@@ -1,10 +1,12 @@
 /**
  * @file routes/departmentSettingsRoutes.js
  * @description Department Settings (3.8.0): the department's name,
- * description and icon, and its setup at a glance.
+ * description and icon, its "combine 15-minute reminders" window (3.9.0),
+ * and its setup at a glance.
  *
  *   GET /oversight/tools/department   The page (department.manage)
- *   PUT /api/department               Save name, description and icon (department.manage)
+ *   PUT /api/department               Save name, description, icon and the
+ *                                     reminder window (department.manage)
  *
  * Everything here is the current department's (req.departmentId, set by
  * middleware/resolveDepartment.js). Convention-wide settings (venue, time
@@ -18,6 +20,9 @@ import {
     updateDepartmentBasics,
     getDepartmentSetupSummary,
     normalizeIconName,
+    getT15CombineMinutes,
+    isValidT15CombineMinutes,
+    T15_COMBINE_MAX_MINUTES,
 } from "../lib/dbSync.js";
 import { getActiveYear } from "../lib/conventionYear.js";
 
@@ -145,9 +150,10 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
         async (req, res) => {
             try {
                 const year = await getActiveYear();
-                const [display, summary] = await Promise.all([
+                const [display, summary, t15CombineMinutes] = await Promise.all([
                     getDepartmentDisplay(req.departmentId),
                     getDepartmentSetupSummary(year),
+                    getT15CombineMinutes(req.departmentId),
                 ]);
                 /** @type {(key: string) => boolean} */
                 const can = typeof res.locals.can === "function" ? res.locals.can : () => false;
@@ -168,10 +174,15 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                         name: display?.name || req.session.departmentName || "",
                         description: display?.description || "",
                         icon: display?.icon || null,
+                        t15CombineMinutes,
                     },
                     year,
                     cards,
-                    limits: { name: NAME_MAX, description: DESCRIPTION_MAX },
+                    limits: {
+                        name: NAME_MAX,
+                        description: DESCRIPTION_MAX,
+                        t15CombineMax: T15_COMBINE_MAX_MINUTES,
+                    },
                 });
             } catch (err) {
                 logError("[GET /oversight/tools/department]", err);
@@ -182,10 +193,13 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
 
     /**
      * PUT /api/department
-     * Save the current department's name, description and icon.
-     * Body: { name: string, description?: string|null, icon?: string|null }
+     * Save the current department's name, description and icon, and its
+     * "combine 15-minute reminders" window (3.9.0).
+     * Body: { name: string, description?: string|null, icon?: string|null,
+     *         t15CombineMinutes?: number }
      * The icon is a Font Awesome solid icon name ('fa-car-side'); null or ""
-     * for none (the header then shows the car).
+     * for none (the header then shows the car). t15CombineMinutes is a whole
+     * number from 0 to T15_COMBINE_MAX_MINUTES; left unchanged when absent.
      */
     router.put(
         "/api/department",
@@ -196,6 +210,8 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
             const description = String(req.body?.description ?? "").trim();
             const rawIcon = req.body?.icon;
             const icon = rawIcon == null || rawIcon === "" ? null : normalizeIconName(rawIcon);
+            const rawCombine = req.body?.t15CombineMinutes;
+            const t15CombineMinutes = rawCombine == null || rawCombine === "" ? undefined : Number(rawCombine);
 
             if (!name)
                 return res.status(400).json({ success: false, error: "The department needs a name." });
@@ -205,9 +221,14 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                 return res.status(400).json({ success: false, error: `Description: ${DESCRIPTION_MAX} characters at most.` });
             if (rawIcon != null && rawIcon !== "" && !icon)
                 return res.status(400).json({ success: false, error: "That is not an icon name." });
+            if (t15CombineMinutes !== undefined && !isValidT15CombineMinutes(t15CombineMinutes))
+                return res.status(400).json({
+                    success: false,
+                    error: `Combine reminders: a whole number of minutes from 0 to ${T15_COMBINE_MAX_MINUTES}.`,
+                });
 
             try {
-                const ok = await updateDepartmentBasics(req.departmentId, { name, description, icon });
+                const ok = await updateDepartmentBasics(req.departmentId, { name, description, icon, t15CombineMinutes });
                 if (!ok)
                     return res.status(404).json({ success: false, error: "Department not found." });
 
@@ -218,7 +239,10 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                     req.session.memberships = req.session.memberships.map((m) =>
                         m.id === req.departmentId ? { ...m, name } : m);
                 }
-                return res.json({ success: true, department: { name, description: description || null, icon } });
+                return res.json({
+                    success: true,
+                    department: { name, description: description || null, icon, t15CombineMinutes },
+                });
             } catch (err) {
                 if (err?.number === 50430)
                     return res.status(409).json({ success: false, error: "Another department already has that name." });

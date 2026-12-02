@@ -1,7 +1,7 @@
 /**
  * @file departmentSettings.css
  * @description Department Settings page (3.8.0): the "This department" form,
- * the header preview and the setup cards.
+ * the reminder window box (3.9.0), the header preview and the setup cards.
  */
 
 .dept-settings-heading {
@@ -11,6 +11,11 @@
 
 .dept-basics-form {
     max-width: 52rem;
+}
+
+/* The "combine 15-minute reminders" box (3.9.0): a short number. */
+.dept-t15-combine {
+    max-width: 12rem;
 }
 
 /* A small copy of the header brand, so the icon choice is seen in place. */

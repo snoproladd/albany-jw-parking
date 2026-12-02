@@ -3,6 +3,45 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.9.0] — 2026-12-02
+
+Combined 15-minute reminders (TODO #23): a volunteer whose shifts start
+close together gets one text listing them all instead of several texts
+minutes apart.
+
+**Upgrading:** run `scripts/migrations/t15_combine_minutes.sql` (both
+schemas) **before deploying** — Department Settings reads and saves the new
+column. (The alert scheduler alone would fall back to 30 minutes.)
+
+### Added
+- `departments.t15_combine_minutes INT NOT NULL DEFAULT 30` (0–60, check
+  `CK_<schema>_departments_t15_combine`), set on Department Settings as
+  **Combine 15-minute reminders**. `PUT /api/department` takes an optional
+  `t15CombineMinutes`.
+- `lib/dbSync.js`: `getT15CombineMinutes()` (never throws; 30 on a failed
+  read), `isValidT15CombineMinutes()`, `T15_COMBINE_DEFAULT_MINUTES`,
+  `T15_COMBINE_MAX_MINUTES`; `updateDepartmentBasics()` saves
+  `t15CombineMinutes` when given.
+- `lib/alertScheduler.js`: `groupT15Rows()`, `sendT15Groups()`,
+  `buildCombinedT15Message()`.
+- `scripts/testSmsFormat.js`: single and combined T-15 cases.
+
+### Changed
+- T-15 rolling reminders: when a volunteer's crew shift is due, their other
+  crew shifts starting within the department's window (from the first
+  one's start) go in the same text, sent 15 minutes before the first. Each
+  shift is listed with its time, crew, role, code, duty, leads and meet-up
+  (a shift with no meet-up names its location). Each shift is logged with
+  that text's Twilio SID, so it gets no second reminder, and each code
+  checks in only its own shift (the reply handler is unchanged). 0 minutes
+  combines only shifts starting at the same time — including two seats on
+  one shift, which used to get two identical texts. Meetings still get
+  their own text. A single shift's text is unchanged.
+- The alert tick passes its department to `tick()` to read the setting.
+- `scripts/testSmsFormat.js` exits by itself when done (still run it with
+  `node --env-file=.env`).
+- Shift Alerts' placeholder help mentions combined T-15 texts.
+
 ## [3.8.2] — 2026-12-02
 
 Clean-up after crew roles (3.4.0) and crews by data (3.3.0): the old seat

@@ -33,6 +33,11 @@ Schema highlights:
   `fa-sign-hanging` (the page adds `fa-solid`); NULL = none. A department's
   icon is shown in the site header (NULL = the car). The app keeps only
   values shaped like an icon name (`normalizeIconName()` in `lib/dbSync.js`).
+- `departments.t15_combine_minutes INT NOT NULL DEFAULT 30` *(3.9.0,
+  `t15_combine_minutes.sql`)* — a volunteer's crew shifts starting within
+  this many minutes of each other share one 15-minute reminder text; 0 =
+  only shifts starting at the same time. Check
+  `CK_<schema>_departments_t15_combine`: 0–60. Set on Department Settings.
   - Access comes from positions (`positions`, `member_positions`,
     `position_permissions`), not from this table. The old role and the
     `extra_signs_placement` / `extra_parking_count` flags were dropped by

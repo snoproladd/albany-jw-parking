@@ -1,12 +1,16 @@
 /**
  * @file scripts/testSmsFormat.js
  * @description Standalone harness for eyeballing the SMS + email bodies
- * produced by lib/publishSchedule._buildBatchNotification — no PDF gen,
- * no Graph upload, no Azure auth, no DB. Run with:
- *   node scripts/testSmsFormat.js
+ * produced by lib/publishSchedule._buildBatchNotification, and (3.9.0) the
+ * single and combined 15-minute reminder texts from lib/alertScheduler.js —
+ * no PDF gen, no Graph upload, no Azure auth, no DB queries. The imports
+ * read .env, so run with:
+ *   node --env-file=.env scripts/testSmsFormat.js
+ * It exits by itself when done.
  */
 
 import { _buildBatchNotification } from '../lib/publishSchedule.js';
+import { buildAlertMessage, buildCombinedT15Message } from '../lib/alertScheduler.js';
 
 /**
  * Render one case and print subject + char counts + SMS + email bodies.
@@ -134,3 +138,46 @@ run('Oversight-only, no assignments', vol, [
         assignments: [],
     },
 ]);
+
+/**
+ * Print one 15-minute reminder text with its length (3.9.0).
+ *
+ * @param {string} label
+ * @param {string} body
+ * @returns {void}
+ */
+function runT15(label, body) {
+    console.log('\n' + '='.repeat(72));
+    console.log(`T-15 CASE: ${label}`);
+    console.log('='.repeat(72));
+    console.log(`SMS chars: ${body.length}`);
+    console.log('--- SMS ---');
+    console.log(body);
+}
+
+// Two crew shifts ten minutes apart, as getT15CandidateShifts returns them.
+const T15_INGRESS = {
+    firstName: 'Jake', event_type_name: 'Ingress', shift_label: 'Ingress AM',
+    start_time: '07:00:00', convention_date: '2026-07-04', sms_code: 'SAIN',
+    ...KEYMAN, duty: 'Radio check',
+    leads_text: null,
+    rv_location_name: 'Garage A', rv_description: 'By the elevator lobby', rv_floor: '1',
+    rv_address: '51 S Pearl St', rv_photo: null, rv_sa_id: 11,
+};
+const T15_SECURITY = {
+    firstName: 'Jake', event_type_name: 'Security', shift_label: 'Gate AM',
+    start_time: '07:10:00', convention_date: '2026-07-04', sms_code: 'SASE',
+    ...WAND, duty: 'East door',
+    leads_text: 'Keyman: Sam Rivera (518-555-0142)',
+    rv_location_name: 'Security Gate', rv_description: null, rv_floor: null,
+    rv_address: null, rv_photo: null, rv_sa_id: 12,
+};
+
+// ── T-15 case 1: one shift (unchanged default text)
+runT15('Single shift', buildAlertMessage({ alert_category: 't15min', message_override: null }, T15_SECURITY));
+
+// ── T-15 case 2: two shifts starting 10 minutes apart, one text
+runT15('Combined: two shifts 10 minutes apart', buildCombinedT15Message([T15_INGRESS, T15_SECURITY]));
+
+// The imports open the database pool and timers; end the run here.
+process.exit(0);

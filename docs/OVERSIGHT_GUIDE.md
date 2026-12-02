@@ -997,6 +997,16 @@ in the Scheduler, and **{leads}** lists the location's lead(s) with phone
 (T-15 only). The default texts use {role}; the T-15 default also adds
 {duty} and {leads}.
 
+*(3.9.0)* **Shifts that start close together share one T-15 text.** When a
+volunteer's shift is 15 minutes away, any of their other shifts starting
+within the department's window (Department Settings → **Combine 15-minute
+reminders**, 30 minutes unless changed) go in the same text, so they get
+one text instead of two a few minutes apart. Each shift is listed with its
+time, crew, role, code, duty, leads and meet-up. The volunteer replies each
+shift's code when they arrive there — each code checks in only its own
+shift. Meetings always get their own text. One shift on its own gets the
+usual text.
+
 On each card: **Next Alert Preview** (exactly who and which shifts the next
 send reaches), **Send Now** (fires a burst schedule now; nobody already
 alerted for that send gets a second text), **Deactivate** / **Reactivate**,
@@ -2462,9 +2472,15 @@ given to every position that could manage crews)*.
   department (signed-out pages keep the car). Same picker as crew icons;
   **No icon** shows the car. A preview beside Save shows the header.
 - **Description** — up to 255 characters.
+- **Combine 15-minute reminders** *(3.9.0)* — 0 to 60 minutes (default
+  30). A volunteer whose shifts start within this many minutes of each
+  other gets one 15-minute reminder listing them all, sent 15 minutes
+  before the first. 0 combines only shifts that start at the same time.
+  Meetings always get their own text. See
+  [Shift Alerts](#shift-alerts-overseer).
 
 **Save** applies at once for you; everyone else sees a new name or icon
-within five minutes.
+within five minutes. A new reminder window applies from the next minute.
 
 **Setup** — a card per setup page you can open, with a count: Crews &
 Roles (crews, department roles), Positions (positions, people holding

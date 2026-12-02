@@ -1,7 +1,8 @@
 /**
  * @file departmentSettings.js
  * @description Department Settings page (3.8.0): the "This department"
- * form — name, description and icon — saved with PUT /api/department.
+ * form — name, description, icon and (3.9.0) the "combine 15-minute
+ * reminders" window — saved with PUT /api/department.
  *
  * The icon picker is /js/iconPicker.js. On a successful save the page's
  * header brand icon and the department switcher's name change at once;
@@ -36,6 +37,7 @@
         const nameInput = /** @type {HTMLInputElement} */ (document.getElementById("deptName"));
         const descInput = /** @type {HTMLTextAreaElement} */ (document.getElementById("deptDescription"));
         const descCount = document.getElementById("deptDescriptionCount");
+        const combineInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptT15Combine"));
         const pickerEl = document.getElementById("deptIconPicker");
         const previewIcon = document.getElementById("deptHeaderPreviewIcon");
         const saveBtn = /** @type {HTMLButtonElement} */ (document.getElementById("deptSaveBtn"));
@@ -71,7 +73,22 @@
             showStatus(status, "muted", "Not saved yet.");
         });
         nameInput.addEventListener("input", () => showStatus(status, "muted", "Not saved yet."));
+        combineInput?.addEventListener("input", () => showStatus(status, "muted", "Not saved yet."));
         paintCount();
+
+        /**
+         * Read the "combine 15-minute reminders" box: a whole number from 0
+         * to the box's max, or null when it holds anything else.
+         *
+         * @returns {number|null}
+         */
+        function readCombineMinutes() {
+            if (!combineInput) return null;
+            const max = Number(combineInput.getAttribute("max")) || 60;
+            const raw = combineInput.value.trim();
+            const value = Number(raw);
+            return raw !== "" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+        }
 
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -82,6 +99,14 @@
                 return;
             }
 
+            const t15CombineMinutes = readCombineMinutes();
+            if (combineInput && t15CombineMinutes === null) {
+                const max = Number(combineInput.getAttribute("max")) || 60;
+                showStatus(status, "danger", `Combine reminders: a whole number of minutes from 0 to ${max}.`);
+                combineInput.focus();
+                return;
+            }
+
             const icon = picker ? picker.getValue() : (pickerEl.dataset.icon || null);
             saveBtn.disabled = true;
             showStatus(status, "muted", "Saving…");
@@ -89,7 +114,12 @@
                 const resp = await fetch("/api/department", {
                     method: "PUT",
                     headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-                    body: JSON.stringify({ name, description: descInput.value.trim(), icon }),
+                    body: JSON.stringify({
+                        name,
+                        description: descInput.value.trim(),
+                        icon,
+                        ...(t15CombineMinutes === null ? {} : { t15CombineMinutes }),
+                    }),
                 });
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || !data.success) throw new Error(data.error || "Save failed.");
