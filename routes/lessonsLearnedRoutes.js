@@ -31,6 +31,7 @@ import express from 'express';
 import { publicRoute } from "../middleware/publicRoute.js";
 import multer  from 'multer';
 import { requirePermission } from "../middleware/requirePermission.js";
+import { rebindRequestContext } from "../middleware/demoContext.js";
 import { sessionHasPermission } from "../lib/positions.js";
 import {
     getLessonsLearnedYears,
@@ -73,8 +74,11 @@ import { getActiveYear } from "../lib/conventionYear.js";
 const lessonPhotoUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 20 * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => {
-        cb(null, /^image\//.test(file.mimetype || ''));
+    fileFilter: (req, file, cb) => {
+        const ok = /^image\//.test(file.mimetype || '');
+        // 3.12.3: remember a refused file so the route can say why.
+        if (!ok) req.photoRejected = true;
+        cb(null, ok);
     },
 });
 
@@ -540,12 +544,19 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
         requireAuth,
         requirePermission('lessons.submit'),
         lessonPhotoUpload.single('photo'),
+        // multer loses the request context (department); put it back (3.12.3).
+        rebindRequestContext,
         async (req, res) => {
             try {
                 const id     = Number(req.params.id);
+                if (req.photoRejected) {
+                    return res.status(400).json({ success: false, message: 'Only image files can be attached.' });
+                }
                 const lesson = await getLessonById(id);
-                if (!lesson) return res.status(404).json({ success: false });
-                if (!canEdit(req, lesson)) return res.status(403).json({ success: false });
+                if (!lesson) return res.status(404).json({ success: false, message: 'Lesson not found.' });
+                if (!canEdit(req, lesson)) {
+                    return res.status(403).json({ success: false, message: "You can't add photos to this lesson." });
+                }
                 if (!req.file) return res.status(400).json({ success: false, message: 'No image file provided.' });
 
                 const blobName = await uploadLessonPhoto(id, req.file.buffer);
@@ -558,7 +569,7 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
                 return res.status(201).json({ success: true, photo: { id: photoId, blobName, originalFilename: req.file.originalname } });
             } catch (err) {
                 logError('[POST /api/lessons-learned/:id/photos]', err);
-                return res.status(500).json({ success: false });
+                return res.status(500).json({ success: false, message: 'The photo could not be saved (server error).' });
             }
         },
     );

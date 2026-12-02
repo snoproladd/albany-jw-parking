@@ -3,6 +3,33 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.12.3] — 2026-12-02
+
+Photo uploads work again. No migration.
+
+### Fixed
+- **Photo uploads lost the department** (Lessons Learned photos, sign
+  photos, meet-up point photos). multer reads the upload from a stream and
+  hands on without the request context, so the route ran with no department
+  (and on the demo site, against the real database): the lesson, sign
+  location or meet-up point wasn't found and Lessons Learned answered 404.
+  New `rebindRequestContext` (`middleware/demoContext.js`) puts the context
+  back right after each multer `.single()`.
+- Lessons Learned said nothing when a photo wasn't saved: the upload now
+  reports the server's reason ("Photo not uploaded: …"), and the server says
+  "Lesson not found", "Only image files can be attached", etc.
+
+## [3.12.2] — 2026-12-02
+
+Lessons Learned asks in its own dialog (part of TODO #16). No migration.
+
+### Changed
+- **Publish selected**, **Un-publish** and **Delete photo** confirm in a
+  dialog on the page (`#ll-confirm-modal`, `confirmDialog()` in
+  `public/js/lessonsLearned.js`) instead of the browser's confirm box. Cancel
+  has the focus; Delete photo has a red button. Deleting a lesson keeps its
+  own dialog.
+
 ## [3.12.1] — 2026-12-02
 
 Highlights you can see, and a tidier Department Settings. No migration.

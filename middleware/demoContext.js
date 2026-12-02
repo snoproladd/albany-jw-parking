@@ -85,3 +85,25 @@ export function demoContextMiddleware(req, res, next) {
     req.requestContext = context;
     demoStorage.run(context, next);
 }
+
+/**
+ * Put the request's context back (3.12.3). Middleware that reads the
+ * request body as a stream — multer's file uploads — calls next() from a
+ * stream callback that has lost the AsyncLocalStorage context, so the
+ * route ran as signed-out "system" with no department and, on the demo
+ * site, against the real database: department-filtered lookups found
+ * nothing (Lessons Learned photo upload answered 404). Use right after
+ * every multer `.single()` / `.array()`.
+ *
+ * @param {import("express").Request & { requestContext?: RequestContext }} req
+ * @param {import("express").Response} _res
+ * @param {import("express").NextFunction} next
+ * @returns {void}
+ */
+export function rebindRequestContext(req, _res, next) {
+    if (req.requestContext && demoStorage.getStore() !== req.requestContext) {
+        demoStorage.run(req.requestContext, next);
+        return;
+    }
+    next();
+}

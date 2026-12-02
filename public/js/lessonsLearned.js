@@ -25,6 +25,8 @@
  *   handleUnarchive(id)        POST unarchive
  *   handlePhotoAdd(id, files)  POST each photo
  *   handlePhotoDelete(id, pid) DELETE photo then refresh gallery
+ *   confirmDialog(opts)        3.12.2: the page's confirm dialog
+ *                              (#ll-confirm-modal) instead of window.confirm
  *   openLightbox(src)          fullscreen photo viewer
  */
 
@@ -84,6 +86,51 @@
     /** @returns {bootstrap.Modal} */
     function deleteModal()  { return bootstrap.Modal.getOrCreateInstance(document.getElementById('ll-delete-modal')); }
 
+    /**
+     * Ask the person to confirm an action in the page's confirm dialog
+     * (3.12.2, #ll-confirm-modal) instead of the browser's confirm box.
+     * Resolves once the dialog has closed: true for the confirm button,
+     * false for Cancel, ✕, Escape or a click outside. Falls back to
+     * window.confirm when the dialog isn't on the page.
+     *
+     * @param {{ title: string, message: string, confirmLabel: string, danger?: boolean }} opts
+     *        danger: a red confirm button and warning icon (for deletes).
+     * @returns {Promise<boolean>}
+     */
+    function confirmDialog({ title, message, confirmLabel, danger = false }) {
+        const el = document.getElementById('ll-confirm-modal');
+        if (!el || !window.bootstrap?.Modal) return Promise.resolve(window.confirm(message));
+
+        document.getElementById('ll-confirm-title').textContent = title;
+        document.getElementById('ll-confirm-message').textContent = message;
+        const icon = document.getElementById('ll-confirm-icon');
+        icon.className = danger
+            ? 'fa-solid fa-triangle-exclamation me-2 text-danger'
+            : 'fa-solid fa-circle-question me-2';
+        const ok = document.getElementById('ll-confirm-ok');
+        ok.textContent = confirmLabel;
+        ok.className = `btn ${danger ? 'btn-danger' : 'btn-secondary'}`;
+
+        const modal = bootstrap.Modal.getOrCreateInstance(el);
+        return new Promise((resolve) => {
+            let confirmed = false;
+            const onOk = () => {
+                confirmed = true;
+                modal.hide();
+            };
+            ok.addEventListener('click', onOk, { once: true });
+            el.addEventListener('hidden.bs.modal', () => {
+                ok.removeEventListener('click', onOk);
+                resolve(confirmed);
+            }, { once: true });
+            // Focus the safe choice (Cancel) when it opens.
+            el.addEventListener('shown.bs.modal', () => {
+                el.querySelector('[data-bs-dismiss="modal"].btn')?.focus();
+            }, { once: true });
+            modal.show();
+        });
+    }
+
     // ─────────────────────────────────────────────
     //  Helpers
     // ─────────────────────────────────────────────
@@ -115,7 +162,8 @@
      *
      * @param {number} lessonId
      * @param {File}   file
-     * @returns {Promise<any>}
+     * @returns {Promise<any>} The server's answer.
+     * @throws {Error} With the server's reason when the photo wasn't saved (3.12.3).
      */
     async function uploadPhotoFile(lessonId, file) {
         const fd = new FormData();
@@ -125,7 +173,12 @@
             headers: { 'CSRF-Token': meta.csrfToken },
             body:    fd,
         });
-        return res.json();
+        // 3.12.3: a refused upload used to look like a success.
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || `server answered ${res.status}`);
+        }
+        return data;
     }
 
     /**
@@ -457,9 +510,12 @@
             || Number(document.querySelector('.ll-bulk-check')?.closest('.ll-card')?.dataset.year)
             || new Date().getFullYear();
 
-        if (!confirm(`Publish ${ids.length} lesson${ids.length === 1 ? '' : 's'} and regenerate the ${year} report?`)) {
-            return;
-        }
+        const ok = await confirmDialog({
+            title: 'Publish lessons',
+            message: `Publish ${ids.length} lesson${ids.length === 1 ? '' : 's'} and regenerate the ${year} report?`,
+            confirmLabel: `Publish ${ids.length}`,
+        });
+        if (!ok) return;
 
         const btn = document.getElementById('ll-bulk-publish');
         btn.disabled  = true;
@@ -1178,7 +1234,8 @@
 
     /**
      * Return a published lesson to Accepted and regenerate the year's PDF.
-     * Confirmed inline because it rewrites the distributed report.
+     * Confirmed first (confirmDialog, 3.12.2) because it rewrites the
+     * distributed report.
      *
      * @param {number} id
      * @returns {Promise<void>}
@@ -1186,9 +1243,12 @@
     async function handleUnpublish(id) {
         const card = document.querySelector(`.ll-card[data-lesson-id="${id}"]`);
         const year = card?.dataset.year || '';
-        if (!confirm(`Un-publish this lesson? The ${year} report will be regenerated without it and re-uploaded to blob storage and SharePoint.`)) {
-            return;
-        }
+        const ok = await confirmDialog({
+            title: 'Un-publish lesson',
+            message: `The ${year} report will be regenerated without this lesson and re-uploaded to blob storage and SharePoint. The lesson goes back to Accepted.`,
+            confirmLabel: 'Un-publish',
+        });
+        if (!ok) return;
 
         const btn = document.querySelector(`.ll-unpublish-btn[data-id="${id}"]`);
         if (btn) btn.disabled = true;
@@ -1355,8 +1415,9 @@
                 await uploadPhotoFile(lessonId, file);
             }
             await refreshDetailPhotos(lessonId);
-        } catch {
-            alert('Failed to upload photo.');
+        } catch (err) {
+            alert(`Photo not uploaded: ${err.message}`);
+            await refreshDetailPhotos(lessonId).catch(() => {});
         } finally {
             if (uploadBtn) uploadBtn.disabled = false;
         }
@@ -1370,7 +1431,13 @@
      * @returns {Promise<void>}
      */
     async function handlePhotoDelete(lessonId, photoId) {
-        if (!confirm('Delete this photo?')) return;
+        const ok = await confirmDialog({
+            title: 'Delete photo',
+            message: 'This permanently deletes the photo. It cannot be undone.',
+            confirmLabel: 'Delete photo',
+            danger: true,
+        });
+        if (!ok) return;
         try {
             const res = await apiFetch(
                 `/api/lessons-learned/${lessonId}/photos/${photoId}`,

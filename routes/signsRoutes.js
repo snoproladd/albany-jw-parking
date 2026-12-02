@@ -46,6 +46,7 @@
 import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
 import multer from "multer";
+import { rebindRequestContext } from "../middleware/demoContext.js";
 import { requirePermission } from "../middleware/requirePermission.js";
 import {
   getSigns,
@@ -1156,6 +1157,8 @@ export function signsRouter({
     requirePermission("signs.manage"),
     csrfProtection,
     photoUpload.single("photo"),
+    // multer loses the request context (department); put it back (3.12.3).
+    rebindRequestContext,
     async (req, res) => {
       const locationId = Number(req.params.locationId);
       if (!locationId) {
@@ -1597,4 +1600,3 @@ export function signsRouter({
 
   return router;
 }
-

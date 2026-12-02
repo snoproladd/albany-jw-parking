@@ -5,6 +5,7 @@ import { publicRoute, signedInRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import sql from "mssql";
 import { withScope } from "../lib/sql.js";
+import { rebindRequestContext } from "../middleware/demoContext.js";
 import { getEffectivePermissions, getPositionMatrix } from "../lib/positions.js";
 import { getPermission, CATEGORIES, PERMISSION_CATALOG } from "../src/config/permissions.js";
 import { rolePositionOptions, givePersonPosition } from "./positionsRoutes.js";
@@ -4125,6 +4126,8 @@ export function oversightRouter({
     requirePermission("rendezvous.manage"),
     csrfProtection,
     rvPhotoUpload.single("photo"),
+    // multer loses the request context (department); put it back (3.12.3).
+    rebindRequestContext,
     async (req, res) => {
       const id = Number(req.params.id);
       if (!id) {
