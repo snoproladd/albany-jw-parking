@@ -2,6 +2,7 @@
  * @file public/styles/schedulerCategories.css
  * @description Crews page and Timelines (3.4.0): the crew Roles box and the
  * location form's seats-by-role rows. 3.7.0: the crew icon column.
+ * 3.10.0: the crew form's reminder-texts minutes box.
  */
 
 /* Crews → Roles box */
@@ -33,4 +34,9 @@
     width: 2.5rem;
     text-align: center;
     font-size: 1.1rem;
+}
+
+/* Crew form: end-of-shift reminder minutes (3.10.0) */
+.et-end-minutes {
+    max-width: 18rem;
 }

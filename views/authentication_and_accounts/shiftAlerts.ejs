@@ -39,6 +39,13 @@
                                 </a>
                             </div>
                         </div>
+                        <%# 3.10.0: where the other reminder settings live %>
+                        <p class="mb-0 mt-1 text-muted small">
+                            End-of-shift reminders, meet-up points and neighbouring shifts' contacts in texts are set
+                            per crew on <a href="/oversight/tools/timelines/event-types">Crews &amp; Roles</a>.
+                            The 15-minute and end-of-shift wording is on Department Settings → Messages and
+                            <a href="/oversight/tools/crew-messages">Crew Messages</a>.
+                        </p>
                     </header>
 
                     <div class="card-body p-0">
@@ -229,8 +236,14 @@
                 </div>
             </div>
 
-            <%# Message override %>
-            <div>
+            <%# T-15 wording note (3.10.0): shown instead of the message box for T-15 Rolling %>
+            <div class="d-none small text-muted" id="saT15WordingNote">
+                The 15-minute text's wording is set on Department Settings → Messages, and per crew on
+                <a href="/oversight/tools/crew-messages">Crew Messages</a>.
+            </div>
+
+            <%# Message override (hidden for T-15 Rolling, 3.10.0) %>
+            <div id="saOverrideWrap">
                 <label class="form-label" for="saFormOverride">
                     Message Override
                     <span class="text-muted sa-label-sm">(optional)</span>
@@ -251,7 +264,7 @@
                         <code>{role}</code> adds &ldquo;as&nbsp;&lt;role&gt;&rdquo; for leaders (and
                         for members where a location has more than one member role);
                         <code>{duty}</code> adds the duty from the Scheduler;
-                        <code>{leads}</code> lists the location&rsquo;s leads (T-15 only).
+                        <code>{leads}</code> lists the location&rsquo;s leads.
                         A volunteer whose shifts start close together gets one T-15 text
                         listing them all (the window is set on Department Settings).
                     </span>

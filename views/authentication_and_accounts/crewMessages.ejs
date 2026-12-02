@@ -1,0 +1,88 @@
+<%#
+    crewMessages.ejs — Crew Messages (3.10.0, TODO #29).
+    Rendered by routes/customMessagesRoutes.js.
+
+    @param {Array<{ id:number, name:string, icon:string|null, active:boolean }>} crews
+           Crews the person may give their own wording (crews_all: every crew;
+           crews_own: the crews they own).
+    @param {{ id:number, name:string }|null} selectedCrew
+    @param {{ catalog:Array<object>, rows:Array<object>, categoryId:number|null,
+              scopeName:string, bodyMax:number }} editorData
+           For /js/customMessagesEditor.js (passed as a JSON data block).
+    @param {string} csrfToken
+%>
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Crew Messages — <%= brand.siteName %></title>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <%- include('../partials/metaDescription') %>
+        <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/customMessages.css" />
+        <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="/styles/fonts.css" />
+        <meta name="csrf-token" content="<%= csrfToken %>" />
+    </head>
+
+    <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+        <%- include('../partials/header') %>
+
+        <main class="container py-4">
+            <section class="card shadow-lg admin-console-card">
+                <header class="card-header">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <h1 class="h4 mb-0">
+                            <i class="fa-solid fa-comment-sms me-2" aria-hidden="true"></i>Crew Messages
+                        </h1>
+                        <a href="/oversight/tools" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Tools
+                        </a>
+                    </div>
+                    <p class="mb-0 mt-1 text-muted small">
+                        Give a crew its own wording of the shift texts. A crew without its own wording uses the
+                        department's (Department Settings → Messages), or the built-in text.
+                        Which texts a crew gets is set on Crews &amp; Roles.
+                    </p>
+                </header>
+
+                <div class="card-body py-4">
+                    <% if (!crews.length) { %>
+                        <p class="text-muted small mb-0">
+                            You don't lead any crew this convention year, so there are no crew messages for you to change.
+                        </p>
+                    <% } else { %>
+                        <form class="cm-crew-picker mb-4" method="get" action="/oversight/tools/crew-messages" id="cmCrewForm">
+                            <label for="cmCrew" class="form-label small">Crew</label>
+                            <div class="d-flex gap-2 align-items-center flex-wrap">
+                                <select id="cmCrew" name="crew" class="form-select cm-crew-select">
+                                    <% crews.forEach(function (c) { %>
+                                        <option value="<%= c.id %>" <%= selectedCrew && selectedCrew.id === c.id ? 'selected' : '' %>>
+                                            <%= c.name %><%= c.active ? '' : ' (inactive)' %>
+                                        </option>
+                                    <% }); %>
+                                </select>
+                                <noscript><button type="submit" class="btn btn-secondary">Open</button></noscript>
+                            </div>
+                        </form>
+
+                        <h2 class="h5 mb-3" id="cmEditorHeading">
+                            Messages for <%= selectedCrew ? selectedCrew.name : '' %>
+                        </h2>
+                        <div id="cmEditor" class="cm-editor" aria-labelledby="cmEditorHeading"></div>
+                    <% } %>
+                </div>
+            </section>
+        </main>
+
+        <%- include('../partials/footer') %>
+
+        <script type="application/json" id="custom-messages-data"><%- JSON.stringify(Object.assign({}, editorData, { siteName: brand.siteName, canEdit: true })).replace(/</g, '\\u003c') %></script>
+        <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+        <script src="/js/customMessagesEditor.js" defer></script>
+        <script src="/js/crewMessages.js" defer></script>
+    </body>
+</html>

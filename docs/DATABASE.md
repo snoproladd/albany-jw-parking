@@ -127,6 +127,24 @@ Schema highlights:
   Fields: `dept_key` (stable machine key, unique), `name` (editable display
   label), `color` (hex), `is_sensitive BIT` (controls schedule visibility),
   `active BIT`, `sort_order INT`. Eight rows seeded at setup.
+  - Reminder texts *(3.10.0, `crew_shift_texts.sql`)*: `sms_meetup BIT
+    NOT NULL DEFAULT 1` (meet-up point in the 15-minute and end-of-shift
+    texts), `end_reminder_on BIT NOT NULL DEFAULT 0`, `end_reminder_minutes
+    INT NOT NULL DEFAULT 10` (check `CK_<schema>_sc_end_reminder_minutes`
+    1–60), `sms_neighbour_contacts BIT NOT NULL DEFAULT 0` (who you relieve /
+    who relieves you in those texts). Set on Crews & Roles.
+- `custom_messages` *(3.10.0, `crew_shift_texts.sql`; TODO #29)* — the
+  department's and crews' own wording of the app's messages (the keys,
+  built-in texts and placeholders are in `lib/customMessages.js`):
+  `department_id` (session default; `rls_department`), `category_id` NULL
+  (the department's wording) or FK → `scheduler_categories` ON DELETE
+  CASCADE (a crew's), `template_key NVARCHAR(60)`, `body NVARCHAR(1600)`,
+  `updated_by`, `updated_at`. Unique `(department_id, category_id,
+  template_key)`. No row = the next level (crew → department → built-in).
+  Not Campaign Center's `message_templates`.
+- `shift_alert_log.alert_category` *(3.10.0)* — also `shift_end` for
+  end-of-shift texts (no schedule; `crew_shift_texts.sql` widens a check
+  constraint if one exists).
 - `scheduler_category_access` — per-volunteer access grants for restricted
   (`is_sensitive = 1`) categories. Fields: `volunteer_id FK`, `category_id FK`,
   `granted_by FK`, `granted_at`. Composite PK `(volunteer_id, category_id)`.

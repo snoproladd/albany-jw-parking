@@ -2,7 +2,9 @@
  * @file departmentSettings.js
  * @description Department Settings page (3.8.0): the "This department"
  * form — name, description, icon and (3.9.0) the "combine 15-minute
- * reminders" window — saved with PUT /api/department.
+ * reminders" window — saved with PUT /api/department; and (3.10.0) the
+ * Messages section, mounted with /js/customMessagesEditor.js when the page
+ * has it.
  *
  * The icon picker is /js/iconPicker.js. On a successful save the page's
  * header brand icon and the department switcher's name change at once;
@@ -140,6 +142,22 @@
         });
     }
 
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-    else init();
+    /**
+     * Mount the Messages section's editor (3.10.0), when the page has one.
+     */
+    function initMessages() {
+        const editor = window.CustomMessagesEditor;
+        const container = document.getElementById("deptMessagesEditor");
+        if (!editor || !container) return;
+        editor.mount(container, editor.readData("custom-messages-data"));
+    }
+
+    /** Set up the page. */
+    function start() {
+        init();
+        initMessages();
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
 })();

@@ -97,6 +97,47 @@
                           </div>
                         </div>
                       </div>
+                      <%# Reminder texts (3.10.0, TODO #3/#4/#5): per crew; edit only. %>
+                      <div id="etRemindersWrap" class="d-none mt-4">
+                        <h3 class="h6 fw-semibold mb-1">Reminder texts</h3>
+                        <p class="small text-muted mb-2">What this crew's volunteers get in their texts. Neighbouring shifts are the shifts at the same location on this crew that end exactly when theirs starts, or start exactly when theirs ends.</p>
+                        <div class="row g-3">
+                          <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                              <input class="form-check-input" type="checkbox" id="etSmsMeetup" />
+                              <label class="form-check-label small" for="etSmsMeetup">Meet-up point in the 15-minute and end-of-shift texts</label>
+                            </div>
+                            <div class="form-text">The end-of-shift text gives the next shift's meet-up point (the hand-off).</div>
+                          </div>
+                          <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                              <input class="form-check-input" type="checkbox" id="etNeighbours" />
+                              <label class="form-check-label small" for="etNeighbours">Neighbouring shifts' contacts in texts</label>
+                            </div>
+                            <div class="form-text">15-minute text: who they relieve (or the first-shift line). End-of-shift text: who relieves them.</div>
+                          </div>
+                          <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                              <input class="form-check-input" type="checkbox" id="etEndOn" />
+                              <label class="form-check-label small" for="etEndOn">End-of-shift reminder</label>
+                            </div>
+                            <div class="input-group input-group-sm et-end-minutes mt-1">
+                              <input type="number" id="etEndMinutes" class="form-control" min="1" max="60" step="1"
+                                     inputmode="numeric" value="10" aria-label="Minutes before the shift ends" />
+                              <span class="input-group-text">minutes before the end</span>
+                            </div>
+                            <div class="form-text">Not sent to someone who stays on for the next shift at the same location. Nobody after them: the last-shift line.</div>
+                          </div>
+                          <% if (can('crews_all.messages.manage') || can('crews_own.messages.manage')) { %>
+                            <div class="col-12 col-md-6">
+                              <span class="small d-block">Wording</span>
+                              <a href="/oversight/tools/crew-messages" id="etMessagesLink" class="btn btn-outline-secondary btn-sm mt-1">
+                                <i class="fa-solid fa-comment-sms me-1" aria-hidden="true"></i>Edit this crew's messages
+                              </a>
+                            </div>
+                          <% } %>
+                        </div>
+                      </div>
                       <div id="etFormStatus" class="mt-3"></div>
                     </div>
                     <div class="modal-footer">
@@ -286,6 +327,10 @@
                             data-et-color="<%= et.color || '#6c757d' %>"
                             data-et-icon="<%= et.icon || '' %>"
                             data-et-sort-order="<%= et.sort_order ?? 0 %>"
+                            data-et-sms-meetup="<%= et.sms_meetup === false ? 'false' : 'true' %>"
+                            data-et-neighbours="<%= et.sms_neighbour_contacts ? 'true' : 'false' %>"
+                            data-et-end-on="<%= et.end_reminder_on ? 'true' : 'false' %>"
+                            data-et-end-minutes="<%= et.end_reminder_minutes ?? 10 %>"
                             data-et-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"
                             data-et-active="<%= et.active ? 'true' : 'false' %>"
                             class="<%= !et.active ? 'table-secondary text-muted' : '' %>">

@@ -304,6 +304,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const etSortOrder    = document.getElementById("etSortOrder");
     const etActive       = document.getElementById("etActive");
     const etActiveWrap   = document.getElementById("etActiveWrap");
+    // Reminder texts (3.10.0): edit only.
+    const etRemindersWrap = document.getElementById("etRemindersWrap");
+    const etSmsMeetup    = document.getElementById("etSmsMeetup");
+    const etNeighbours   = document.getElementById("etNeighbours");
+    const etEndOn        = document.getElementById("etEndOn");
+    const etEndMinutes   = document.getElementById("etEndMinutes");
+    const etMessagesLink = document.getElementById("etMessagesLink");
     const etSaveBtn      = document.getElementById("etSaveBtn");
     const etCancelBtn    = document.getElementById("etCancelBtn");
     const etFormClose    = document.getElementById("etFormClose");
@@ -330,6 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
       etIconPicker?.setValue(null);
       etDeptKeyWrap.classList.remove("d-none");
       etActiveWrap.classList.add("d-none");
+      etRemindersWrap?.classList.add("d-none");
       etFormStatus.innerHTML = "";
       etFormTitle.textContent = "Add Crew";
     }
@@ -351,6 +359,14 @@ document.addEventListener("DOMContentLoaded", () => {
         etIconPicker?.setValue(tr.dataset.etIcon || null);
         etDeptKeyWrap.classList.add("d-none");
         etActiveWrap.classList.remove("d-none");
+        if (etRemindersWrap) {
+          etSmsMeetup.checked  = tr.dataset.etSmsMeetup !== "false";
+          etNeighbours.checked = tr.dataset.etNeighbours === "true";
+          etEndOn.checked      = tr.dataset.etEndOn === "true";
+          etEndMinutes.value   = tr.dataset.etEndMinutes || "10";
+          if (etMessagesLink) etMessagesLink.href = `/oversight/tools/crew-messages?crew=${encodeURIComponent(tr.dataset.etId)}`;
+          etRemindersWrap.classList.remove("d-none");
+        }
         etFormTitle.textContent = `Edit — ${tr.dataset.etName}`;
         etFormStatus.innerHTML  = "";
         openPanel(etFormPanel);
@@ -402,6 +418,22 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!id && !body.dept_key) {
           showAlert(etFormStatus, "Machine key is required.");
           return;
+        }
+
+        // Reminder texts (3.10.0): saved with an edit.
+        if (id && etRemindersWrap) {
+          const minutes = Number(etEndMinutes.value);
+          if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+            showAlert(etFormStatus, "End-of-shift reminder: a whole number of minutes from 1 to 60.");
+            etEndMinutes.focus();
+            return;
+          }
+          body.reminders = {
+            sms_meetup:             etSmsMeetup.checked,
+            sms_neighbour_contacts: etNeighbours.checked,
+            end_reminder_on:        etEndOn.checked,
+            end_reminder_minutes:   minutes,
+          };
         }
 
         try {

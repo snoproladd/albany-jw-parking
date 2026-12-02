@@ -3,6 +3,65 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.10.0] — 2026-12-02
+
+Shift texts for hand-offs (TODO #3, #4, the texts half of #5) and the first
+customizable messages (TODO #29: no hard-coded messages). Security can now
+get an end-of-shift text with where to hand off and to whom.
+
+**Upgrading:** run `scripts/migrations/crew_shift_texts.sql` (both schemas)
+**before deploying**. Then turn on what each crew needs on Crews & Roles —
+nothing changes for volunteers until you do, except as noted below.
+
+### Added
+- **End-of-shift reminder** per crew (Crews & Roles → Reminder texts; off
+  by default): texted N minutes before the shift ends (default 10, 1–60).
+  It gives the next shift's meet-up point at the location (the hand-off)
+  and who relieves you; with nobody after you, the last-shift line ("return
+  radios and equipment…"). Not sent to someone who also works the next
+  shift at the same location. Logged as **Shift end** in the Send Log.
+- **Neighbouring shifts' contacts in texts** per crew (off by default): the
+  15-minute text lists who you relieve (or the first-shift line when nobody
+  works the location before you); the end text lists who relieves you.
+  Neighbouring = same location, same crew, same day, times matching
+  exactly.
+- **Meet-up point in texts** per crew (on by default, as before): turns the
+  meet-up details in the 15-minute and end-of-shift texts on or off.
+- **Custom messages** (`custom_messages`, `lib/customMessages.js`): the
+  15-minute texts (single, combined opening, combined per-shift block, who
+  you relieve, first shift) and the end-of-shift texts (text, who relieves
+  you, last shift) can be reworded per department (**Department Settings →
+  Messages**) and per crew (new **Crew Messages** page, Tools → Scheduling),
+  with placeholders, a live preview and Clear (back to the department's
+  wording, then the built-in). Built-in texts use `{siteName}`.
+- Permissions (scope_all | scope_own . area . action):
+  `departments_own.messages.manage` (given to holders of
+  `department.manage`), `crews_all.messages.manage` (given to holders of
+  `eventTypes.manage`), `crews_own.messages.manage` (crews you hold a
+  lead-tier seat on this year, or every crew with a department admin
+  position; given to nobody), `departments_all.messages.manage` (convention
+  level, no page yet).
+- `routes/customMessagesRoutes.js`: `GET /oversight/tools/crew-messages`,
+  `PUT /api/custom-messages`, `POST /api/custom-messages/clear`.
+- `lib/dbSync.js`: `getShiftEndCandidates()`, `getCustomMessages()`,
+  `saveCustomMessage()`, `clearCustomMessage()`, `getOwnedCrewIds()`;
+  crews read and save the reminder settings.
+- `lib/alertScheduler.js`: `buildT15Message()`, `buildShiftEndMessage()`,
+  `dueShiftEndRows()`, `sendShiftEndRows()`.
+- `scripts/testSmsFormat.js`: who-you-relieve, first-shift and
+  end-of-shift cases.
+
+### Changed
+- The 15-minute texts are built from the custom messages; with nothing
+  customized they read exactly as before.
+- Shift Alerts: a T-15 Rolling schedule no longer shows a message box (its
+  wording never applied; it is now on Department Settings → Messages and
+  Crew Messages). A line under the title points to the crew settings and
+  the message pages.
+- `buildCombinedT15Message()` and `sendT15Groups()` take the department's
+  custom messages first.
+- Tours: Crews (edit form) and Shift Alerts mention the new settings.
+
 ## [3.9.0] — 2026-12-02
 
 Combined 15-minute reminders (TODO #23): a volunteer whose shifts start

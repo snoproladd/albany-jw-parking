@@ -36,6 +36,7 @@ permissions, which your department can change (see
    - [Invitation Tracker](#invitation-tracker-overseer)
    - [Answering invitations](#answering-invitations)
    - [Shift Alerts](#shift-alerts-overseer)
+   - [Crew Messages](#crew-messages)
 5. [Scheduling](#5-scheduling)
    - [Locations](#locations-overseer)
    - [Capacity Alerts](#capacity-alerts-assistant-admin)
@@ -1012,7 +1013,14 @@ send reaches), **Send Now** (fires a burst schedule now; nobody already
 alerted for that send gets a second text), **Deactivate** / **Reactivate**,
 and **Delete** (deactivated schedules only; removes their log too).
 
+*(3.10.0)* A **T-15 Rolling** schedule has no message box: the 15-minute
+text's wording is on Department Settings → **Messages** and per crew on
+[Crew Messages](#crew-messages). End-of-shift reminders, meet-up points and
+neighbouring shifts' contacts in texts are set per crew on
+[Crews](#crews-assistant-admin) → Reminder texts.
+
 **Send Log tab.** Every text sent, filterable by status and schedule.
+End-of-shift texts show as **Shift end** *(3.10.0)*.
 **Status** says whether it was sent; **Delivery** is what the carrier
 reported: Delivered, Pending, or Not delivered with the reason.
 
@@ -1676,6 +1684,23 @@ here instead of a fixed list. Each category has:
   Scheduler grid (lower = further left).
 - **Active / Inactive** — inactive categories are hidden from the shift
   creation dropdown.
+- **Reminder texts** *(3.10.0; when editing a crew)* — what the crew's
+  volunteers get in their texts:
+  - **Meet-up point in the 15-minute and end-of-shift texts** (on by
+    default). The end-of-shift text gives the *next* shift's meet-up point
+    — where to hand off.
+  - **Neighbouring shifts' contacts in texts** (off by default). The
+    15-minute text lists who they relieve, or the first-shift line when
+    nobody works the location before them; the end-of-shift text lists who
+    relieves them. Neighbouring = the shift at the same location on this
+    crew, the same day, that ends exactly when theirs starts (or starts
+    exactly when theirs ends).
+  - **End-of-shift reminder** (off by default), **N minutes before the end**
+    (default 10, 1–60). Not sent to someone who also works the next shift
+    at that location; when nobody works it after them, the text ends with
+    the last-shift line.
+  - **Edit this crew's messages** opens [Crew Messages](#crew-messages) for
+    the wording (radio and hand-off instructions go there).
 
 The department's own name and header icon are on **Department Settings**
 (3.8.0; a link above the crew list goes there).
@@ -2482,6 +2507,18 @@ given to every position that could manage crews)*.
 **Save** applies at once for you; everyone else sees a new name or icon
 within five minutes. A new reminder window applies from the next minute.
 
+**Messages** *(3.10.0; needs `departments_own.messages.manage`, given to
+everyone with `department.manage`)* — the department's wording of the texts
+it sends: the 15-minute text, the combined reminder's opening and per-shift
+block, the "who you relieve" and first-shift lines, the end-of-shift text,
+and the "who relieves you" and last-shift lines. Each box shows the text in
+use and where it comes from (department wording or built-in), the
+placeholders it may use (click one to insert it), a preview with sample
+details, and a warning for a `{name}` the message doesn't know (it would be
+sent as typed). **Save**, or **Clear** to go back to the built-in text. A
+line left blank is left out of the text. A crew can have its own wording on
+[Crew Messages](#crew-messages).
+
 **Setup** — a card per setup page you can open, with a count: Crews &
 Roles (crews, department roles), Positions (positions, people holding
 one), Layers of Oversight, Locations & Tasks and Shift Alerts (this
@@ -2489,6 +2526,24 @@ convention year), Schedule Rules (rules on) and Capacity Alerts (rules on).
 A card with nothing set up is yellow and says **Not set up yet**. Venue,
 time zone and the site's lists are convention-wide and stay on System
 Variables.
+
+### Crew Messages
+
+**Path:** Tools → Scheduling → **Crew Messages**
+(`/oversight/tools/crew-messages`) · needs `crews_all.messages.manage`
+(every crew; given to everyone with `eventTypes.manage`) or
+`crews_own.messages.manage` (the crews you **own**: those you hold a
+lead-tier seat on this convention year, or every crew if you hold a
+department admin position) *(3.10.0)*.
+
+Pick a crew, then give it its own wording of the 15-minute and end-of-shift
+texts — e.g. Security's end-of-shift text: "Hand your radio to the next
+volunteer at the meet-up point." Same editor as Department Settings →
+Messages; each box says whether the text in use is **This crew's wording**,
+the **Department wording** or **Built-in**, and **Clear** goes back to the
+department's wording (or the built-in). The combined reminder's opening is
+department-wide only. Which texts the crew gets is set on
+[Crews](#crews-assistant-admin) → Reminder texts.
 
 ### Convention Years *(convention admins)*
 

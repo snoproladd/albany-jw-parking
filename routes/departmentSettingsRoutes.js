@@ -2,6 +2,8 @@
  * @file routes/departmentSettingsRoutes.js
  * @description Department Settings (3.8.0): the department's name,
  * description and icon, its "combine 15-minute reminders" window (3.9.0),
+ * its own wording of the text messages (3.10.0, Messages section, with
+ * departments_own.messages.manage — saved through routes/customMessagesRoutes.js),
  * and its setup at a glance.
  *
  *   GET /oversight/tools/department   The page (department.manage)
@@ -14,7 +16,8 @@
  */
 
 import express from "express";
-import { requirePermission } from "../middleware/requirePermission.js";
+import { requirePermission, sessionCan } from "../middleware/requirePermission.js";
+import { catalogForClient, MESSAGE_BODY_MAX } from "../lib/customMessages.js";
 import {
     getDepartmentDisplay,
     updateDepartmentBasics,
@@ -22,6 +25,7 @@ import {
     normalizeIconName,
     getT15CombineMinutes,
     isValidT15CombineMinutes,
+    getCustomMessages,
     T15_COMBINE_MAX_MINUTES,
 } from "../lib/dbSync.js";
 import { getActiveYear } from "../lib/conventionYear.js";
@@ -150,10 +154,12 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
         async (req, res) => {
             try {
                 const year = await getActiveYear();
-                const [display, summary, t15CombineMinutes] = await Promise.all([
+                const canMessages = sessionCan(req.session, "departments_own.messages.manage");
+                const [display, summary, t15CombineMinutes, messageRows] = await Promise.all([
                     getDepartmentDisplay(req.departmentId),
                     getDepartmentSetupSummary(year),
                     getT15CombineMinutes(req.departmentId),
+                    canMessages ? getCustomMessages() : Promise.resolve([]),
                 ]);
                 /** @type {(key: string) => boolean} */
                 const can = typeof res.locals.can === "function" ? res.locals.can : () => false;
@@ -183,6 +189,16 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                         description: DESCRIPTION_MAX,
                         t15CombineMax: T15_COMBINE_MAX_MINUTES,
                     },
+                    // Messages section (3.10.0): null when the person can't edit them.
+                    messagesData: canMessages
+                        ? {
+                            catalog: catalogForClient(),
+                            rows: messageRows,
+                            categoryId: null,
+                            scopeName: display?.name || req.session.departmentName || "",
+                            bodyMax: MESSAGE_BODY_MAX,
+                        }
+                        : null,
                 });
             } catch (err) {
                 logError("[GET /oversight/tools/department]", err);

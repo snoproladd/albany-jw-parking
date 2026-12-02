@@ -65,6 +65,7 @@ import { signsRouter } from "./routes/signsRoutes.js";
 import { countsRouter } from "./routes/countsRoutes.js";
 import { systemVariablesRouter } from "./routes/systemVariablesRoutes.js";
 import { departmentSettingsRouter } from "./routes/departmentSettingsRoutes.js";
+import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -980,6 +981,7 @@ app.use("/", systemVariablesRouter({
 }));
 app.use("/", positionsRouter({ csrfProtection, logError }));
 app.use("/", departmentSettingsRouter({ csrfProtection, logError }));
+app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
 app.use(

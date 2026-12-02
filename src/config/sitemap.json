@@ -349,6 +349,14 @@
           "tourId": "shiftAlerts"
         },
         {
+          "title": "Crew Messages",
+          "path": "/oversight/tools/crew-messages",
+          "description": "A crew's own wording of the 15-minute and end-of-shift texts, with hand-off instructions.",
+          "icon": "fa-solid fa-comment-sms",
+          "permission": ["crews_all.messages.manage", "crews_own.messages.manage"],
+          "tourId": null
+        },
+        {
           "title": "Capacity Alerts",
           "path": "/oversight/tools/capacity-alerts",
           "description": "Define SMS alert thresholds per location and choose who gets notified when a lot crosses a threshold.",

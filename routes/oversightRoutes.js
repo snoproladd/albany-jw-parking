@@ -2505,8 +2505,11 @@ export function oversightRouter({
 
   /**
    * PUT /oversight/tools/timelines/event-types/:id
-   * Update a scheduler category's display fields.
-   * Body: { name, short_label, color, icon, active, sort_order }
+   * Update a scheduler category's display fields, and (3.10.0) its reminder
+   * texts when `reminders` is given.
+   * Body: { name, short_label, color, icon, active, sort_order,
+   *         reminders?: { sms_meetup, sms_neighbour_contacts,
+   *                       end_reminder_on, end_reminder_minutes (1-60) } }
    */
   router.put(
     "/oversight/tools/timelines/event-types/:id",
@@ -2515,11 +2518,26 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       const id = Number(req.params.id);
-      const { name, short_label, color, icon, active, sort_order } = req.body || {};
+      const { name, short_label, color, icon, active, sort_order, reminders } = req.body || {};
       if (!id || !name?.trim())
         return res
           .status(400)
           .json({ success: false, error: "Invalid request." });
+      let reminderSettings;
+      if (reminders != null) {
+        const minutes = Number(reminders.end_reminder_minutes);
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60)
+          return res.status(400).json({
+            success: false,
+            error: "End-of-shift reminder: a whole number of minutes from 1 to 60.",
+          });
+        reminderSettings = {
+          sms_meetup: reminders.sms_meetup === true,
+          sms_neighbour_contacts: reminders.sms_neighbour_contacts === true,
+          end_reminder_on: reminders.end_reminder_on === true,
+          end_reminder_minutes: minutes,
+        };
+      }
       try {
         const ok = await updateSchedulerCategory(id, {
           name,
@@ -2528,6 +2546,7 @@ export function oversightRouter({
           icon,
           active: active !== false && active !== "false",
           sort_order: sort_order != null ? Number(sort_order) : 0,
+          reminders: reminderSettings,
         });
         if (!ok)
           return res.status(404).json({ success: false, error: "Not found." });

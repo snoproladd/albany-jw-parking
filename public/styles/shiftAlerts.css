@@ -83,6 +83,13 @@
     border: 1px solid var(--bs-info-border-subtle, #9eeaf9);
 }
 
+/* End-of-shift texts (3.10.0; Send Log) */
+.sa-badge-shift-end {
+    background: var(--bs-secondary-bg-subtle, #e2e3e5);
+    color: var(--bs-secondary-text-emphasis, #2b2f32);
+    border: 1px solid var(--bs-secondary-border-subtle, #c4c8cb);
+}
+
 
 /* ─────────────────────────────────────────────────────────────
    3. Department chips

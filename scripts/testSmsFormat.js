@@ -2,7 +2,9 @@
  * @file scripts/testSmsFormat.js
  * @description Standalone harness for eyeballing the SMS + email bodies
  * produced by lib/publishSchedule._buildBatchNotification, and (3.9.0) the
- * single and combined 15-minute reminder texts from lib/alertScheduler.js —
+ * single and combined 15-minute reminder texts and (3.10.0) the
+ * end-of-shift texts from lib/alertScheduler.js, with the built-in wording
+ * (no custom messages) —
  * no PDF gen, no Graph upload, no Azure auth, no DB queries. The imports
  * read .env, so run with:
  *   node --env-file=.env scripts/testSmsFormat.js
@@ -10,7 +12,7 @@
  */
 
 import { _buildBatchNotification } from '../lib/publishSchedule.js';
-import { buildAlertMessage, buildCombinedT15Message } from '../lib/alertScheduler.js';
+import { buildT15Message, buildCombinedT15Message, buildShiftEndMessage } from '../lib/alertScheduler.js';
 
 /**
  * Render one case and print subject + char counts + SMS + email bodies.
@@ -140,7 +142,7 @@ run('Oversight-only, no assignments', vol, [
 ]);
 
 /**
- * Print one 15-minute reminder text with its length (3.9.0).
+ * Print one reminder text (15-minute, 3.9.0; end-of-shift, 3.10.0) with its length.
  *
  * @param {string} label
  * @param {string} body
@@ -148,7 +150,7 @@ run('Oversight-only, no assignments', vol, [
  */
 function runT15(label, body) {
     console.log('\n' + '='.repeat(72));
-    console.log(`T-15 CASE: ${label}`);
+    console.log(`TEXT CASE: ${label}`);
     console.log('='.repeat(72));
     console.log(`SMS chars: ${body.length}`);
     console.log('--- SMS ---');
@@ -174,10 +176,39 @@ const T15_SECURITY = {
 };
 
 // ── T-15 case 1: one shift (unchanged default text)
-runT15('Single shift', buildAlertMessage({ alert_category: 't15min', message_override: null }, T15_SECURITY));
+runT15('Single shift', buildT15Message([], T15_SECURITY));
+
+// ── T-15 case 1b (3.10.0): crew lists neighbouring shifts — who you relieve
+runT15('Single shift, who you relieve', buildT15Message([], {
+    ...T15_SECURITY, sms_neighbour_contacts: true, has_prev: 1,
+    before_text: 'Ann Lee (518-555-0199)', location_name: 'Security Gate',
+}));
+
+// ── T-15 case 1c (3.10.0): first shift at the location
+runT15('Single shift, first of the day', buildT15Message([], {
+    ...T15_SECURITY, sms_neighbour_contacts: true, has_prev: 0, before_text: null, location_name: 'Security Gate',
+}));
 
 // ── T-15 case 2: two shifts starting 10 minutes apart, one text
-runT15('Combined: two shifts 10 minutes apart', buildCombinedT15Message([T15_INGRESS, T15_SECURITY]));
+runT15('Combined: two shifts 10 minutes apart', buildCombinedT15Message([], [T15_INGRESS, T15_SECURITY]));
+
+// End-of-shift texts (3.10.0), as getShiftEndCandidates returns them.
+const END_SECURITY = {
+    ...T15_SECURITY, end_time: '09:00:00', location_name: 'Security Gate',
+    end_reminder_minutes: 10, sms_meetup: true, sms_neighbour_contacts: true,
+    has_next: 1, stays_on: 0, after_text: 'Bo Diaz (518-555-0111)',
+    next_rv_location_name: 'Security Gate', next_rv_description: 'Radio table by the north doors',
+    next_rv_floor: null, next_rv_address: null, next_rv_photo: null, next_rv_sa_id: 13,
+};
+
+// ── End case 1: someone relieves you, at the next shift's meet-up point
+runT15('End of shift, relieved', buildShiftEndMessage([], END_SECURITY));
+
+// ── End case 2: last shift at the location
+runT15('End of shift, last of the day', buildShiftEndMessage([], {
+    ...END_SECURITY, has_next: 0, after_text: null,
+    next_rv_location_name: null, next_rv_description: null, next_rv_sa_id: null,
+}));
 
 // The imports open the database pool and timers; end the run here.
 process.exit(0);

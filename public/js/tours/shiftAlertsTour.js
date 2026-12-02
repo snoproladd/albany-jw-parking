@@ -91,7 +91,7 @@ function buildShiftAlertsTour() {
     steps.push({
         id: "sa-welcome",
         title: "Shift Alerts",
-        text: "Shift Alerts sends automated SMS reminders to scheduled volunteers. There are two kinds: timed <strong>burst</strong> alerts (Next Day, Same Day, All Upcoming) that fire once at a scheduled time, and the <strong>T-15 Rolling</strong> alert that fires automatically 15 minutes before every shift. Reminders only go to volunteers who have texts turned on and shift reminders switched on in My Account.",
+        text: "Shift Alerts sends automated SMS reminders to scheduled volunteers. There are two kinds: timed <strong>burst</strong> alerts (Next Day, Same Day, All Upcoming) that fire once at a scheduled time, and the <strong>T-15 Rolling</strong> alert that fires automatically 15 minutes before every shift. Reminders only go to volunteers who have texts turned on and shift reminders switched on in My Account. End-of-shift reminders, meet-up points and neighbouring shifts' contacts are set per crew on Crews &amp; Roles; the 15-minute and end-of-shift wording on Department Settings → Messages and Crew Messages.",
         buttons: null,
     });
 
@@ -142,7 +142,7 @@ function buildShiftAlertsTour() {
     steps.push({
         id: "sa-override",
         title: "Message override",
-        text: "Leave this blank to use the default template for the selected category, or write a custom message using the placeholder tokens shown below. The preview updates live as you type, and a warning appears here if your override is missing a placeholder the category needs. {role}, {duty} and {leads} fill in each person's crew role, their duty and their location's leads.",
+        text: "Leave this blank to use the default template for the selected category, or write a custom message using the placeholder tokens shown below. The preview updates live as you type, and a warning appears here if your override is missing a placeholder the category needs. {role}, {duty} and {leads} fill in each person's crew role, their duty and their location's leads. T-15 Rolling has no message box: its wording is on Department Settings → Messages and Crew Messages.",
         attachTo: { element: "#saFormOverride", on: "top" },
         beforeShowPromise: () => activateTab("sa-schedules-tab").then(openShiftAlertsForm),
         when: { hide: closeShiftAlertsForm },

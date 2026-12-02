@@ -12,6 +12,8 @@
            Setup pages the person may open, with counts.
     @param {{ name:number, description:number, t15CombineMax:number }} limits
            Field lengths, and the largest reminder window (minutes).
+    @param {object|null} messagesData  (3.10.0) The Messages section's data for
+           /js/customMessagesEditor.js, or null without departments_own.messages.manage.
     @param {string} csrfToken
 %>
 <!DOCTYPE html>
@@ -26,6 +28,7 @@
         <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
         <link rel="stylesheet" type="text/css" href="/styles/iconPicker.css" />
         <link rel="stylesheet" type="text/css" href="/styles/departmentSettings.css" />
+        <link rel="stylesheet" type="text/css" href="/styles/customMessages.css" />
         <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="/styles/fonts.css" />
@@ -107,6 +110,17 @@
                         </div>
                     </form>
 
+                    <%# ── Messages (3.10.0, TODO #29) ─────────────────────── %>
+                    <% if (messagesData) { %>
+                        <h2 class="h5 dept-settings-heading mt-5" id="deptMessagesHeading">Messages</h2>
+                        <p class="small text-muted">
+                            The department's wording of the texts it sends. A crew can have its own
+                            wording (<a href="/oversight/tools/crew-messages">Crew Messages</a>); without one it
+                            uses this. Clear goes back to the built-in text.
+                        </p>
+                        <div id="deptMessagesEditor" class="cm-editor" aria-labelledby="deptMessagesHeading"></div>
+                    <% } %>
+
                     <%# ── Setup at a glance ───────────────────────────────── %>
                     <h2 class="h5 dept-settings-heading mt-5" id="deptSetupHeading">Setup</h2>
                     <p class="small text-muted">
@@ -145,6 +159,10 @@
         <%- include('../partials/permissionsData') %>
         <script src="/js/permissions.js" defer></script>
         <script src="/js/iconPicker.js" defer></script>
+        <% if (messagesData) { %>
+            <script type="application/json" id="custom-messages-data"><%- JSON.stringify(Object.assign({}, messagesData, { siteName: brand.siteName, canEdit: true })).replace(/</g, '\\u003c') %></script>
+            <script src="/js/customMessagesEditor.js" defer></script>
+        <% } %>
         <script src="/js/departmentSettings.js" defer></script>
     </body>
 </html>

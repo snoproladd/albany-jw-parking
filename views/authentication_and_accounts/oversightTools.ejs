@@ -29,7 +29,8 @@
     const showSigns          = any('signs.view', 'signs.manage');
     const showScheduling     = any('shifts.manage', 'locations.manage', 'rendezvous.manage', 'eventTypes.manage',
                                    'crews.assign', 'scheduler.use', 'scheduler.manageRules',
-                                   'alerts.manageShiftAlerts', 'alerts.manageCapacityAlerts');
+                                   'alerts.manageShiftAlerts', 'alerts.manageCapacityAlerts',
+                                   'crews_all.messages.manage', 'crews_own.messages.manage');
     const showAttendance     = any('attendance.checkIn', 'attendance.viewReports', 'counts.log');
     const showLessons        = any('lessons.submit', 'lessons.viewAll');
     const showDecently       = any('decently.run', 'departments.viewAllPeople');
@@ -641,6 +642,22 @@
                       <h3 class="admin-tool-title">Shift Alerts</h3>
                       <p class="admin-tool-desc">Schedule and send SMS shift reminders. Manage burst alerts and rolling T‑15 notifications, and review the full send log.</p>
                       <a href="/oversight/tools/shift-alerts" class="btn btn-danger admin-tool-btn">
+                        Open <i class="fa-solid fa-arrow-right ms-1"></i>
+                      </a>
+                    </div>
+                  </div>
+                <% } %>
+
+                <%# Crew Messages (3.10.0): a crew's own wording of the shift texts. %>
+                <% if (can('crews_all.messages.manage') || can('crews_own.messages.manage')) { %>
+                  <div class="col-12 col-sm-6 col-lg-4">
+                    <div class="admin-tool-card h-100">
+                      <div class="admin-tool-icon text-danger">
+                        <i class="fa-solid fa-comment-sms"></i>
+                      </div>
+                      <h3 class="admin-tool-title">Crew Messages</h3>
+                      <p class="admin-tool-desc">Give a crew its own wording of the 15-minute and end-of-shift texts — hand-off and radio instructions included.</p>
+                      <a href="/oversight/tools/crew-messages" class="btn btn-danger admin-tool-btn">
                         Open <i class="fa-solid fa-arrow-right ms-1"></i>
                       </a>
                     </div>

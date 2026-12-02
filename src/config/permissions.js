@@ -77,7 +77,8 @@ const PERMISSION_TIERS = Object.freeze({
     1: ["self.editProfile", "self.viewSchedule", "self.manageBlackouts", "schedules.view", "maps.view", "signs.view"],
     2: ["volunteers.create", "attendance.checkIn", "attendance.viewReports", "counts.log", "counts.viewReport",
         "lessons.submit", "shifts.lead", "rendezvous.manage", "signs.manage", "signs.publishMap",
-        "alerts.receiveCapacityAlerts", "alerts.receivePublishNotices", "alerts.receiveVolunteerTexts"],
+        "alerts.receiveCapacityAlerts", "alerts.receivePublishNotices", "alerts.receiveVolunteerTexts",
+        "crews_own.messages.manage"],
     3: ["volunteers.view", "volunteers.edit", "volunteers.markNotApproved", "volunteers.viewReports",
         "standing.flag", "standing.viewDepartmentFlags", "notes.view", "notes.act", "notes.analyze",
         "shifts.manage", "locations.manage", "eventTypes.manage", "events.manage",
@@ -90,8 +91,8 @@ const PERMISSION_TIERS = Object.freeze({
         "maps.sync", "positions.assign", "positions.manage", "structure.manage", "department.manage", "decently.run",
         "systemVariables.manage", "bugReports.manage", "departments.runDecentlyForAll",
         "departments.viewAllPeople", "departments.sendCampaigns", "departments.manageStanding",
-        "departments.assignPositions"],
-    5: ["convention.manageDays", "convention.manageEvents", "convention.sendCampaigns",
+        "departments.assignPositions", "departments_own.messages.manage", "crews_all.messages.manage"],
+    5: ["departments_all.messages.manage", "convention.manageDays", "convention.manageEvents", "convention.sendCampaigns",
         "convention.manageStanding", "convention.startYear", "convention.manageAdmins", "convention.testSms"],
 });
 
@@ -326,6 +327,18 @@ export const PERMISSION_CATALOG = Object.freeze([
     def("alerts.receiveVolunteerTexts", "Receive volunteer text alerts",
         "Be texted when a volunteer's message needs oversight attention.",
         "alerts", { replaces: ["OVERSEER+"] }),
+    // 3.10.0: customizable messages (TODO #29), named scope_all | scope_own
+    // . area . action (Jake, 12/2). "Own" crews: those you hold a lead-tier
+    // seat on this year, or every crew with a department admin position.
+    def("departments_own.messages.manage", "Edit this department's messages",
+        "Reword, clear or reset the department's own wording of the text messages it sends (Department Settings → Messages).",
+        "alerts"),
+    def("crews_all.messages.manage", "Edit every crew's messages",
+        "Give any crew its own wording of the text messages (Crew Messages), or clear it.",
+        "alerts"),
+    def("crews_own.messages.manage", "Edit your own crews' messages",
+        "Give the crews you lead (or every crew, with a department admin position) their own wording of the text messages (Crew Messages), or clear it.",
+        "alerts"),
 
     // ── Campaigns and invitations ───────────────────────────────────────
     def("campaigns.send", "Send department campaigns",
@@ -440,6 +453,10 @@ export const PERMISSION_CATALOG = Object.freeze([
     def("convention.manageAdmins", "Manage convention admins",
         "Grant and revoke convention admin.",
         "convention", { scope: "convention", replaces: ["grantConventionAdmin.js"] }),
+    // 3.10.0: placeholder for convention-level message editing; no page uses it yet.
+    def("departments_all.messages.manage", "Edit every department's messages",
+        "Reword, clear or reset any department's text messages (not used by a page yet).",
+        "convention", { scope: "convention" }),
     def("convention.testSms", "Send test texts",
         "Send test text messages.",
         "convention", { scope: "convention", replaces: ["ADMIN"] }),

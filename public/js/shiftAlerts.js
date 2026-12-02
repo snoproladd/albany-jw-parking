@@ -23,6 +23,8 @@ const CAT_LABELS = {
   same_day: "Same Day",
   all_upcoming: "All Upcoming",
   t15min: "T\u201115 Rolling",
+  // 3.10.0: end-of-shift texts (Send Log only; set per crew on Crews & Roles)
+  shift_end: "Shift end",
 };
 
 /**
@@ -34,6 +36,7 @@ const CAT_BADGE_CLASS = {
   same_day: "sa-badge-same-day",
   all_upcoming: "sa-badge-all-upcoming",
   t15min: "sa-badge-t15min",
+  shift_end: "sa-badge-shift-end",
 };
 
 /**
@@ -58,13 +61,6 @@ const DEFAULT_ADVANCE_TPL =
   `Albany JW Parking: Hi {firstName}, reminder: your {shiftType} shift{role} is {date} ` +
   `at {time}. We'll text you 15 minutes before it starts. Can't make it? ` +
   `Contact your overseer. Reply STOP to opt out.`;
-
-/** Default template for T-15 rolling alerts (mirrors DEFAULT_T15_TEMPLATE). */
-const DEFAULT_T15_TPL =
-  `Albany JW Parking: Hi {firstName}, your {shiftType} shift{role} starts in 15 minutes ({time}). ` +
-  `Reply {code} when you arrive. ` +
-  `If you can\u2019t make it, please contact your overseer right away.` +
-  `{duty}{leads}{rendezvous}`;
 
 /**
  * Default template for all_upcoming aggregate alerts.
@@ -411,12 +407,16 @@ function openForm(schedule) {
 /**
  * Show or hide the fire date/time row based on the selected category.
  * The t15min category fires automatically and requires no scheduled time.
+ * 3.10.0: T-15 texts are worded as custom messages (Department Settings →
+ * Messages, Crew Messages), so their schedule has no message box — a note
+ * points there instead.
  */
 function syncFireDateVisibility() {
   const cat = document.getElementById("saFormCategory")?.value;
   const wrap = document.getElementById("saFireDateWrap");
-  if (!wrap) return;
-  wrap.classList.toggle("d-none", cat === "t15min");
+  if (wrap) wrap.classList.toggle("d-none", cat === "t15min");
+  document.getElementById("saOverrideWrap")?.classList.toggle("d-none", cat === "t15min");
+  document.getElementById("saT15WordingNote")?.classList.toggle("d-none", cat !== "t15min");
 }
 
 /**
@@ -433,11 +433,16 @@ function updatePreview() {
   const preview = document.getElementById("saPreviewBox");
   if (!preview) return;
 
+  // T-15 wording lives in the custom messages (3.10.0); nothing to preview here.
+  if (cat === "t15min") {
+    preview.textContent = "";
+    validateTemplate(cat, "");
+    return;
+  }
+
   let tpl;
   if (override) {
     tpl = override;
-  } else if (cat === "t15min") {
-    tpl = DEFAULT_T15_TPL;
   } else if (cat === "all_upcoming") {
     tpl = DEFAULT_AGGREGATE_TPL;
   } else {

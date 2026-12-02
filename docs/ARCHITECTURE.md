@@ -586,6 +586,31 @@ parking/
   (each code checks in only its own shift). Meetings always get their own
   text. Each tick passes its department id (`forEachActiveDepartment`) to
   read the setting.
+- **Custom messages (3.10.0, TODO #29):** `lib/customMessages.js` lists the
+  customizable messages (key, built-in text, placeholders, whether a crew
+  may have its own wording); `dbo.custom_messages` holds the wording
+  (crew row → department row → built-in). `resolveTemplate()` picks one,
+  `fillTemplate()` fills `{placeholders}` (unknown names stay as typed),
+  `fillLine()` fills a line message used inside another (blank = left out).
+  Built-in texts use `{siteName}` instead of a fixed site name. Edited on
+  Department Settings → Messages (`departments_own.messages.manage`) and
+  Crew Messages (`crews_all` / `crews_own` `.messages.manage`; own = a
+  lead-tier seat on the crew this year, or a department admin position,
+  `getOwnedCrewIds()`), through `routes/customMessagesRoutes.js`
+  (`public/js/customMessagesEditor.js`). 3.10.0 covers the T-15 and
+  end-of-shift texts; the other messages move here later.
+- **End-of-shift texts (3.10.0, TODO #3):** a third rolling check in each
+  alert tick. `getShiftEndCandidates()` returns seats on crews with
+  `end_reminder_on`; `dueShiftEndRows()` keeps those ending in the crew's
+  `end_reminder_minutes` (±1), dropping people who also work the next shift
+  at that location (`stays_on`). Neighbouring shifts
+  (`neighbourAssignmentApplySql()`): same location, same crew, same day,
+  ending exactly when this one starts (`prev`) or starting exactly when it
+  ends (`next`). The end text's `{meetup}` is the next shift's meet-up
+  point, `{after}` who relieves you (crews with `sms_neighbour_contacts`)
+  or the last-shift line; the T-15 `{before}` is who you relieve or the
+  first-shift line. Logged as `shift_end`; replies still check in only
+  through T-15.
 - **Inbound SMS routing (2.66.0):** freeform volunteer SMS replies are analyzed by AI
   (`lib/smsInboundAnalyzer.js`) and routed to the Notes Report as actionable items.
   Decision tree: unknown callers → name-request reply + overseer alert; check-in codes
