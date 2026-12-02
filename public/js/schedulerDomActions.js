@@ -44,6 +44,9 @@ import {
 
 import { initContextMenu } from "./schedulerContextMenu.js";
 
+// Back-to-back shifts and long stretches (3.12.0, TODO #1).
+import { applyChainBadges, noteDrop, refreshChainSummary } from "./schedulerChains.js";
+
 import {
   roleOfDz,
   meetsRequirement,
@@ -465,6 +468,8 @@ export async function initDomActions() {
           volRow.rolePermissions = [...(volRow.rolePermissions || []), seatRole.requirement.permissionKey];
         }
       }
+      // Back-to-back or a long stretch (3.12.0): a short note, never a block.
+      if (saved.ok) noteDrop(volId, dz, volName);
       if (!saved.ok) {
         // The server refused the slot (3.1.0, TODO #11): take the pill back
         // off the grid. For a move the old slot is already cleared, so the
@@ -1856,6 +1861,7 @@ export async function initDomActions() {
     const bannerSlot = document.getElementById("schedulerBannerSlot");
     if (bannerSlot) {
       bannerSlot.replaceChildren(_buildDayBanner(dayLabel));
+      refreshChainSummary();
     }
 
     const grid = document.createElement("div");
@@ -2018,6 +2024,8 @@ export async function initDomActions() {
           );
           block.dataset.subcol = "all";
           block.dataset.assignmentId = String(locValues[0]?.id ?? "");
+          // Same location on two shifts = "stays on" (3.12.0).
+          if (locValues[0]?.locationId != null) block.dataset.locationId = String(locValues[0].locationId);
           // Seats belong to one location (3.4.0): the first one's roles.
           // (Before, every unnamed location's numbers were added up onto the
           // first location's id, which the server then refused past its own.)
@@ -2046,6 +2054,7 @@ export async function initDomActions() {
             block.dataset.subcol = String(subIdx);
             block.dataset.assignmentId = String(loc.id ?? "");
             block.dataset.locationName = loc.name;
+            if (loc.locationId != null) block.dataset.locationId = String(loc.locationId);
             _appendDropzones(
               block,
               loc.roles || [],
@@ -3007,6 +3016,9 @@ export async function initDomActions() {
         }
       }
     });
+    // Back-to-back, stays-on and long-stretch badges (3.12.0) share the
+    // badge row, so they are redrawn after it.
+    applyChainBadges(volId);
   }
 
   // ─────────────────────────────────────────────

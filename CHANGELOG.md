@@ -3,6 +3,81 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.12.1] — 2026-12-02
+
+Highlights you can see, and a tidier Department Settings. No migration.
+
+### Changed
+- **Highlights** (shared by Schedule Analysis' Fix links, the Scheduler's
+  back-to-back count and the name menu's **Highlight on Grid**;
+  `public/js/fixHandoff.js`): a **spotlight** — a ring that starts large,
+  shrinks onto the first target and fades, dimming the rest of the screen
+  for a moment (`.fix-spotlight`; off with reduced motion). Inner scrolling
+  boxes (a busy shift's seat list) scroll to the target too.
+- Scheduler: a pill's highlight is drawn inside it (the seat clipped the
+  outline, so the back-to-back button seemed to do nothing), and the
+  person's shift blocks are outlined too.
+- Scheduler day banner: the back-to-back count steps through people — each
+  click goes to the next ("Name · 2 of 10"), with ‹ › to go back and forth
+  (`highlightVolunteer()` in `schedulerChains.js`).
+- **Highlight on Grid** (name menu) uses the same highlight instead of the
+  old block flash.
+- **Department Settings** has three tabs, in the address (`#department`,
+  `#setup`, `#messaging`): **Department** (name, icon, description; Save
+  department), **Setup** (the cards) and **Messaging** — a note that these
+  are the department's defaults which crews can override in Crew Messages,
+  then accordions: **Scheduling** (combine window and back-to-back gap; Save
+  scheduling, `PUT /api/department/scheduling`) and one per message group,
+  each marked **Crews can override** or **Department only** with how many
+  messages are reworded (`customMessagesEditor.js` `mount(…, { accordion:
+  true })`).
+- The message group "Scheduler" is now "Scheduler callouts".
+
+## [3.12.0] — 2026-12-02
+
+Back-to-back shifts in the Scheduler (TODO #1, was #6): see at a glance who
+goes straight from one shift to another, and who is on duty too long without
+a break.
+
+**Upgrading:** run `scripts/migrations/back_to_back_shifts.sql` (both
+schemas) **before deploying**. Then set Security's long-stretch limit (Crews
+→ edit → Scheduler) if its shifts run long on purpose (0 = no limit).
+
+### Added
+- **Back-to-back** (Department Settings → **Back-to-back gap**, default 15
+  minutes, 0–60; `departments.back_to_back_gap_minutes`): two of a person's
+  shifts on one day that don't overlap, the second starting within the gap
+  of the first's end. At a different location or crew, both pills get a
+  purple **back-to-back** badge (running figure; the tooltip names the other
+  shift, its time and the minutes between).
+- **Stays on**: the same crew and location with no gap — a faint **link**
+  badge only (the person simply carries on).
+- **Long stretch** (Crews → edit → **Scheduler** → **Long-stretch warning**,
+  default 6 hours, 0 = no limit; `scheduler_categories.long_stretch_hours`):
+  a run of two or more touching, back-to-back or overlapping shifts longer
+  than the limit gets an orange **hourglass** badge. A run mixing crews
+  uses the highest limit; any crew with no limit in the run means none.
+- Dropping someone into a back-to-back shift or a long stretch shows a short
+  note at the bottom of the screen. The drop is never blocked.
+- Day banner: **N back-to-back · M long stretches** (people); click to
+  highlight their pills.
+- Schedule Analysis: **Back-to-Back** (low) and **Long Stretch** (medium)
+  findings, with **Fix in Scheduler** (the person's shifts highlighted) and
+  Remove buttons. The schedule hash now includes locations and these
+  settings, so the first analysis after the upgrade (or after changing a
+  setting) runs again.
+- Messages (Department Settings → Messages, group **Scheduler**):
+  `scheduler.back_to_back`, `scheduler.stays_on`, `scheduler.long_stretch`
+  — the badge tooltips and drop notes (TODO #29).
+- Scheduler tour: a back-to-back step.
+
+### Changed
+- `getSchedulerData()` locations carry `locationId` (`locations_tasks.id`);
+  shift blocks get `data-location-id`.
+- The rules live in `public/js/shiftChains.js` (no DOM), shared by the
+  Scheduler (`public/js/schedulerChains.js`) and `lib/scheduleAnalyzer.js`
+  (`getPlacementsForChains()` in `lib/dbSync.js`).
+
 ## [3.11.1] — 2026-12-02
 
 Tell volunteers about phone sharing when they sign up (3.11.0's setting

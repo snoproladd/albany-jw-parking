@@ -96,6 +96,23 @@ export function assignmentCount(volunteerId) {
 }
 
 /**
+ * A volunteer's placed shifts for the day (3.12.0, back-to-back callouts):
+ * every tracked assignment with a drop zone (blackouts left out).
+ *
+ * @param {number} volunteerId
+ * @returns {Array<{ dzEl: HTMLElement, shiftStart: number, shiftEnd: number }>}
+ */
+export function placementsOf(volunteerId) {
+    const assignments = _map.get(volunteerId);
+    if (!assignments) return [];
+    const out = [];
+    for (const a of assignments) {
+        if (a.dzEl !== null) out.push({ dzEl: a.dzEl, shiftStart: a.shiftStart, shiftEnd: a.shiftEnd });
+    }
+    return out;
+}
+
+/**
  * Clear all tracked assignments.
  * Call whenever the active convention day changes.
  *

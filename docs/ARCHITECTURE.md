@@ -217,6 +217,8 @@ parking/
 │   │   ├── # ── Scheduler (9-file suite) ─────────────────────
 │   │   ├── scheduler.js               # Core scheduler grid + state
 │   │   ├── schedulerConflicts.js      # Volunteer conflict detection
+│   │   ├── schedulerChains.js         # Back-to-back / long-stretch badges, drop note, banner count (3.12.0)
+│   │   ├── shiftChains.js             # Back-to-back rules, no DOM; also imported by lib/scheduleAnalyzer.js (3.12.0)
 │   │   ├── schedulerContextMenu.js    # Right-click context menu
 │   │   ├── schedulerDomActions.js     # DOM manipulation helpers
 │   │   ├── schedulerDomEvents.js      # Event listener wiring
@@ -398,6 +400,15 @@ parking/
   AI layer receives all rule-engine violations plus schedule context and returns enhanced
   severity/confidence/suggestion/question per violation in a single API call. Results are
   cached by SHA-256 schedule hash; re-analysis is skipped unless `force: true` is passed.
+- **Back-to-back shifts (3.12.0):** `public/js/shiftChains.js` holds the rules
+  (`linkBetween`, `linksFor`, `longStretches`) with no DOM, so the Scheduler
+  (`schedulerChains.js`, reading `schedulerConflicts.js` `placementsOf()`) and
+  `lib/scheduleAnalyzer.js` (data from `getPlacementsForChains()`) decide the same
+  way. Settings: `departments.back_to_back_gap_minutes` and
+  `scheduler_categories.long_stretch_hours`; wording: custom messages
+  `scheduler.back_to_back` / `scheduler.stays_on` / `scheduler.long_stretch`,
+  resolved by the Scheduler route into `#schedulerBackToBackJson`. "Same location"
+  is `schedule_assignments.location_task_id` (blocks carry `data-location-id`).
 - **AI rules injection:** `schedule_analysis_rules` rows are injected at the TOP of the
   AI system prompt as "MANDATORY SCHEDULING RULES" before all other instructions. Rules
   are prefixed `Rule N:` so AI suggestions can cite which rule applied. Excluded from

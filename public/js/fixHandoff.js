@@ -45,12 +45,15 @@
         role_requirement: "Role Requirement",
         bad_shift_times: "Bad Shift Times",
         duplicate_location: "Duplicate Location",
+        back_to_back: "Back-to-Back",
+        long_stretch: "Long Stretch",
     };
 
     /** Types about a person on their shifts. */
     var PERSON_TYPES = [
         "time_overlap", "double_booking", "blackout_violation",
         "pre_session_overload", "post_session_overload", "role_requirement",
+        "back_to_back", "long_stretch",
     ];
 
     /** Types about a location's seats of one role. */
@@ -83,6 +86,10 @@
                 "The person has several shifts after sessions today. Give one of the highlighted shifts to someone else.",
             duplicate_location:
                 "This location is on the shift twice, and both copies are drawn in the same column. Drag anyone in the highlighted copy back to the pool or to the other copy, then remove the extra copy in Timelines.",
+            back_to_back:
+                "The highlighted person goes straight from one shift to another at a different location or crew. Leave it if they can get there in time, or give one of the shifts to someone else.",
+            long_stretch:
+                "The highlighted person is on duty longer than the crew's limit without a real break. Give one of the highlighted shifts to someone else, or raise the crew's long-stretch limit on the Crews form if this is intended.",
         },
         timelines: {
             missing_lead:
@@ -390,15 +397,72 @@
     }
 
     /**
-     * Highlight elements (outline + a short pulse) and scroll the first into
-     * view. The outline stays until the banner is dismissed.
+     * Scroll every scrolling box between `el` and `stop` (exclusive) so `el`
+     * sits in the middle of it (3.12.1): a Scheduler shift with many seats
+     * scrolls inside its own block, and scrolling only the grid left the
+     * person out of sight.
      *
-     * With `container`, only that element is scrolled (the Scheduler: its
-     * page is a fixed full-height layout, and scrolling the page itself put
-     * the drag-and-drop out of line with the pointer). Without it, the
-     * browser scrolls whatever is needed (Timelines, an ordinary page).
+     * @param {Element} el
+     * @param {Element|null} stop
+     * @returns {void}
+     */
+    function revealInScrollers(el, stop) {
+        var node = el.parentElement;
+        while (node && node !== stop && node !== document.body) {
+            var cs = window.getComputedStyle(node);
+            var scrollsY = (cs.overflowY === "auto" || cs.overflowY === "scroll") && node.scrollHeight > node.clientHeight;
+            var scrollsX = (cs.overflowX === "auto" || cs.overflowX === "scroll") && node.scrollWidth > node.clientWidth;
+            if (scrollsY || scrollsX) {
+                var box = node.getBoundingClientRect();
+                var r = el.getBoundingClientRect();
+                if (scrollsY) node.scrollTop += (r.top - box.top) - (box.height - r.height) / 2;
+                if (scrollsX) node.scrollLeft += (r.left - box.left) - (box.width - r.width) / 2;
+            }
+            node = node.parentElement;
+        }
+    }
+
+    /**
+     * The spotlight (3.12.1): a ring that starts large, shrinks onto `el`
+     * and fades, dimming the rest of the screen for a moment so the eye
+     * lands on it. Skipped when the person asks for reduced motion.
      *
-     * @param {Element[]} elements
+     * @param {Element} el
+     * @returns {void}
+     */
+    function spotlight(el) {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        document.querySelectorAll(".fix-spotlight").forEach(function (n) { n.remove(); });
+        var r = el.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        var pad = 4;
+        var ring = document.createElement("div");
+        ring.className = "fix-spotlight";
+        ring.setAttribute("aria-hidden", "true");
+        ring.style.setProperty("--spot-x", (r.left - pad) + "px");
+        ring.style.setProperty("--spot-y", (r.top - pad) + "px");
+        ring.style.setProperty("--spot-w", (r.width + pad * 2) + "px");
+        ring.style.setProperty("--spot-h", (r.height + pad * 2) + "px");
+        document.body.appendChild(ring);
+        ring.addEventListener("animationend", function (e) {
+            if (e.animationName === "fix-spotlight-out") ring.remove();
+        });
+        // In case animations don't run (hidden tab): never leave it behind.
+        window.setTimeout(function () { ring.remove(); }, 4000);
+    }
+
+    /**
+     * Highlight elements (outline + a short pulse), scroll the first into
+     * view and spotlight it (3.12.1). The outline stays until the banner is
+     * dismissed or the next highlight clears it.
+     *
+     * With `container`, only that element (and the scrolling boxes inside
+     * it) is scrolled — the Scheduler: its page is a fixed full-height
+     * layout, and scrolling the page itself put the drag-and-drop out of line
+     * with the pointer. Without it, the browser scrolls whatever is needed
+     * (Timelines, an ordinary page).
+     *
+     * @param {Element[]} elements  The first one gets the spotlight.
      * @param {HTMLElement|null} [container]  Scrolling element to use.
      * @returns {boolean} False when there was nothing to highlight.
      */
@@ -412,16 +476,37 @@
             }, { once: true });
         });
         var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var first = list[0];
+        var moved = false;
         if (container) {
+            // Inner boxes first (last target first, so the first one wins a
+            // box they share), then the container itself.
+            for (var i = list.length - 1; i >= 0; i--) revealInScrollers(list[i], container);
             var box = container.getBoundingClientRect();
-            var r = list[0].getBoundingClientRect();
-            container.scrollTo({
-                top: container.scrollTop + (r.top - box.top) - (box.height - r.height) / 2,
-                left: container.scrollLeft + (r.left - box.left) - (box.width - r.width) / 2,
-                behavior: smooth ? "smooth" : "auto",
-            });
+            var r = first.getBoundingClientRect();
+            var top = container.scrollTop + (r.top - box.top) - (box.height - r.height) / 2;
+            var left = container.scrollLeft + (r.left - box.left) - (box.width - r.width) / 2;
+            moved = Math.abs(top - container.scrollTop) > 2 || Math.abs(left - container.scrollLeft) > 2;
+            container.scrollTo({ top: top, left: left, behavior: smooth ? "smooth" : "auto" });
         } else {
-            list[0].scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center", inline: "center" });
+            var before = first.getBoundingClientRect();
+            first.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center", inline: "center" });
+            moved = smooth && Math.abs(before.top - (window.innerHeight - before.height) / 2) > 2;
+        }
+
+        // Spotlight once the scroll has settled, so the ring lands on the
+        // target where it ends up.
+        var done = false;
+        var go = function () {
+            if (done) return;
+            done = true;
+            spotlight(first);
+        };
+        if (smooth && moved) {
+            (container || window).addEventListener("scrollend", go, { once: true });
+            window.setTimeout(go, 700);
+        } else {
+            go();
         }
         return true;
     }

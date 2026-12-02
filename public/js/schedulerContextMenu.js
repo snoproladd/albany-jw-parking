@@ -38,6 +38,7 @@ import {
 } from './rendezvous.js';
 import { openNotePanel, closeNotePanel } from './schedulerNotePanel.js';
 import { crewByKey } from './schedulerCrews.js';
+import { highlightVolunteer } from './schedulerChains.js';
 import { openConstraintPanel, closeConstraintPanel } from './schedulerConstraintPanel.js';
 import BlackoutTimeline from './blackoutTimeline.js';
 import {
@@ -901,10 +902,20 @@ function _showAssignmentsPanel(volName, assignments) {
 // ─────────────────────────────────────────────
 
 /**
+ * Highlight a person's shifts on the grid. 3.12.1: the same highlight as
+ * Schedule Analysis' Fix links and the back-to-back stepper — outlined
+ * pills and shift blocks, scrolled into view, with the spotlight on their
+ * earliest shift (schedulerChains.js highlightVolunteer()). The old flash
+ * stays as the fallback when fixHandoff.js isn't on the page.
+ *
  * @param {number} volId
  * @returns {void}
  */
 function _highlightAssignments(volId) {
+    if (window.FixHandoff?.highlight) {
+        highlightVolunteer(volId);
+        return;
+    }
     const blocks = new Set(
         Array.from(
             document.querySelectorAll(`.scheduler-calendar .name-pill[data-id="${volId}"]`),

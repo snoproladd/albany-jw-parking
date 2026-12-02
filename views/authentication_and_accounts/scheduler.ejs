@@ -20,6 +20,8 @@
   <script type="application/json" id="schedulerConventionDaysJson"><%- JSON.stringify(conventionDays) %></script>
   <%# The department's active crews (3.3.0), read by /js/schedulerCrews.js. "<" escaped so a name can't close the tag. %>
   <script type="application/json" id="schedulerCrewsJson"><%- JSON.stringify(crews || []).replace(/</g, '\\u003c') %></script>
+  <%# Back-to-back callouts (3.12.0): the department's gap and the wording (custom messages), read by /js/schedulerDomActions.js. %>
+  <script type="application/json" id="schedulerBackToBackJson"><%- JSON.stringify(typeof backToBack !== 'undefined' ? backToBack : null).replace(/</g, '\\u003c') %></script>
 </head>
 
 <body data-authed="true" class="bg-body-tertiary scheduler-body"

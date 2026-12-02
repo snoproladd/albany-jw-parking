@@ -86,3 +86,33 @@
         transition: none;
     }
 }
+
+/* ── Tabs and accordions (3.12.1) ───────────────────────────────────────── */
+
+.dept-tabs .nav-link {
+    color: var(--bs-secondary-color);
+}
+
+.dept-tabs .nav-link.active {
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
+/* "These are the department's defaults" on the Messaging tab */
+.dept-defaults-note {
+    max-width: 52rem;
+}
+
+.dept-accordion {
+    max-width: 52rem;
+}
+
+.dept-accordion .accordion-button {
+    gap: 0.25rem;
+    font-weight: 600;
+}
+
+.dept-accordion .accordion-button:not(.collapsed) {
+    color: var(--bs-body-color);
+    background: var(--bs-secondary-bg);
+}

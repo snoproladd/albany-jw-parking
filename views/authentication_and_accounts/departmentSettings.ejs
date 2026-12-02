@@ -1,17 +1,21 @@
 <%#
-    departmentSettings.ejs — Department Settings (3.8.0).
+    departmentSettings.ejs — Department Settings (3.8.0; 3.12.1 tabs:
+    Department, Setup, Messaging).
     Rendered by routes/departmentSettingsRoutes.js.
 
     @param {{ id:number, name:string, description:string, icon:string|null,
-               t15CombineMinutes:number }} department
+               t15CombineMinutes:number, backToBackGapMinutes:number }} department
            t15CombineMinutes (3.9.0): shifts starting within this many minutes
            of each other share one 15-minute reminder text.
+           backToBackGapMinutes (3.12.0): the Scheduler's back-to-back gap.
     @param {number} year   Active convention year (for the year-based counts).
     @param {Array<{ id:string, title:string, icon:string, href:string,
                     purpose:string, value:number, label:string }>} cards
            Setup pages the person may open, with counts.
-    @param {{ name:number, description:number, t15CombineMax:number }} limits
-           Field lengths, and the largest reminder window (minutes).
+    @param {{ name:number, description:number, t15CombineMax:number,
+               backToBackGapMax:number }} limits
+           Field lengths, the largest reminder window and the largest
+           back-to-back gap (minutes).
     @param {object|null} messagesData  (3.10.0) The Messages section's data for
            /js/customMessagesEditor.js, or null without departments_own.messages.manage.
     @param {string} csrfToken
@@ -50,105 +54,188 @@
                         </a>
                     </div>
                     <p class="mb-0 mt-1 text-muted small">
-                        This department's name, description, icon and reminder texts, and its setup at a glance.
+                        This department's name, description and icon, its setup at a glance, and its
+                        messaging defaults.
                         Convention-wide settings (venue, time zone, lists) are under System Variables.
                     </p>
                 </header>
 
                 <div class="card-body py-4">
-
-                    <%# ── This department ─────────────────────────────────── %>
-                    <h2 class="h5 dept-settings-heading" id="deptBasicsHeading">This department</h2>
-                    <form id="deptBasicsForm" class="dept-basics-form" novalidate aria-labelledby="deptBasicsHeading">
-                        <div class="row g-3">
-                            <div class="col-12 col-md-6">
-                                <label for="deptName" class="form-label small">Name <span class="text-danger">*</span></label>
-                                <input type="text" id="deptName" class="form-control" required
-                                       maxlength="<%= limits.name %>" value="<%= department.name %>" />
-                                <div class="form-text">Shown in the department switcher and the page header.</div>
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <span class="form-label small d-block" id="deptIconLabel">Icon</span>
-                                <div id="deptIconPicker" role="group" aria-labelledby="deptIconLabel"
-                                     data-icon="<%= department.icon || '' %>"></div>
-                                <div class="form-text">Shown in the site header for everyone in this department. No icon = the car.</div>
-                            </div>
-                            <div class="col-12">
-                                <label for="deptDescription" class="form-label small">Description</label>
-                                <textarea id="deptDescription" class="form-control" rows="2"
-                                          maxlength="<%= limits.description %>"><%= department.description %></textarea>
-                                <div class="form-text"><span id="deptDescriptionCount"></span></div>
-                            </div>
-                            <div class="col-12 col-md-6">
-                                <label for="deptT15Combine" class="form-label small">Combine 15-minute reminders</label>
-                                <div class="input-group dept-t15-combine">
-                                    <input type="number" id="deptT15Combine" class="form-control"
-                                           min="0" max="<%= limits.t15CombineMax %>" step="1" inputmode="numeric"
-                                           value="<%= department.t15CombineMinutes %>"
-                                           aria-describedby="deptT15CombineHelp" />
-                                    <span class="input-group-text">minutes</span>
-                                </div>
-                                <div class="form-text" id="deptT15CombineHelp">
-                                    A volunteer whose shifts start within this many minutes of each other gets one
-                                    text listing them all, 15 minutes before the first. 0 = only shifts that start
-                                    at the same time. Meetings always get their own text.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
-                            <button type="submit" class="btn btn-secondary" id="deptSaveBtn">
-                                <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save
+                    <%# Tabs (3.12.1): Department, Setup, Messaging. The open tab is in the address (#department, #setup, #messaging). %>
+                    <ul class="nav nav-tabs dept-tabs mb-4" id="deptTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="deptTabDepartment" data-bs-toggle="tab" data-bs-target="#deptPaneDepartment"
+                                    data-tab="department" type="button" role="tab" aria-controls="deptPaneDepartment" aria-selected="true">
+                                <i class="fa-solid fa-building me-1" aria-hidden="true"></i>Department
                             </button>
-                            <span class="dept-header-preview small text-muted" aria-hidden="true">
-                                Header:
-                                <span class="dept-header-preview-brand">
-                                    <i class="fa-solid <%= department.icon || 'fa-car-side' %> me-1" id="deptHeaderPreviewIcon"></i><%= brand.siteName %>
-                                </span>
-                            </span>
-                            <span id="deptSaveStatus" class="small" role="status" aria-live="polite"></span>
-                        </div>
-                    </form>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="deptTabSetup" data-bs-toggle="tab" data-bs-target="#deptPaneSetup"
+                                    data-tab="setup" type="button" role="tab" aria-controls="deptPaneSetup" aria-selected="false">
+                                <i class="fa-solid fa-table-cells-large me-1" aria-hidden="true"></i>Setup
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="deptTabMessaging" data-bs-toggle="tab" data-bs-target="#deptPaneMessaging"
+                                    data-tab="messaging" type="button" role="tab" aria-controls="deptPaneMessaging" aria-selected="false">
+                                <i class="fa-solid fa-comment-sms me-1" aria-hidden="true"></i>Messaging
+                            </button>
+                        </li>
+                    </ul>
 
-                    <%# ── Messages (3.10.0, TODO #29) ─────────────────────── %>
-                    <% if (messagesData) { %>
-                        <h2 class="h5 dept-settings-heading mt-5" id="deptMessagesHeading">Messages</h2>
-                        <p class="small text-muted">
-                            The department's wording of the texts it sends. A crew can have its own
-                            wording (<a href="/oversight/tools/crew-messages">Crew Messages</a>); without one it
-                            uses this. Clear goes back to the built-in text.
-                        </p>
-                        <div id="deptMessagesEditor" class="cm-editor" aria-labelledby="deptMessagesHeading"></div>
-                    <% } %>
+                    <div class="tab-content">
 
-                    <%# ── Setup at a glance ───────────────────────────────── %>
-                    <h2 class="h5 dept-settings-heading mt-5" id="deptSetupHeading">Setup</h2>
-                    <p class="small text-muted">
-                        Each card opens the page where that part of the department is set up.
-                        Counts are for this department<%= year ? ` (convention year ${year} where noted)` : '' %>.
-                    </p>
+                        <%# ── Department ───────────────────────────────────── %>
+                        <div class="tab-pane fade show active" id="deptPaneDepartment" role="tabpanel" aria-labelledby="deptTabDepartment" tabindex="0">
+                            <h2 class="visually-hidden" id="deptBasicsHeading">This department</h2>
+                            <form id="deptBasicsForm" class="dept-basics-form" novalidate aria-labelledby="deptBasicsHeading">
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label for="deptName" class="form-label small">Name <span class="text-danger">*</span></label>
+                                        <input type="text" id="deptName" class="form-control" required
+                                               maxlength="<%= limits.name %>" value="<%= department.name %>" />
+                                        <div class="form-text">Shown in the department switcher and the page header.</div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <span class="form-label small d-block" id="deptIconLabel">Icon</span>
+                                        <div id="deptIconPicker" role="group" aria-labelledby="deptIconLabel"
+                                             data-icon="<%= department.icon || '' %>"></div>
+                                        <div class="form-text">Shown in the site header for everyone in this department. No icon = the car.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="deptDescription" class="form-label small">Description</label>
+                                        <textarea id="deptDescription" class="form-control" rows="2"
+                                                  maxlength="<%= limits.description %>"><%= department.description %></textarea>
+                                        <div class="form-text"><span id="deptDescriptionCount"></span></div>
+                                    </div>
+                                </div>
 
-                    <% if (!cards.length) { %>
-                        <p class="text-muted small">You don't have access to any of the department's setup pages.</p>
-                    <% } else { %>
-                        <div class="dept-setup-grid" role="list" aria-labelledby="deptSetupHeading">
-                            <% cards.forEach(function (card) { %>
-                                <a class="dept-setup-card<%= card.value === 0 ? ' dept-setup-card--empty' : '' %>"
-                                   href="<%= card.href %>" role="listitem" data-card="<%= card.id %>">
-                                    <span class="dept-setup-card-title">
-                                        <i class="fa-solid <%= card.icon %> me-2" aria-hidden="true"></i><%= card.title %>
-                                    </span>
-                                    <span class="dept-setup-card-count"><%= card.label %></span>
-                                    <% if (card.value === 0) { %>
-                                        <span class="dept-setup-card-empty">
-                                            <i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>Not set up yet
+                                <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+                                    <button type="submit" class="btn btn-secondary" id="deptSaveBtn">
+                                        <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save department
+                                    </button>
+                                    <span class="dept-header-preview small text-muted" aria-hidden="true">
+                                        Header:
+                                        <span class="dept-header-preview-brand">
+                                            <i class="fa-solid <%= department.icon || 'fa-car-side' %> me-1" id="deptHeaderPreviewIcon"></i><%= brand.siteName %>
                                         </span>
-                                    <% } %>
-                                    <span class="dept-setup-card-purpose"><%= card.purpose %></span>
-                                </a>
-                            <% }); %>
+                                    </span>
+                                    <span id="deptSaveStatus" class="small" role="status" aria-live="polite"></span>
+                                </div>
+                            </form>
                         </div>
-                    <% } %>
+
+                        <%# ── Setup at a glance ────────────────────────────── %>
+                        <div class="tab-pane fade" id="deptPaneSetup" role="tabpanel" aria-labelledby="deptTabSetup" tabindex="0">
+                            <h2 class="visually-hidden" id="deptSetupHeading">Setup</h2>
+                            <p class="small text-muted">
+                                Each card opens the page where that part of the department is set up.
+                                Counts are for this department<%= year ? ` (convention year ${year} where noted)` : '' %>.
+                            </p>
+
+                            <% if (!cards.length) { %>
+                                <p class="text-muted small">You don't have access to any of the department's setup pages.</p>
+                            <% } else { %>
+                                <div class="dept-setup-grid" role="list" aria-labelledby="deptSetupHeading">
+                                    <% cards.forEach(function (card) { %>
+                                        <a class="dept-setup-card<%= card.value === 0 ? ' dept-setup-card--empty' : '' %>"
+                                           href="<%= card.href %>" role="listitem" data-card="<%= card.id %>">
+                                            <span class="dept-setup-card-title">
+                                                <i class="fa-solid <%= card.icon %> me-2" aria-hidden="true"></i><%= card.title %>
+                                            </span>
+                                            <span class="dept-setup-card-count"><%= card.label %></span>
+                                            <% if (card.value === 0) { %>
+                                                <span class="dept-setup-card-empty">
+                                                    <i class="fa-solid fa-circle-exclamation me-1" aria-hidden="true"></i>Not set up yet
+                                                </span>
+                                            <% } %>
+                                            <span class="dept-setup-card-purpose"><%= card.purpose %></span>
+                                        </a>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <%# ── Messaging (3.12.1): Scheduling settings + message groups as accordions %>
+                        <div class="tab-pane fade" id="deptPaneMessaging" role="tabpanel" aria-labelledby="deptTabMessaging" tabindex="0">
+                            <h2 class="visually-hidden">Messaging</h2>
+                            <div class="alert alert-info dept-defaults-note small d-flex gap-2" role="note">
+                                <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
+                                <div>
+                                    <strong>These are the department's defaults.</strong>
+                                    Crews can override the wording of their own texts and schedule lines in
+                                    <a href="/oversight/tools/crew-messages">Crew Messages</a>; anything a crew leaves blank
+                                    uses the wording here. Clear goes back to the built-in text. Groups marked
+                                    <span class="badge cm-scope-badge cm-scope-department">Department only</span> can't be overridden by a crew.
+                                </div>
+                            </div>
+
+                            <div class="accordion dept-accordion mb-2" id="deptSchedulingAccordion">
+                                <div class="accordion-item">
+                                    <h3 class="accordion-header" id="deptSchedulingHeader">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                                data-bs-target="#deptSchedulingBody" aria-expanded="false" aria-controls="deptSchedulingBody">
+                                            <i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>
+                                            <span class="me-auto">Scheduling</span>
+                                            <span class="badge cm-scope-badge cm-scope-department me-2">Department only</span>
+                                        </button>
+                                    </h3>
+                                    <div id="deptSchedulingBody" class="accordion-collapse collapse" aria-labelledby="deptSchedulingHeader">
+                                        <div class="accordion-body">
+                                            <form id="deptTimingForm" novalidate aria-labelledby="deptSchedulingHeader">
+                                                <div class="row g-3">
+                                                    <div class="col-12 col-md-6">
+                                                        <label for="deptT15Combine" class="form-label small">Combine 15-minute reminders</label>
+                                                        <div class="input-group dept-t15-combine">
+                                                            <input type="number" id="deptT15Combine" class="form-control"
+                                                                   min="0" max="<%= limits.t15CombineMax %>" step="1" inputmode="numeric"
+                                                                   value="<%= department.t15CombineMinutes %>"
+                                                                   aria-describedby="deptT15CombineHelp" />
+                                                            <span class="input-group-text">minutes</span>
+                                                        </div>
+                                                        <div class="form-text" id="deptT15CombineHelp">
+                                                            A volunteer whose shifts start within this many minutes of each other gets one
+                                                            text listing them all, 15 minutes before the first. 0 = only shifts that start
+                                                            at the same time. Meetings always get their own text.
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-12 col-md-6">
+                                                        <label for="deptBackToBackGap" class="form-label small">Back-to-back gap</label>
+                                                        <div class="input-group dept-t15-combine">
+                                                            <input type="number" id="deptBackToBackGap" class="form-control"
+                                                                   min="0" max="<%= limits.backToBackGapMax %>" step="1" inputmode="numeric"
+                                                                   value="<%= department.backToBackGapMinutes %>"
+                                                                   aria-describedby="deptBackToBackGapHelp" />
+                                                            <span class="input-group-text">minutes</span>
+                                                        </div>
+                                                        <div class="form-text" id="deptBackToBackGapHelp">
+                                                            The Scheduler marks someone's shifts as back-to-back when the next one starts
+                                                            this many minutes or less after the last one ends. Each crew's long-stretch
+                                                            limit is on the Crews form.
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+                                                    <button type="submit" class="btn btn-secondary btn-sm" id="deptTimingSaveBtn">
+                                                        <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save scheduling
+                                                    </button>
+                                                    <span id="deptTimingStatus" class="small" role="status" aria-live="polite"></span>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <% if (messagesData) { %>
+                                <%# Filled by /js/customMessagesEditor.js: one accordion item per message group. %>
+                                <div id="deptMessagesEditor" class="accordion dept-accordion cm-editor" aria-label="Messages"></div>
+                            <% } else { %>
+                                <p class="small text-muted mt-3">You can't change the department's message wording.</p>
+                            <% } %>
+                        </div>
+
+                    </div>
                 </div>
             </section>
         </main>

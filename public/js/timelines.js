@@ -312,6 +312,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const etEndOn        = document.getElementById("etEndOn");
     const etEndMinutes   = document.getElementById("etEndMinutes");
     const etMessagesLink = document.getElementById("etMessagesLink");
+    // Scheduler (3.12.0): edit only.
+    const etSchedulingWrap = document.getElementById("etSchedulingWrap");
+    const etLongStretch  = document.getElementById("etLongStretch");
     const etSaveBtn      = document.getElementById("etSaveBtn");
     const etCancelBtn    = document.getElementById("etCancelBtn");
     const etFormClose    = document.getElementById("etFormClose");
@@ -339,6 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
       etDeptKeyWrap.classList.remove("d-none");
       etActiveWrap.classList.add("d-none");
       etRemindersWrap?.classList.add("d-none");
+      etSchedulingWrap?.classList.add("d-none");
       etFormStatus.innerHTML = "";
       etFormTitle.textContent = "Add Crew";
     }
@@ -368,6 +372,10 @@ document.addEventListener("DOMContentLoaded", () => {
           etEndMinutes.value   = tr.dataset.etEndMinutes || "10";
           if (etMessagesLink) etMessagesLink.href = `/oversight/tools/crew-messages?crew=${encodeURIComponent(tr.dataset.etId)}`;
           etRemindersWrap.classList.remove("d-none");
+        }
+        if (etSchedulingWrap && etLongStretch) {
+          etLongStretch.value = tr.dataset.etLongStretch ?? "6";
+          etSchedulingWrap.classList.remove("d-none");
         }
         etFormTitle.textContent = `Edit — ${tr.dataset.etName}`;
         etFormStatus.innerHTML  = "";
@@ -437,6 +445,17 @@ document.addEventListener("DOMContentLoaded", () => {
             end_reminder_on:        etEndOn.checked,
             end_reminder_minutes:   minutes,
           };
+        }
+
+        // Scheduler (3.12.0): saved with an edit.
+        if (id && etSchedulingWrap && etLongStretch) {
+          const hours = Number(etLongStretch.value);
+          if (!Number.isInteger(hours) || hours < 0 || hours > 24) {
+            showAlert(etFormStatus, "Long-stretch warning: a whole number of hours from 0 to 24 (0 = no limit).");
+            etLongStretch.focus();
+            return;
+          }
+          body.scheduling = { long_stretch_hours: hours };
         }
 
         try {

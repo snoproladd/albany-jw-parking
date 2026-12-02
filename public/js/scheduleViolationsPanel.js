@@ -13,6 +13,8 @@
  * Timelines" — 3.5.0, /js/fixHandoff.js):
  *  - time_overlap:         Remove from ShiftA / Remove from ShiftB
  *  - double_booking:       same as time_overlap (allowed overlap, 3.1.0)
+ *  - back_to_back:         same as time_overlap (3.12.0)
+ *  - long_stretch:         Remove from the first / last shift of the run (3.12.0)
  *  - blackout_violation:   Remove from Shift (the conflicting assignment)
  *  - pre/post_overload:    Remove from Shift (the stored shift_id)
  *  - role_requirement:     Remove from Shift (someone in a crew role whose
@@ -519,7 +521,12 @@
       container.appendChild(btn);
     }
 
-    if (v.violation_type === "time_overlap" || v.violation_type === "double_booking") {
+    if (
+      v.violation_type === "time_overlap" ||
+      v.violation_type === "double_booking" ||
+      v.violation_type === "back_to_back" ||
+      v.violation_type === "long_stretch"
+    ) {
       // The description names both shifts in order: "A" (…) and "B" (…).
       var names = String(v.description || "").match(/"([^"]+)"[^"]*"([^"]+)"/);
       if (v.shift_id)   addRemoveBtn(v.shift_id, null, names ? names[1] : null);
@@ -801,6 +808,8 @@
       role_requirement: "Role Requirement",
       bad_shift_times: "Bad Shift Times",
       duplicate_location: "Duplicate Location",
+      back_to_back: "Back-to-Back",
+      long_stretch: "Long Stretch",
       daily_load: "Daily Load",
       coverage_gap: "Coverage Gap",
       ai_observation: "AI Observation",

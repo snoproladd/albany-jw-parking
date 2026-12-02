@@ -55,6 +55,15 @@
             people: "Ann Lee (518-555-0199)",
             before: "\nBefore you: Ann Lee (518-555-0199)",
             after: "\nNext: Bo Diaz (518-555-0111)",
+            // Scheduler callouts (3.12.0)
+            other: "Signs · Afternoon at Lot C",
+            when: "after",
+            gap: "10",
+            start: "7:00 AM",
+            end: "3:00 PM",
+            hours: "8",
+            limit: "6",
+            shifts: "3",
         };
     }
 
@@ -144,28 +153,101 @@
     }
 
     /**
+     * Build one collapsed accordion item for a message group (3.12.1,
+     * Department Settings → Messaging): the group's name, whether crews can
+     * override it, and how many of its messages have been reworded.
+     *
+     * @param {HTMLElement} container  The `.accordion` element
+     * @param {string} group
+     * @param {boolean} crewOverridable
+     * @param {number} index  For unique ids
+     * @returns {{ body: HTMLElement, count: HTMLElement }}
+     */
+    function accordionItem(container, group, crewOverridable, index) {
+        const item = el("div", "accordion-item");
+        const headerId = `cm-acc-h-${index}`;
+        const bodyId = `cm-acc-b-${index}`;
+        const header = el("h3", "accordion-header");
+        header.id = headerId;
+        const btn = el("button", "accordion-button collapsed");
+        btn.type = "button";
+        btn.setAttribute("data-bs-toggle", "collapse");
+        btn.setAttribute("data-bs-target", `#${bodyId}`);
+        btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-controls", bodyId);
+        btn.appendChild(el("span", "me-auto", group));
+        btn.appendChild(el(
+            "span",
+            `badge cm-scope-badge ${crewOverridable ? "cm-scope-crew" : "cm-scope-department"} me-2`,
+            crewOverridable ? "Crews can override" : "Department only",
+        ));
+        const count = el("span", "badge cm-count-badge me-2");
+        btn.appendChild(count);
+        header.appendChild(btn);
+        const collapse = el("div", "accordion-collapse collapse");
+        collapse.id = bodyId;
+        collapse.setAttribute("aria-labelledby", headerId);
+        const body = el("div", "accordion-body");
+        collapse.appendChild(body);
+        item.append(header, collapse);
+        container.appendChild(item);
+        return { body, count };
+    }
+
+    /**
      * Mount the editor.
      *
      * @param {HTMLElement} container
      * @param {{ catalog: Array<object>, rows: Array<object>, categoryId: number|null,
      *           scopeName: string, bodyMax: number, siteName: string, canEdit: boolean }} data
+     * @param {{ accordion?: boolean }} [options]
+     *        accordion (3.12.1): each group is a collapsed Bootstrap accordion
+     *        item in `container` (which should have the `accordion` class),
+     *        with a "Crews can override" / "Department only" badge and a
+     *        reworded count; otherwise groups are headings, as before.
      * @returns {void}
      */
-    function mount(container, data) {
+    function mount(container, data, options = {}) {
         if (!container || !data) return;
         let rows = Array.isArray(data.rows) ? data.rows : [];
         const categoryId = data.categoryId == null ? null : Number(data.categoryId);
         const samples = sampleValues(data.siteName);
         const max = Number(data.bodyMax) || 1600;
         const catalog = (data.catalog || []).filter((m) => categoryId == null || m.crew);
+        const accordion = options.accordion === true;
 
         container.replaceChildren();
         let lastGroup = null;
+        /** @type {HTMLElement} Where the current group's messages go. */
+        let target = container;
+        /** @type {Map<string, { count: HTMLElement, defs: object[] }>} accordion groups */
+        const groups = new Map();
+
+        /**
+         * Repaint a group's "N of M reworded" badge (accordion only).
+         *
+         * @param {string} group
+         * @returns {void}
+         */
+        function paintGroupCount(group) {
+            const g = groups.get(group);
+            if (!g) return;
+            const own = g.defs.filter((d) => resolve(rows, d, categoryId).own).length;
+            g.count.textContent = `${own} of ${g.defs.length} reworded`;
+            g.count.classList.toggle("cm-count-some", own > 0);
+        }
 
         catalog.forEach((def) => {
             if (def.group !== lastGroup) {
-                container.appendChild(el("h3", "h6 cm-group-heading", def.group));
                 lastGroup = def.group;
+                if (accordion) {
+                    const defs = catalog.filter((d) => d.group === def.group);
+                    const item = accordionItem(container, def.group, defs.some((d) => d.crew), groups.size);
+                    groups.set(def.group, { count: item.count, defs });
+                    target = item.body;
+                } else {
+                    container.appendChild(el("h3", "h6 cm-group-heading", def.group));
+                }
             }
 
             const card = el("div", "cm-message");
@@ -223,7 +305,7 @@
             status.setAttribute("role", "status");
             actions.append(saveBtn, clearBtn, count, status);
             card.appendChild(actions);
-            container.appendChild(card);
+            target.appendChild(card);
 
             /** Repaint everything that depends on the saved rows. */
             function paintSaved() {
@@ -237,6 +319,7 @@
                 clearBtn.disabled = !data.canEdit || !r.own;
                 saveBtn.disabled = !data.canEdit;
                 paintPreview();
+                paintGroupCount(def.group);
             }
 
             /** Repaint the preview, count and placeholder warning from the box. */

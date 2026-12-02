@@ -773,6 +773,9 @@
 /* Tighter sizing inside dropzones */
 .scheduler-dropzone .pill-conflict-badge,
 .scheduler-dropzone .pill-double-booked-badge,
+.scheduler-dropzone .pill-b2b-badge,
+.scheduler-dropzone .pill-long-stretch-badge,
+.scheduler-dropzone .pill-stays-on-badge,
 .scheduler-dropzone .pill-note-badge {
     font-size: 0.55rem;
     padding: 0.02rem 0.15rem;
@@ -817,6 +820,42 @@
     flex-shrink: 0;
     cursor: default;
     line-height: 1;
+}
+
+/* Back-to-back shifts (3.12.0, schedulerChains.js) — a callout: the person
+   goes straight on to a shift at another location or crew. */
+.pill-b2b-badge,
+.pill-long-stretch-badge,
+.pill-stays-on-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.62rem;
+    padding: 0.05rem 0.22rem;
+    border-radius: 0.75rem;
+    margin-left: 0.15rem;
+    flex-shrink: 0;
+    cursor: default;
+    line-height: 1;
+}
+
+.pill-b2b-badge {
+    background: #ede9fe;
+    color: #5b21b6;
+    border: 1px solid #c4b5fd;
+}
+
+/* Long stretch (3.12.0) — a warning: on duty past the crew's limit. */
+.pill-long-stretch-badge {
+    background: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fdba74;
+}
+
+/* Stays on (3.12.0) — quiet: same crew and location, no gap. */
+.pill-stays-on-badge {
+    background: transparent;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
 }
 
 /* Personal/blackout note badge — blue info circle */
@@ -945,6 +984,9 @@
 .dz-labelled .pill-checkin-badge,
 .dz-labelled .pill-conflict-badge,
 .dz-labelled .pill-double-booked-badge,
+.dz-labelled .pill-b2b-badge,
+.dz-labelled .pill-long-stretch-badge,
+.dz-labelled .pill-stays-on-badge,
 .dz-labelled .pill-note-badge {
     font-size: 0.48rem;
     padding: 0.01rem 0.06rem;
@@ -2045,6 +2087,60 @@
 
 .sched-findings-link:hover {
     text-decoration: underline;
+}
+
+/* "N back-to-back · M long stretches" in the day banner (3.12.0); 3.12.1:
+   each click steps to the next person (‹ › to go back and forth). Sits
+   before the findings link. */
+.sched-chain-nav {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.sched-chain-nav + .sched-findings-link {
+    margin-left: 0.4rem;
+}
+
+.sched-chain-step {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: #5b21b6;
+    background: transparent;
+    border: 1px solid #c4b5fd;
+    border-radius: 999px;
+    padding: 0.2rem 0.45rem;
+    cursor: pointer;
+}
+
+.sched-chain-step:hover,
+.sched-chain-step:focus-visible {
+    background: #ede9fe;
+}
+
+.sched-chain-summary {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #5b21b6;
+    background: #ede9fe;
+    border: 1px solid #c4b5fd;
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.sched-chain-summary:hover,
+.sched-chain-summary:focus-visible {
+    text-decoration: underline;
+}
+
+
+/* Drop notes can be a couple of sentences (3.12.0) */
+.sched-toast--info {
+    max-width: min(90vw, 40rem);
+    text-align: center;
 }
 
 /* A crew filter with nobody on the crew */

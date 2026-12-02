@@ -145,6 +145,21 @@
                           <% } %>
                         </div>
                       </div>
+                      <%# Scheduler (3.12.0, TODO #1): per crew; edit only. %>
+                      <div id="etSchedulingWrap" class="d-none mt-4">
+                        <h3 class="h6 fw-semibold mb-1">Scheduler</h3>
+                        <div class="row g-3">
+                          <div class="col-12 col-md-6">
+                            <label for="etLongStretch" class="form-label small mb-1">Long-stretch warning</label>
+                            <div class="input-group input-group-sm et-end-minutes">
+                              <input type="number" id="etLongStretch" class="form-control" min="0" max="24" step="1"
+                                     inputmode="numeric" value="6" aria-describedby="etLongStretchHelp" />
+                              <span class="input-group-text">hours</span>
+                            </div>
+                            <div class="form-text" id="etLongStretchHelp">The Scheduler warns when someone's back-to-back shifts on this crew run longer than this without a real break (the back-to-back gap is in Department Settings). 0 = no limit, for crews whose shifts run long on purpose.</div>
+                          </div>
+                        </div>
+                      </div>
                       <div id="etFormStatus" class="mt-3"></div>
                     </div>
                     <div class="modal-footer">
@@ -339,6 +354,7 @@
                             data-et-page-neighbours="<%= et.page_neighbour_contacts ? 'true' : 'false' %>"
                             data-et-end-on="<%= et.end_reminder_on ? 'true' : 'false' %>"
                             data-et-end-minutes="<%= et.end_reminder_minutes ?? 10 %>"
+                            data-et-long-stretch="<%= et.long_stretch_hours ?? 6 %>"
                             data-et-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"
                             data-et-active="<%= et.active ? 'true' : 'false' %>"
                             class="<%= !et.active ? 'table-secondary text-muted' : '' %>">

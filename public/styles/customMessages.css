@@ -79,3 +79,38 @@
     background: var(--bs-secondary-bg-subtle);
     color: var(--bs-secondary-text-emphasis);
 }
+
+/* Accordion layout (3.12.1, Department Settings → Messaging): who may
+   override a group, and how many of its messages have been reworded. */
+.cm-scope-badge {
+    font-weight: 500;
+}
+
+.cm-scope-crew {
+    background: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+    border: 1px solid var(--bs-info-border-subtle);
+}
+
+.cm-scope-department {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+.cm-count-badge {
+    font-weight: 500;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+.cm-count-badge.cm-count-some {
+    color: var(--bs-success-text-emphasis);
+    border-color: var(--bs-success-border-subtle);
+    background: var(--bs-success-bg-subtle);
+}
+
+.accordion-body .cm-message:last-child {
+    margin-bottom: 0;
+}

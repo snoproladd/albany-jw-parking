@@ -122,6 +122,17 @@ function buildSchedulerTour() {
     }
   }
 
+  // Back-to-back shifts (3.12.0): attach to the banner count when the day has any.
+  const chainSummary = dayLoaded ? document.querySelector(".sched-chain-nav") : null;
+  steps.push({
+    id: "sc-back-to-back",
+    title: "Back-to-back shifts",
+    text: "A pill with a <strong>running figure</strong> means that person goes straight on to (or comes straight from) a shift at another location or crew, within the back-to-back gap set in Department Settings. An <strong>hourglass</strong> means a long stretch: back-to-back shifts running past the crew's limit (Crews form). A faint <strong>link</strong> means they simply stay on at the same location. Hover a badge for the details. Dropping someone into a back-to-back shift shows a short note but never blocks the drop" +
+      (chainSummary ? ". The count here steps through the people affected today, one per click (‹ › to go back and forth), and spotlights their shifts." : "."),
+    ...(chainSummary ? { attachTo: { element: ".sched-chain-nav", on: "bottom" } } : {}),
+    buttons: null,
+  });
+
   steps.push({
     id: "sc-context-menu",
     title: "Right-click for more",

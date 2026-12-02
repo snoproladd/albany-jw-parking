@@ -1466,8 +1466,9 @@ Right-clicking any volunteer name pill opens a context-sensitive menu.
 - **Today's Assignments (N)** — opens a floating panel showing every shift
   the volunteer is currently placed in, grouped by department with times.
   The panel stays open until you click × or press Escape.
-- **Highlight on Grid** — pulses a gold outline on every shift block the
-  volunteer currently occupies so you can spot them at a glance.
+- **Highlight on Grid** — outlines the volunteer's pills and every shift
+  block they occupy, scrolls them into view and spotlights their earliest
+  shift *(3.12.1: the same highlight as Schedule Analysis' Fix links)*.
 - **Copy Name** — copies the volunteer's display name to the clipboard.
 - **Scheduling Constraints (N)** — appears when the volunteer has AI-suggested
   scheduling blackouts pending oversight review (sourced from note analysis or
@@ -1557,6 +1558,36 @@ called out:
 If a conflict is overridden, the DZ pill displays a `⚠` badge. Right-clicking
 that pill lists the specific conflicts under the **Remove from Slot** action
 so oversight can see exactly what is clashing.
+
+### Back-to-back shifts *(3.12.0)*
+
+Shifts that don't overlap can still be a problem when one ends and the next
+starts somewhere else straight away. The Scheduler marks them; it never
+blocks a drop.
+
+- **Back-to-back** (purple badge, running figure): another of the person's
+  shifts at a **different location or crew** starts within the department's
+  **back-to-back gap** of this one's end (or ends within it before this one
+  starts). Default 15 minutes; set on
+  [Department Settings](#department-settings-departmentmanage). Hover for the other shift,
+  its time and the minutes between.
+- **Stays on** (faint link badge): the next or previous shift is on the
+  **same crew and location** with no gap — the person simply carries on.
+- **Long stretch** (orange hourglass): back-to-back shifts (touching,
+  within the gap, or overlapping) run longer than the crew's
+  **Long-stretch warning** ([Crews](#crews-assistant-admin) → edit →
+  Scheduler; default 6 hours, 0 = no limit). A run mixing crews uses the
+  highest limit, and any crew with no limit in it means none.
+- Dropping someone into a back-to-back shift or a long stretch shows a short
+  note at the bottom of the screen.
+- The day banner counts the people with back-to-back shifts and long
+  stretches. Each click steps to the next person ("Name · 2 of 10"; ‹ › to
+  go back and forth) and highlights their shifts, with a spotlight that
+  shrinks onto the first one *(3.12.1)*.
+- [Schedule Analysis](#schedule-analysis-overseer) reports them as
+  **Back-to-Back** and **Long Stretch** findings (stays-on is not a finding).
+- The wording of the tooltips and notes is in Department Settings →
+  Messaging → **Scheduler callouts**.
 
 ### Blackout windows
 
@@ -1721,6 +1752,11 @@ here instead of a fixed list. Each category has:
     line. Phones only of people who share theirs (My Account) and of leads.
   - **Edit this crew's messages** opens [Crew Messages](#crew-messages) for
     the wording (radio and hand-off instructions go there).
+- **Scheduler** *(3.12.0; when editing a crew)* — **Long-stretch warning**,
+  hours (default 6, 0–24; 0 = no limit): the Scheduler and Schedule
+  Analysis warn when someone's back-to-back shifts on this crew run longer
+  than this without a real break. Set 0 for crews whose shifts run long on
+  purpose. See [Back-to-back shifts](#back-to-back-shifts-3120).
 
 The department's own name and header icon are on **Department Settings**
 (3.8.0; a link above the crew list goes there).
@@ -1917,6 +1953,8 @@ changed since the last run, the cached result is returned immediately.
 | **Role Requirement** | Someone is seated in a role whose requirement (permission or position) they don't meet — e.g. placed before the requirement was set (3.4.0; medium) |
 | **Bad Shift Times** | A shift ends at or before it starts, so the Scheduler draws it collapsed and its seats can't be reached (3.5.0; high; **Fix in Timelines** opens the shift with **Edit shift**) |
 | **Duplicate Location** | A location is attached to a shift twice; both copies are drawn on top of each other and one person can be placed in both (3.5.0; high; **Fix in Timelines** highlights the extra copy to remove) |
+| **Back-to-Back** | Someone goes straight from one shift to another at a different location or crew, within the department's back-to-back gap (3.12.0; low) |
+| **Long Stretch** | Someone's back-to-back shifts run longer than the crew's long-stretch limit (3.12.0; medium) |
 | **AI Observation** | Patterns identified by AI not covered by the rules above |
 
 #### Severity and confidence
@@ -2509,7 +2547,11 @@ by name, email and phone, and nothing changes until you click
 (`/oversight/tools/department`) · needs `department.manage` *(3.8.0;
 given to every position that could manage crews)*.
 
-**This department**
+The page has three tabs *(3.12.1)*; the open one is in the address
+(`#department`, `#setup`, `#messaging`), so a reload or a link opens the
+same tab.
+
+**Department**
 
 - **Name** — shown in the department switcher. Must differ from every other
   department's name.
@@ -2517,29 +2559,9 @@ given to every position that could manage crews)*.
   department (signed-out pages keep the car). Same picker as crew icons;
   **No icon** shows the car. A preview beside Save shows the header.
 - **Description** — up to 255 characters.
-- **Combine 15-minute reminders** *(3.9.0)* — 0 to 60 minutes (default
-  30). A volunteer whose shifts start within this many minutes of each
-  other gets one 15-minute reminder listing them all, sent 15 minutes
-  before the first. 0 combines only shifts that start at the same time.
-  Meetings always get their own text. See
-  [Shift Alerts](#shift-alerts-overseer).
 
-**Save** applies at once for you; everyone else sees a new name or icon
-within five minutes. A new reminder window applies from the next minute.
-
-**Messages** *(3.10.0; needs `departments_own.messages.manage`, given to
-everyone with `department.manage`)* — the department's wording of the texts
-it sends: the 15-minute text, the combined reminder's opening and per-shift
-block, the "who you relieve" and first-shift lines, the end-of-shift text,
-and the "who relieves you" and last-shift lines; *(3.11.0)* **Schedule
-pages**: the With you / Before you / After you headings and the first /
-last-shift lines on schedules. Each box shows the text in
-use and where it comes from (department wording or built-in), the
-placeholders it may use (click one to insert it), a preview with sample
-details, and a warning for a `{name}` the message doesn't know (it would be
-sent as typed). **Save**, or **Clear** to go back to the built-in text. A
-line left blank is left out of the text. A crew can have its own wording on
-[Crew Messages](#crew-messages).
+**Save department** applies at once for you; everyone else sees a new name
+or icon within five minutes.
 
 **Setup** — a card per setup page you can open, with a count: Crews &
 Roles (crews, department roles), Positions (positions, people holding
@@ -2548,6 +2570,43 @@ convention year), Schedule Rules (rules on) and Capacity Alerts (rules on).
 A card with nothing set up is yellow and says **Not set up yet**. Venue,
 time zone and the site's lists are convention-wide and stay on System
 Variables.
+
+**Messaging** — the department's **defaults**. A note at the top says so:
+crews can override the wording of their own texts and schedule lines on
+[Crew Messages](#crew-messages), and anything a crew leaves blank uses the
+wording here. Everything is in accordions, closed at first:
+
+- **Scheduling** *(Department only)*:
+  - **Combine 15-minute reminders** *(3.9.0)* — 0 to 60 minutes (default
+    30). A volunteer whose shifts start within this many minutes of each
+    other gets one 15-minute reminder listing them all, sent 15 minutes
+    before the first. 0 combines only shifts that start at the same time.
+    Meetings always get their own text. See
+    [Shift Alerts](#shift-alerts-overseer).
+  - **Back-to-back gap** *(3.12.0)* — 0 to 60 minutes (default 15). The
+    Scheduler marks a person's shifts as back-to-back when the next one
+    starts this many minutes or less after the last one ends; see
+    [Back-to-back shifts](#back-to-back-shifts-3120). Each crew's
+    long-stretch limit is on the Crews form.
+  - **Save scheduling** saves just these two; a new reminder window applies
+    from the next minute.
+- One accordion per message group *(3.10.0; needs
+  `departments_own.messages.manage`, given to everyone with
+  `department.manage`)*: **15-minute reminder** (the 15-minute text, the
+  combined reminder's opening and per-shift block, the "who you relieve" and
+  first-shift lines), **End-of-shift reminder** (the end-of-shift text, the
+  "who relieves you" and last-shift lines), **Schedule pages** *(3.11.0)*
+  (the With you / Before you / After you headings and the first / last-shift
+  lines on schedules) and **Scheduler callouts** *(3.12.0)* (the
+  back-to-back, stays-on and long-stretch tooltips and drop notes). Each
+  heading says **Crews can override** or **Department only**, and how many
+  of its messages have been reworded.
+
+  Each box shows the text in use and where it comes from (department wording
+  or built-in), the placeholders it may use (click one to insert it), a
+  preview with sample details, and a warning for a `{name}` the message
+  doesn't know (it would be sent as typed). **Save**, or **Clear** to go
+  back to the built-in text. A line left blank is left out of the text.
 
 ### Crew Messages
 

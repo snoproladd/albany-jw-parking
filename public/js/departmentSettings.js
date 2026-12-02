@@ -1,10 +1,15 @@
 /**
  * @file departmentSettings.js
- * @description Department Settings page (3.8.0): the "This department"
- * form — name, description, icon and (3.9.0) the "combine 15-minute
- * reminders" window — saved with PUT /api/department; and (3.10.0) the
- * Messages section, mounted with /js/customMessagesEditor.js when the page
- * has it.
+ * @description Department Settings page (3.8.0). 3.12.1: three tabs —
+ *   - Department: name, description and icon, saved with PUT /api/department;
+ *   - Setup: the setup cards (no script);
+ *   - Messaging: the Scheduling settings (the "combine 15-minute reminders"
+ *     window, 3.9.0, and the back-to-back gap, 3.12.0), saved with
+ *     PUT /api/department/scheduling, and the message wording (3.10.0),
+ *     mounted with /js/customMessagesEditor.js as one accordion item per
+ *     message group.
+ * The open tab is kept in the address (#department, #setup, #messaging), so
+ * a reload or a link opens the same tab.
  *
  * The icon picker is /js/iconPicker.js. On a successful save the page's
  * header brand icon and the department switcher's name change at once;
@@ -17,8 +22,15 @@
     /** CSRF token from the page's meta tag. */
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
 
+    /** Tab names in the address → tab button ids. */
+    const TABS = Object.freeze({
+        department: "deptTabDepartment",
+        setup: "deptTabSetup",
+        messaging: "deptTabMessaging",
+    });
+
     /**
-     * Show a status line next to the Save button.
+     * Show a status line next to a Save button.
      *
      * @param {HTMLElement} el
      * @param {"muted"|"success"|"danger"} tone
@@ -30,16 +42,49 @@
     }
 
     /**
-     * Set up the "This department" form.
+     * Send a JSON request and return the answer, or throw with the server's
+     * message.
+     *
+     * @param {string} url
+     * @param {object} body
+     * @returns {Promise<object>}
      */
-    function init() {
+    async function put(url, body) {
+        const resp = await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+            body: JSON.stringify(body),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.success) throw new Error(data.error || "Save failed.");
+        return data;
+    }
+
+    /**
+     * Read a minutes box: a whole number from 0 to the box's max, or null
+     * when it holds anything else or there is no box.
+     *
+     * @param {HTMLInputElement|null} input
+     * @returns {number|null}
+     */
+    function readMinutes(input) {
+        if (!input) return null;
+        const max = Number(input.getAttribute("max")) || 60;
+        const raw = input.value.trim();
+        const value = Number(raw);
+        return raw !== "" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+    }
+
+    /**
+     * Set up the Department tab's form: name, description and icon.
+     */
+    function initBasics() {
         const form = document.getElementById("deptBasicsForm");
         if (!form) return;
 
         const nameInput = /** @type {HTMLInputElement} */ (document.getElementById("deptName"));
         const descInput = /** @type {HTMLTextAreaElement} */ (document.getElementById("deptDescription"));
         const descCount = document.getElementById("deptDescriptionCount");
-        const combineInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptT15Combine"));
         const pickerEl = document.getElementById("deptIconPicker");
         const previewIcon = document.getElementById("deptHeaderPreviewIcon");
         const saveBtn = /** @type {HTMLButtonElement} */ (document.getElementById("deptSaveBtn"));
@@ -75,22 +120,7 @@
             showStatus(status, "muted", "Not saved yet.");
         });
         nameInput.addEventListener("input", () => showStatus(status, "muted", "Not saved yet."));
-        combineInput?.addEventListener("input", () => showStatus(status, "muted", "Not saved yet."));
         paintCount();
-
-        /**
-         * Read the "combine 15-minute reminders" box: a whole number from 0
-         * to the box's max, or null when it holds anything else.
-         *
-         * @returns {number|null}
-         */
-        function readCombineMinutes() {
-            if (!combineInput) return null;
-            const max = Number(combineInput.getAttribute("max")) || 60;
-            const raw = combineInput.value.trim();
-            const value = Number(raw);
-            return raw !== "" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
-        }
 
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -101,31 +131,11 @@
                 return;
             }
 
-            const t15CombineMinutes = readCombineMinutes();
-            if (combineInput && t15CombineMinutes === null) {
-                const max = Number(combineInput.getAttribute("max")) || 60;
-                showStatus(status, "danger", `Combine reminders: a whole number of minutes from 0 to ${max}.`);
-                combineInput.focus();
-                return;
-            }
-
             const icon = picker ? picker.getValue() : (pickerEl.dataset.icon || null);
             saveBtn.disabled = true;
             showStatus(status, "muted", "Saving…");
             try {
-                const resp = await fetch("/api/department", {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-                    body: JSON.stringify({
-                        name,
-                        description: descInput.value.trim(),
-                        icon,
-                        ...(t15CombineMinutes === null ? {} : { t15CombineMinutes }),
-                    }),
-                });
-                const data = await resp.json().catch(() => ({}));
-                if (!resp.ok || !data.success) throw new Error(data.error || "Save failed.");
-
+                await put("/api/department", { name, description: descInput.value.trim(), icon });
                 pickerEl.dataset.icon = icon || "";
                 // This page's header: brand icon and the switcher's name.
                 const brandIcon = document.querySelector(".navbar-brand > i");
@@ -143,19 +153,88 @@
     }
 
     /**
-     * Mount the Messages section's editor (3.10.0), when the page has one.
+     * Set up the Messaging tab's Scheduling form: the "combine 15-minute
+     * reminders" window and the back-to-back gap.
+     */
+    function initScheduling() {
+        const form = document.getElementById("deptTimingForm");
+        if (!form) return;
+        const combineInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptT15Combine"));
+        const gapInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptBackToBackGap"));
+        const saveBtn = /** @type {HTMLButtonElement} */ (document.getElementById("deptTimingSaveBtn"));
+        const status = document.getElementById("deptTimingStatus");
+
+        [combineInput, gapInput].forEach((input) =>
+            input?.addEventListener("input", () => showStatus(status, "muted", "Not saved yet.")));
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const t15CombineMinutes = readMinutes(combineInput);
+            if (combineInput && t15CombineMinutes === null) {
+                const max = Number(combineInput.getAttribute("max")) || 60;
+                showStatus(status, "danger", `Combine reminders: a whole number of minutes from 0 to ${max}.`);
+                combineInput.focus();
+                return;
+            }
+            const backToBackGapMinutes = readMinutes(gapInput);
+            if (gapInput && backToBackGapMinutes === null) {
+                const max = Number(gapInput.getAttribute("max")) || 60;
+                showStatus(status, "danger", `Back-to-back gap: a whole number of minutes from 0 to ${max}.`);
+                gapInput.focus();
+                return;
+            }
+
+            saveBtn.disabled = true;
+            showStatus(status, "muted", "Saving…");
+            try {
+                await put("/api/department/scheduling", { t15CombineMinutes, backToBackGapMinutes });
+                showStatus(status, "success", "Saved. Applies from the next minute (Scheduler: on its next load).");
+            } catch (err) {
+                showStatus(status, "danger", err.message);
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+    }
+
+    /**
+     * Mount the message wording (3.10.0) as accordion items, one per group
+     * (3.12.1), when the page has the editor.
      */
     function initMessages() {
         const editor = window.CustomMessagesEditor;
         const container = document.getElementById("deptMessagesEditor");
         if (!editor || !container) return;
-        editor.mount(container, editor.readData("custom-messages-data"));
+        editor.mount(container, editor.readData("custom-messages-data"), { accordion: true });
+    }
+
+    /**
+     * Tabs (3.12.1): open the tab named in the address, and keep the address
+     * in step when another tab is chosen.
+     */
+    function initTabs() {
+        const bs = window.bootstrap;
+        if (!bs?.Tab) return;
+        const name = (window.location.hash || "").replace("#", "");
+        const id = TABS[name];
+        if (id) {
+            const btn = document.getElementById(id);
+            if (btn) bs.Tab.getOrCreateInstance(btn).show();
+        }
+        document.querySelectorAll("#deptTabs [data-tab]").forEach((btn) => {
+            btn.addEventListener("shown.bs.tab", () => {
+                const tab = btn.getAttribute("data-tab");
+                if (tab) window.history.replaceState(null, "", `#${tab}`);
+            });
+        });
     }
 
     /** Set up the page. */
     function start() {
-        init();
+        initBasics();
+        initScheduling();
         initMessages();
+        initTabs();
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

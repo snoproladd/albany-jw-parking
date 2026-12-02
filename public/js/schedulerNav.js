@@ -129,6 +129,7 @@ const COUNTED_TYPES = new Set([
   "time_overlap", "double_booking", "blackout_violation", "pre_session_overload",
   "post_session_overload", "understaffed", "missing_lead", "role_requirement",
   "bad_shift_times", "duplicate_location",
+  "back_to_back", "long_stretch", // 3.12.0
 ]);
 
 /** Findings of the last analysis run, fetched once per page. @type {Promise<object[]>|null} */

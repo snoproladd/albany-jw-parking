@@ -26,6 +26,8 @@ import {
   setVolunteerCrews,
   getVolunteerCrewIds,
   getActiveCrews,
+  getBackToBackGapMinutes,
+  getCustomMessages,
   getIncompleteDraftVolunteers,
   getRegisteredVolunteers,
   setPendingReset,
@@ -233,6 +235,8 @@ import { PDF_SECRET, publishDays } from "../lib/publishSchedule.js";
 import { startPublishJob, getPublishJob, publishJobView } from "../lib/publishJobs.js";
 import { buildAlertMessage, sendAlertSms, sendRows, scheduleFireAt } from "../lib/alertScheduler.js";
 import { neighbourGroupLines } from "../lib/scheduleNeighbours.js";
+import { resolveTemplate } from "../lib/customMessages.js";
+import { isValidLongStretchHours } from "../public/js/shiftChains.js";
 import { getBrand } from "../lib/branding.js";
 import { smsRoleTag, emailRoleTag, dutySuffix } from "../lib/crewRoleText.js";
 import {
@@ -2507,11 +2511,13 @@ export function oversightRouter({
   /**
    * PUT /oversight/tools/timelines/event-types/:id
    * Update a scheduler category's display fields, and (3.10.0) its reminder
-   * texts when `reminders` is given.
+   * texts when `reminders` is given, and (3.12.0) its Scheduler settings
+   * when `scheduling` is given.
    * Body: { name, short_label, color, icon, active, sort_order,
    *         reminders?: { sms_meetup, sms_neighbour_contacts,
    *                       end_reminder_on, end_reminder_minutes (1-60),
-   *                       page_neighbour_contacts (3.11.0) } }
+   *                       page_neighbour_contacts (3.11.0) },
+   *         scheduling?: { long_stretch_hours (0-24, 0 = no limit) } }
    */
   router.put(
     "/oversight/tools/timelines/event-types/:id",
@@ -2520,7 +2526,7 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       const id = Number(req.params.id);
-      const { name, short_label, color, icon, active, sort_order, reminders } = req.body || {};
+      const { name, short_label, color, icon, active, sort_order, reminders, scheduling } = req.body || {};
       if (!id || !name?.trim())
         return res
           .status(400)
@@ -2544,6 +2550,16 @@ export function oversightRouter({
             : {}),
         };
       }
+      let schedulingSettings;
+      if (scheduling != null) {
+        const hours = Number(scheduling.long_stretch_hours);
+        if (!isValidLongStretchHours(hours))
+          return res.status(400).json({
+            success: false,
+            error: "Long stretch: a whole number of hours from 0 to 24 (0 = no limit).",
+          });
+        schedulingSettings = { long_stretch_hours: hours };
+      }
       try {
         const ok = await updateSchedulerCategory(id, {
           name,
@@ -2553,6 +2569,7 @@ export function oversightRouter({
           active: active !== false && active !== "false",
           sort_order: sort_order != null ? Number(sort_order) : 0,
           reminders: reminderSettings,
+          scheduling: schedulingSettings,
         });
         if (!ok)
           return res.status(404).json({ success: false, error: "Not found." });
@@ -6690,7 +6707,8 @@ export function oversightRouter({
    * Convention days are passed for the day picker; schedule data
    * and volunteers load client-side via AJAX. The department's active
    * positions, highest tier first, feed the pool's position filter
-   * (phase 3d-8c).
+   * (phase 3d-8c). 3.12.0: the back-to-back gap and the wording of the
+   * back-to-back / stays-on / long-stretch callouts (custom messages).
    *
    * @requires createAssignments permission
    */
@@ -6718,11 +6736,30 @@ export function oversightRouter({
           .sort((a, b) => rankOf(b) - rankOf(a) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
           .map((p) => ({ name: p.name, tier: rankOf(p) }));
 
+        const [crews, gapMinutes, messageRows] = await Promise.all([
+          getActiveCrews(),
+          getBackToBackGapMinutes(req.departmentId ?? req.session.departmentId),
+          getCustomMessages().catch((err) => {
+            (logError || console.error)("scheduler GET custom messages:", err);
+            return [];
+          }),
+        ]);
+        // Back-to-back callouts (3.12.0): settings and wording for schedulerDomActions.js.
+        const backToBack = {
+          gapMinutes,
+          messages: {
+            backToBack: resolveTemplate(messageRows, "scheduler.back_to_back").body,
+            staysOn: resolveTemplate(messageRows, "scheduler.stays_on").body,
+            longStretch: resolveTemplate(messageRows, "scheduler.long_stretch").body,
+          },
+        };
+
         return res.render("authentication_and_accounts/scheduler", {
           csrfToken: req.csrfToken(),
           conventionDays,
           positionOptions,
-          crews: await getActiveCrews(),
+          crews,
+          backToBack,
           year,
           actorId: req.session.userId || 0,
           canPublish: res.locals.can("scheduler.publish"),
