@@ -35,7 +35,11 @@ import {
 } from "../lib/customMessages.js";
 import { getActiveYear } from "../lib/conventionYear.js";
 
-/** Permission keys (3.10.0). */
+/**
+ * Permission keys (3.10.0), for the checks inside the handlers. The
+ * requirePermission() calls spell the keys out: scripts/auditRoutes.js only
+ * reads quoted keys (3.10.1).
+ */
 const DEPT_KEY = "departments_own.messages.manage";
 const CREWS_ALL_KEY = "crews_all.messages.manage";
 const CREWS_OWN_KEY = "crews_own.messages.manage";
@@ -112,7 +116,7 @@ export function customMessagesRouter({ csrfProtection, logError }) {
      */
     router.get(
         "/oversight/tools/crew-messages",
-        requirePermission(CREWS_ALL_KEY, CREWS_OWN_KEY),
+        requirePermission("crews_all.messages.manage", "crews_own.messages.manage"),
         csrfProtection,
         async (req, res) => {
             try {
@@ -147,7 +151,7 @@ export function customMessagesRouter({ csrfProtection, logError }) {
      */
     router.put(
         "/api/custom-messages",
-        requirePermission(DEPT_KEY, CREWS_ALL_KEY, CREWS_OWN_KEY),
+        requirePermission("departments_own.messages.manage", "crews_all.messages.manage", "crews_own.messages.manage"),
         csrfProtection,
         async (req, res) => {
             try {
@@ -182,7 +186,7 @@ export function customMessagesRouter({ csrfProtection, logError }) {
      */
     router.post(
         "/api/custom-messages/clear",
-        requirePermission(DEPT_KEY, CREWS_ALL_KEY, CREWS_OWN_KEY),
+        requirePermission("departments_own.messages.manage", "crews_all.messages.manage", "crews_own.messages.manage"),
         csrfProtection,
         async (req, res) => {
             try {

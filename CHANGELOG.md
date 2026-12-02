@@ -3,6 +3,17 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.10.1] — 2026-12-02
+
+### Fixed
+- The deploy's strict route audit (`scripts/auditRoutes.js --strict`)
+  failed on 3.10.0: the three message routes (`/oversight/tools/crew-messages`,
+  `PUT /api/custom-messages`, `POST /api/custom-messages/clear`) passed
+  their permission keys to `requirePermission()` as constants, which the
+  audit can't read, so it listed them as custom gates. The keys are now
+  written out. No change in who can open them. 3.10.0 was never deployed;
+  its `crew_shift_texts.sql` migration is all 3.10.1 needs.
+
 ## [3.10.0] — 2026-12-02
 
 Shift texts for hand-offs (TODO #3, #4, the texts half of #5) and the first
