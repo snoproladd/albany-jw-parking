@@ -132,7 +132,15 @@ Schema highlights:
     texts), `end_reminder_on BIT NOT NULL DEFAULT 0`, `end_reminder_minutes
     INT NOT NULL DEFAULT 10` (check `CK_<schema>_sc_end_reminder_minutes`
     1–60), `sms_neighbour_contacts BIT NOT NULL DEFAULT 0` (who you relieve /
-    who relieves you in those texts). Set on Crews & Roles.
+    who relieves you in those texts). Set on Crews (Texts and schedules).
+  - `page_neighbour_contacts BIT NOT NULL DEFAULT 0` *(3.11.0,
+    `schedule_neighbour_contacts.sql`)* — with / before / after you on the
+    dashboard, My Schedule / Volunteer Schedule and the schedule text / email.
+- `volunteer_in.share_phone_with_neighbours BIT NOT NULL DEFAULT 1` *(3.11.0,
+  `schedule_neighbour_contacts.sql`)* — My Account "Share my phone number with
+  the volunteers on the shifts next to mine". Off: neighbours see the name
+  only (schedules and the 3.10.0 text lines); lead / assistant seats always
+  show their phone.
 - `custom_messages` *(3.10.0, `crew_shift_texts.sql`; TODO #29)* — the
   department's and crews' own wording of the app's messages (the keys,
   built-in texts and placeholders are in `lib/customMessages.js`):

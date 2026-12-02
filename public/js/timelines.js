@@ -304,10 +304,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const etSortOrder    = document.getElementById("etSortOrder");
     const etActive       = document.getElementById("etActive");
     const etActiveWrap   = document.getElementById("etActiveWrap");
-    // Reminder texts (3.10.0): edit only.
+    // Texts and schedules (3.10.0 / 3.11.0): edit only.
     const etRemindersWrap = document.getElementById("etRemindersWrap");
     const etSmsMeetup    = document.getElementById("etSmsMeetup");
     const etNeighbours   = document.getElementById("etNeighbours");
+    const etPageNeighbours = document.getElementById("etPageNeighbours"); // 3.11.0
     const etEndOn        = document.getElementById("etEndOn");
     const etEndMinutes   = document.getElementById("etEndMinutes");
     const etMessagesLink = document.getElementById("etMessagesLink");
@@ -362,6 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (etRemindersWrap) {
           etSmsMeetup.checked  = tr.dataset.etSmsMeetup !== "false";
           etNeighbours.checked = tr.dataset.etNeighbours === "true";
+          if (etPageNeighbours) etPageNeighbours.checked = tr.dataset.etPageNeighbours === "true";
           etEndOn.checked      = tr.dataset.etEndOn === "true";
           etEndMinutes.value   = tr.dataset.etEndMinutes || "10";
           if (etMessagesLink) etMessagesLink.href = `/oversight/tools/crew-messages?crew=${encodeURIComponent(tr.dataset.etId)}`;
@@ -431,6 +433,7 @@ document.addEventListener("DOMContentLoaded", () => {
           body.reminders = {
             sms_meetup:             etSmsMeetup.checked,
             sms_neighbour_contacts: etNeighbours.checked,
+            ...(etPageNeighbours ? { page_neighbour_contacts: etPageNeighbours.checked } : {}),
             end_reminder_on:        etEndOn.checked,
             end_reminder_minutes:   minutes,
           };

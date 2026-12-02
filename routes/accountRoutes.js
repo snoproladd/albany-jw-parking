@@ -1149,13 +1149,16 @@ export function loginRouter({ csrfProtection, logError }) {
       const id = req.session.userId;
       if (!id) return res.redirect("/login");
 
-      const { email, phone, SMSCapable, whatsappid, smsShiftAlertsOptIn } =
+      const { email, phone, SMSCapable, whatsappid, smsShiftAlertsOptIn, sharePhoneWithNeighbours } =
         req.body;
       const smsCapable = SMSCapable === "yes";
       // Checkbox: present in body when checked, absent when unchecked.
       // Treat presence as opt-in and absence as opt-out (explicit per submit).
       const smsShiftAlertsOptInBool =
         smsShiftAlertsOptIn !== undefined && smsShiftAlertsOptIn !== "";
+      // 3.11.0: same rule for "Share my phone number with my shift neighbours".
+      const sharePhoneBool =
+        sharePhoneWithNeighbours !== undefined && sharePhoneWithNeighbours !== "";
 
       try {
         await updateUserContact(
@@ -1166,6 +1169,7 @@ export function loginRouter({ csrfProtection, logError }) {
             smsCapable,
             whatsappid,
             smsShiftAlertsOptIn: smsShiftAlertsOptInBool,
+            sharePhoneWithNeighbours: sharePhoneBool,
           },
           getEditedBy(req),
         );
@@ -1372,6 +1376,7 @@ export function loginRouter({ csrfProtection, logError }) {
        *    phone?: string;
        *    smsCapable?: boolean;
        *    smsShiftAlertsOptIn?: boolean;
+       *    sharePhoneWithNeighbours?: boolean;
        *  };
        *  personal?: { dobirthRaw?: string; genderRaw?: string; staminaRaw?: string };
        *  congregation?: {
@@ -1401,6 +1406,7 @@ export function loginRouter({ csrfProtection, logError }) {
                 phone: payload.contact.phone,
                 smsCapable: payload.contact.smsCapable,
                 smsShiftAlertsOptIn: payload.contact.smsShiftAlertsOptIn,
+                sharePhoneWithNeighbours: payload.contact.sharePhoneWithNeighbours,
               },
               editedBy,
             ),

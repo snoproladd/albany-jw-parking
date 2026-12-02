@@ -69,8 +69,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /**
    * Cache the Contact section's current field values into
-   * `window.myAccountCache.contact`. Reads the SMS-capable radios and the
-   * shift-alert opt-in checkbox so the finalize POST has the full picture.
+   * `window.myAccountCache.contact`. Reads the SMS-capable radios, the
+   * shift-alert opt-in checkbox and (3.11.0) the phone-sharing checkbox so
+   * the finalize POST has the full picture.
    *
    * @param {HTMLElement} sec
    * @returns {void}
@@ -78,6 +79,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function cacheContact(sec) {
     const shiftAlertsBox = /** @type {HTMLInputElement | null} */ (
       sec.querySelector('[name="smsShiftAlertsOptIn"]')
+    );
+    // 3.11.0: share my phone with my shift neighbours
+    const sharePhoneBox = /** @type {HTMLInputElement | null} */ (
+      sec.querySelector('[name="sharePhoneWithNeighbours"]')
     );
     window.myAccountCache.contact = {
       email: sec.querySelector('[name="email"]')?.value?.trim(),
@@ -90,6 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Checkbox: send explicit true/false so the server distinguishes
       // "user opted out" from "field absent" (which would leave the DB alone).
       smsShiftAlertsOptIn: shiftAlertsBox ? shiftAlertsBox.checked : undefined,
+      sharePhoneWithNeighbours: sharePhoneBox ? sharePhoneBox.checked : undefined,
     };
   }
 

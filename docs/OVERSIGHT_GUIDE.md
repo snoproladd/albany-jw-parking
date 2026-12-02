@@ -545,7 +545,12 @@ Geofencing requires the browser's geolocation permission.
 Click your initials in the top-right corner and select **My Account**.
 
 From here you can update your:
-- **Contact info** — email, phone, SMS capability, WhatsApp ID
+- **Contact info** — email, phone, SMS capability, WhatsApp ID, shift
+  reminder texts, and *(3.11.0)* **Share my phone number with the volunteers
+  on the shifts next to mine** (on by default). Turned off, the people
+  working with, before and after you see your name but not your phone — on
+  their schedules and in the 15-minute / end-of-shift texts. Leads and
+  assistants always show their phone.
 - **Personal info** — date of birth, gender, stamina rating
 - **Congregation info** — assigned congregation or visiting details
 - **Spiritual info** — privileges (pioneer, elder, ministerial servant, etc.)
@@ -1017,7 +1022,7 @@ and **Delete** (deactivated schedules only; removes their log too).
 text's wording is on Department Settings → **Messages** and per crew on
 [Crew Messages](#crew-messages). End-of-shift reminders, meet-up points and
 neighbouring shifts' contacts in texts are set per crew on
-[Crews](#crews-assistant-admin) → Reminder texts.
+[Crews](#crews-assistant-admin) → Texts and schedules.
 
 **Send Log tab.** Every text sent, filterable by status and schedule.
 End-of-shift texts show as **Shift end** *(3.10.0)*.
@@ -1601,7 +1606,15 @@ convention days.
    time range, department, location, and **role** ("Your Role" on your own
    schedule, in the role's colour) with any **duty**. The location's leaders
    (everyone in a lead or assistant role but the person themself) are listed
-   with their role's short label and phone.
+   with their role's short label and phone. *(3.11.0)* For crews with
+   **Neighbouring shifts' contacts on schedules** on (Crews), **Before you**,
+   **With you** and **After you** list who works the same location on the
+   shift before, the same shift and the shift after (same crew, same day,
+   times matching exactly), with phones of those who share them and of
+   leads; with nobody before or after, the first / last-shift line shows
+   instead. The same groups are on the volunteer's dashboard and My Schedule
+   and in the schedule text / email (**Send**). The published schedule PDF
+   is unchanged (leaders' phones only).
    A shift that overlaps another of the person's shifts that day says so:
    - **Allowed** (the shifts permit double booking) — blue: "Double booked
      with Signs · Morning. Please see overseer(s) to coordinate between
@@ -1684,8 +1697,8 @@ here instead of a fixed list. Each category has:
   Scheduler grid (lower = further left).
 - **Active / Inactive** — inactive categories are hidden from the shift
   creation dropdown.
-- **Reminder texts** *(3.10.0; when editing a crew)* — what the crew's
-  volunteers get in their texts:
+- **Texts and schedules** *(3.10.0, 3.11.0; when editing a crew)* — what
+  the crew's volunteers get in their texts and see on their schedules:
   - **Meet-up point in the 15-minute and end-of-shift texts** (on by
     default). The end-of-shift text gives the *next* shift's meet-up point
     — where to hand off.
@@ -1699,6 +1712,11 @@ here instead of a fixed list. Each category has:
     (default 10, 1–60). Not sent to someone who also works the next shift
     at that location; when nobody works it after them, the text ends with
     the last-shift line.
+  - **Neighbouring shifts' contacts on schedules** *(3.11.0; off by default)*.
+    The dashboard, My Schedule, Volunteer Schedule and the schedule text /
+    email list, under each of this crew's shifts, who works **before**,
+    **with** and **after** them at that location, or the first / last-shift
+    line. Phones only of people who share theirs (My Account) and of leads.
   - **Edit this crew's messages** opens [Crew Messages](#crew-messages) for
     the wording (radio and hand-off instructions go there).
 
@@ -2511,7 +2529,9 @@ within five minutes. A new reminder window applies from the next minute.
 everyone with `department.manage`)* — the department's wording of the texts
 it sends: the 15-minute text, the combined reminder's opening and per-shift
 block, the "who you relieve" and first-shift lines, the end-of-shift text,
-and the "who relieves you" and last-shift lines. Each box shows the text in
+and the "who relieves you" and last-shift lines; *(3.11.0)* **Schedule
+pages**: the With you / Before you / After you headings and the first /
+last-shift lines on schedules. Each box shows the text in
 use and where it comes from (department wording or built-in), the
 placeholders it may use (click one to insert it), a preview with sample
 details, and a warning for a `{name}` the message doesn't know (it would be
@@ -2543,7 +2563,9 @@ Messages; each box says whether the text in use is **This crew's wording**,
 the **Department wording** or **Built-in**, and **Clear** goes back to the
 department's wording (or the built-in). The combined reminder's opening is
 department-wide only. Which texts the crew gets is set on
-[Crews](#crews-assistant-admin) → Reminder texts.
+[Crews](#crews-assistant-admin) → Texts and schedules. *(3.11.0)* The
+**Schedule pages** group words the with / before / after-you headings and
+the first / last-shift lines on schedules.
 
 ### Convention Years *(convention admins)*
 

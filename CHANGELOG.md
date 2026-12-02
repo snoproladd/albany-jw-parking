@@ -3,6 +3,45 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.11.0] — 2026-12-02
+
+Who works with you, before you and after you on your schedules (TODO #5,
+the pages half), and a privacy setting for sharing your phone with them.
+
+**Upgrading:** run `scripts/migrations/schedule_neighbour_contacts.sql`
+(both schemas) **before deploying**. Then turn the new switch on for the
+crews that should show neighbours (Crews → Texts and schedules).
+
+### Added
+- Per crew: **Neighbouring shifts' contacts on schedules**
+  (`scheduler_categories.page_neighbour_contacts`, off by default). Under
+  each of the crew's shifts the dashboard (and its day switcher), My
+  Schedule, oversight's Volunteer Schedule and the schedule text / email
+  (**Send**) list **Before you** (the shift at the same location, same crew,
+  same day, ending as this one starts), **With you** (the others on this
+  shift at the location; leaders keep their own rows) and **After you**; with
+  nobody before or after, the first / last-shift line. The published PDF is
+  unchanged (leaders' phones only).
+- My Account: **Share my phone number with the volunteers on the shifts
+  next to mine** (`volunteer_in.share_phone_with_neighbours`, on by
+  default). Off: neighbours see the name only — on schedules and in 3.10.0's
+  "who you relieve / who relieves you" text lines. Lead and assistant seats
+  always show their phone.
+- Custom messages, group **Schedule pages**: `page.with`, `page.before`,
+  `page.after` (headings), `page.first_shift`, `page.last_shift` (lines);
+  per crew or department, on Department Settings → Messages and Crew
+  Messages.
+- `lib/scheduleNeighbours.js` (`neighbourGroups()`, `neighbourGroupLines()`);
+  `lib/dbSync.js` `getNeighbourContacts()`.
+
+### Changed
+- Crews edit form: "Reminder texts" is now **Texts and schedules**, with the
+  new switch.
+- `getVolunteerShiftsForDay()` / `getVolunteerScheduleReport()` return
+  `neighbours` per seat; `updateUserContact()` takes
+  `sharePhoneWithNeighbours`.
+- Tours: Crews, My Account, Volunteer Schedule.
+
 ## [3.10.1] — 2026-12-02
 
 ### Fixed

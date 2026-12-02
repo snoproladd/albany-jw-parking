@@ -50,7 +50,7 @@ function buildMyAccountTour() {
     steps.push({
         id: "ma-contact",
         title: "Contact",
-        text: "Your name is locked here — contact overseer to change it. Email and phone are validated live when you edit them. The password change option also lives in this section, appearing once you click <strong>EDIT</strong> here.",
+        text: "Your name is locked here — contact overseer to change it. Email and phone are validated live when you edit them. Below them you choose whether to get shift reminder texts and whether to <strong>share your phone number</strong> with the volunteers on the shifts next to yours (turned off, they see your name only). The password change option also lives in this section, appearing once you click <strong>EDIT</strong> here.",
         attachTo: { element: "#headingContact", on: "bottom" },
         buttons: null,
     });

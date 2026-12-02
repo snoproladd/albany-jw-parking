@@ -635,6 +635,34 @@
     text-decoration: underline;
 }
 
+/* With / before / after you under each shift (3.11.0) */
+.db-shift-neighbours {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.4rem;
+    border-top: 1px dashed var(--bs-border-color-translucent);
+}
+
+.db-neighbour-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.db-neighbour-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bs-secondary-color);
+}
+
+.db-neighbour-line {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
 /* Oversight structure tree */
 .db-oversightstructure {
     display: flex;

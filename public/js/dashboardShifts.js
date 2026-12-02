@@ -20,7 +20,12 @@
  *             start_time: string, end_time: string, location_name: string,
  *             role_name: string, role_short: string, role_tier: string,
  *             member_roles: number, duty: string|null,
- *             leaders: Leader[] }} Shift
+ *             leaders: Leader[], neighbours?: NeighbourGroup[] }} Shift
+ * @typedef {{ kind: string, label: string,
+ *             people: Array<{ name: string, phone: string|null,
+ *                             role_short: string|null, role_tier: string|null }> }} NeighbourGroup
+ *             With / before / after you (3.11.0), or the first / last-shift line
+ *             when `people` is empty.
  */
 
 /** @type {ConventionDay[]} */
@@ -110,6 +115,36 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
   }
 
   /**
+   * Render a shift's with / before / after-you groups (3.11.0, crews with
+   * neighbouring contacts on schedules); a group with no people is the
+   * first / last-shift line. Matches views/index.ejs.
+   * @param {NeighbourGroup[]|undefined} groups
+   * @returns {string}
+   */
+  function _neighbours(groups) {
+    if (!groups || groups.length === 0) return "";
+    const blocks = groups.map((g) => {
+      if (!g.people || g.people.length === 0) {
+        return `<div class="db-neighbour-line"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>${_esc(g.label)}</div>`;
+      }
+      const rows = g.people
+        .map((p) => {
+          const tier = _tier(p.role_tier);
+          const badge = p.role_short && tier !== "member"
+            ? `<span class="db-leader-badge db-badge-tier-${tier}">${_esc(p.role_short)}</span>`
+            : "";
+          const phone = p.phone
+            ? `<a href="tel:${_esc(p.phone)}" class="db-leader-phone"><i class="fa-solid fa-phone fa-xs me-1"></i>${_esc(p.phone)}</a>`
+            : "";
+          return `<div class="db-leader-row">${badge}<span class="db-leader-name">${_esc(p.name)}</span>${phone}</div>`;
+        })
+        .join("");
+      return `<div class="db-neighbour-group"><div class="db-neighbour-label">${_esc(g.label)}</div>${rows}</div>`;
+    });
+    return `<div class="db-shift-neighbours mt-2">${blocks.join("")}</div>`;
+  }
+
+  /**
    * Render the full shifts list HTML.
    * @param {Shift[]} shifts
    * @returns {string}
@@ -174,6 +209,7 @@ if (!_nav || !_prevBtn || !_nextBtn || !_body || _days.length === 0) {
                   </div>
                 </div>
                 ${leaders}
+                ${_neighbours(shift.neighbours)}
               </div>`;
             })
             .join("")}

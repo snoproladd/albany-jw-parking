@@ -87,7 +87,7 @@ function buildVolunteerScheduleTour() {
         steps.push({
             id: "vs-assignment",
             title: "Reading an assignment card",
-            text: "Each card shows the shift label and time, a department badge, the location, and a badge with the crew role for that spot, and any duty given on the Scheduler. Contact rows below list the location's leaders, each labeled with their role, and a note icon surfaces any special instructions.",
+            text: "Each card shows the shift label and time, a department badge, the location, and a badge with the crew role for that spot, and any duty given on the Scheduler. Contact rows below list the location's leaders, each labeled with their role; for crews that list them, <strong>Before you</strong>, <strong>With you</strong> and <strong>After you</strong> show who works the same location around this shift (or a first / last-shift note), and a note icon surfaces any special instructions.",
             attachTo: { element: ".vs-assignment", on: "top" },
             buttons: null,
         });

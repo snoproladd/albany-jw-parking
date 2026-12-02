@@ -131,7 +131,7 @@ function buildEventTypesTour() {
         tour.addStep({
             id: 'et-edit',
             title: 'Edit a crew',
-            text: 'The pen icon on any row opens the same form, filled in with that crew\'s details. Changes apply straight away everywhere the crew appears. When editing, <strong>Reminder texts</strong> sets what the crew\'s volunteers get in their texts: the meet-up point in the 15-minute and end-of-shift texts, an <strong>end-of-shift reminder</strong> (minutes before the end), and the contacts of the neighbouring shifts at the same location — who they relieve and who relieves them. <strong>Edit this crew\'s messages</strong> opens Crew Messages for the wording.',
+            text: 'The pen icon on any row opens the same form, filled in with that crew\'s details. Changes apply straight away everywhere the crew appears. When editing, <strong>Texts and schedules</strong> sets what the crew\'s volunteers get in their texts and see on their schedules: the meet-up point in the 15-minute and end-of-shift texts, an <strong>end-of-shift reminder</strong> (minutes before the end), the contacts of the neighbouring shifts at the same location in texts — who they relieve and who relieves them — and on their schedules (with, before and after them). <strong>Edit this crew\'s messages</strong> opens Crew Messages for the wording.',
             attachTo: { element: '.et-edit-btn', on: 'left' },
             buttons: navButtons(tour),
         });

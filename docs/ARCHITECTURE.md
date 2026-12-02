@@ -611,6 +611,20 @@ parking/
   or the last-shift line; the T-15 `{before}` is who you relieve or the
   first-shift line. Logged as `shift_end`; replies still check in only
   through T-15.
+- **Neighbouring contacts on schedules (3.11.0, TODO #5):**
+  `getNeighbourContacts(assignmentIds, volunteerId)` (dbSync) returns, for
+  seats on crews with `page_neighbour_contacts`, the people before (previous
+  shift, same rule as the texts), with (same seat, members only — leaders
+  have their own rows) and after, plus `has_prev` / `has_next`;
+  `neighbourGroupsForSeats()` words them with the "Schedule pages" custom
+  messages (`lib/scheduleNeighbours.js` `neighbourGroups()`) and
+  `getVolunteerShiftsForDay()` / `getVolunteerScheduleReport()` return them
+  as `neighbours` (rendered by `views/index.ejs`, `public/js/dashboardShifts.js`,
+  `volunteerSchedule.ejs`; `neighbourGroupLines()` for the send-schedule
+  text). Phones go through `sharedPhoneSql()`: shown only when
+  `volunteer_in.share_phone_with_neighbours` or the seat is lead / assistant
+  (also used by the 3.10.0 text lines). A failed read leaves the schedules as
+  before.
 - **Inbound SMS routing (2.66.0):** freeform volunteer SMS replies are analyzed by AI
   (`lib/smsInboundAnalyzer.js`) and routed to the Notes Report as actionable items.
   Decision tree: unknown callers → name-request reply + overseer alert; check-in codes

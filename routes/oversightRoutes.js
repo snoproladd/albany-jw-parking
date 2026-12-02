@@ -232,6 +232,7 @@ import {
 import { PDF_SECRET, publishDays } from "../lib/publishSchedule.js";
 import { startPublishJob, getPublishJob, publishJobView } from "../lib/publishJobs.js";
 import { buildAlertMessage, sendAlertSms, sendRows, scheduleFireAt } from "../lib/alertScheduler.js";
+import { neighbourGroupLines } from "../lib/scheduleNeighbours.js";
 import { getBrand } from "../lib/branding.js";
 import { smsRoleTag, emailRoleTag, dutySuffix } from "../lib/crewRoleText.js";
 import {
@@ -2509,7 +2510,8 @@ export function oversightRouter({
    * texts when `reminders` is given.
    * Body: { name, short_label, color, icon, active, sort_order,
    *         reminders?: { sms_meetup, sms_neighbour_contacts,
-   *                       end_reminder_on, end_reminder_minutes (1-60) } }
+   *                       end_reminder_on, end_reminder_minutes (1-60),
+   *                       page_neighbour_contacts (3.11.0) } }
    */
   router.put(
     "/oversight/tools/timelines/event-types/:id",
@@ -2536,6 +2538,10 @@ export function oversightRouter({
           sms_neighbour_contacts: reminders.sms_neighbour_contacts === true,
           end_reminder_on: reminders.end_reminder_on === true,
           end_reminder_minutes: minutes,
+          // 3.11.0: left as it is when the form doesn't send it
+          ...(typeof reminders.page_neighbour_contacts === "boolean"
+            ? { page_neighbour_contacts: reminders.page_neighbour_contacts }
+            : {}),
         };
       }
       try {
@@ -8952,6 +8958,11 @@ export function oversightRouter({
               lines.push(
                 `  ${a.shift_label} ${time ? `(${time})` : ""} — ${a.location_name}${role}`,
               );
+              // With / before / after you (3.11.0), for crews that list them;
+              // phones only of people who share theirs, and leaders.
+              for (const line of neighbourGroupLines(a.neighbours)) {
+                lines.push(`    ${line}`);
+              }
             }
             lines.push("");
           }

@@ -407,6 +407,25 @@
     flex-shrink: 0;
 }
 
+/* With / before / after you (3.11.0) */
+.vs-neighbour-group {
+    margin-top: 0.35rem;
+}
+
+.vs-neighbour-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bs-secondary-color);
+}
+
+.vs-neighbour-line {
+    margin-top: 0.35rem;
+    font-size: 0.74rem;
+    color: var(--bs-secondary-color);
+}
+
 .vs-note-row {
     font-size: 0.72rem;
     color: #b45309;

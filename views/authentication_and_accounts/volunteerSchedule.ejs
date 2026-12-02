@@ -293,6 +293,31 @@
                     </div>
                   <% }) %>
 
+                  <%# With / before / after you (3.11.0): crews with neighbouring contacts %>
+                  <%# on schedules. A group with no people is the first / last-shift line. %>
+                  <% (a.neighbours || []).forEach(function (g) { %>
+                    <% if (g.people.length) { %>
+                      <div class="vs-neighbour-group">
+                        <div class="vs-neighbour-label"><%= g.label %></div>
+                        <% g.people.forEach(function (p) { %>
+                          <div class="vs-leader-row">
+                            <% if (p.role_short && (p.role_tier === 'lead' || p.role_tier === 'assistant')) { %>
+                              <span class="vs-leader-label"><%= p.role_short %>:</span>
+                            <% } %>
+                            <span class="vs-leader-name"><%= p.name %></span>
+                            <% if (p.phone) { %>
+                              <span class="vs-leader-phone"><%= p.phone %></span>
+                            <% } %>
+                          </div>
+                        <% }) %>
+                      </div>
+                    <% } else { %>
+                      <div class="vs-neighbour-line">
+                        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><%= g.label %>
+                      </div>
+                    <% } %>
+                  <% }) %>
+
                   <%# display_note drops "Overlap:" parts already shown in the callout. %>
                   <% if (a.display_note) { %>
                     <div class="vs-note-row">

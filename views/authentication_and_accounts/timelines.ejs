@@ -97,10 +97,10 @@
                           </div>
                         </div>
                       </div>
-                      <%# Reminder texts (3.10.0, TODO #3/#4/#5): per crew; edit only. %>
+                      <%# Texts and schedules (3.10.0 texts, 3.11.0 schedules; TODO #3/#4/#5): per crew; edit only. %>
                       <div id="etRemindersWrap" class="d-none mt-4">
-                        <h3 class="h6 fw-semibold mb-1">Reminder texts</h3>
-                        <p class="small text-muted mb-2">What this crew's volunteers get in their texts. Neighbouring shifts are the shifts at the same location on this crew that end exactly when theirs starts, or start exactly when theirs ends.</p>
+                        <h3 class="h6 fw-semibold mb-1">Texts and schedules</h3>
+                        <p class="small text-muted mb-2">What this crew's volunteers get in their texts and see on their schedules. Neighbouring shifts are the shifts at the same location on this crew that end exactly when theirs starts, or start exactly when theirs ends. Phones of people who turned sharing off in My Account aren't shown; leads' always are.</p>
                         <div class="row g-3">
                           <div class="col-12 col-md-6">
                             <div class="form-check form-switch">
@@ -115,6 +115,13 @@
                               <label class="form-check-label small" for="etNeighbours">Neighbouring shifts' contacts in texts</label>
                             </div>
                             <div class="form-text">15-minute text: who they relieve (or the first-shift line). End-of-shift text: who relieves them.</div>
+                          </div>
+                          <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                              <input class="form-check-input" type="checkbox" id="etPageNeighbours" />
+                              <label class="form-check-label small" for="etPageNeighbours">Neighbouring shifts' contacts on schedules</label>
+                            </div>
+                            <div class="form-text">Dashboard, My Schedule and the schedule text / email: who works with them, before them and after them (or the first / last-shift line).</div>
                           </div>
                           <div class="col-12 col-md-6">
                             <div class="form-check form-switch">
@@ -329,6 +336,7 @@
                             data-et-sort-order="<%= et.sort_order ?? 0 %>"
                             data-et-sms-meetup="<%= et.sms_meetup === false ? 'false' : 'true' %>"
                             data-et-neighbours="<%= et.sms_neighbour_contacts ? 'true' : 'false' %>"
+                            data-et-page-neighbours="<%= et.page_neighbour_contacts ? 'true' : 'false' %>"
                             data-et-end-on="<%= et.end_reminder_on ? 'true' : 'false' %>"
                             data-et-end-minutes="<%= et.end_reminder_minutes ?? 10 %>"
                             data-et-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"

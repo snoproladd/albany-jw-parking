@@ -202,6 +202,36 @@
                               <% }) %>
                             </div>
                           <% } %>
+
+                          <%# With / before / after you (3.11.0): crews with neighbouring contacts on schedules. %>
+                          <% if (shift.neighbours && shift.neighbours.length) { %>
+                            <div class="db-shift-neighbours mt-2">
+                              <% shift.neighbours.forEach(function(g) { %>
+                                <% if (g.people.length) { %>
+                                  <div class="db-neighbour-group">
+                                    <div class="db-neighbour-label"><%= g.label %></div>
+                                    <% g.people.forEach(function(p) { %>
+                                      <div class="db-leader-row">
+                                        <% if (p.role_short && (p.role_tier === 'lead' || p.role_tier === 'assistant')) { %>
+                                          <span class="db-leader-badge db-badge-tier-<%= p.role_tier %>"><%= p.role_short %></span>
+                                        <% } %>
+                                        <span class="db-leader-name"><%= p.name %></span>
+                                        <% if (p.phone) { %>
+                                          <a href="tel:<%= p.phone %>" class="db-leader-phone">
+                                            <i class="fa-solid fa-phone fa-xs me-1"></i><%= p.phone %>
+                                          </a>
+                                        <% } %>
+                                      </div>
+                                    <% }) %>
+                                  </div>
+                                <% } else { %>
+                                  <div class="db-neighbour-line">
+                                    <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><%= g.label %>
+                                  </div>
+                                <% } %>
+                              <% }) %>
+                            </div>
+                          <% } %>
                         </div>
                       <% }) %>
                     </div>

@@ -237,6 +237,29 @@
                                 </div>
                               </div>
                             </div>
+
+                            <!-- Phone sharing with shift neighbours (3.11.0) -->
+                            <div class="row mt-3">
+                              <div class="col">
+                                <div class="form-check">
+                                  <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="sharePhoneWithNeighbours"
+                                    id="sharePhoneWithNeighbours"
+                                    value="1"
+                                    <%= user.share_phone_with_neighbours === false || user.share_phone_with_neighbours === 0 ? '' : 'checked' %> />
+                                  <label class="form-check-label" for="sharePhoneWithNeighbours">
+                                    Share my phone number with the volunteers on the shifts next to mine
+                                  </label>
+                                  <div class="form-text">
+                                    The people working with you, before you and after you at the same
+                                    location can then call or text you to hand over. Turned off, they see
+                                    your name only. Your crew's leads always share theirs.
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
                           </form>
 
                           <!-- PASSWORD GATE (inside contact accordion) -->
