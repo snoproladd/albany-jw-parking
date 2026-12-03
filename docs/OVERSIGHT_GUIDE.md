@@ -1756,10 +1756,11 @@ more than one department; each department sees only its own.
 
 ### Crews *(Assistant Admin+)*
 
-**Path:** Tools → **Crews** (card and Tools menu), or Timelines → **Manage
-Crews** · needs `eventTypes.manage`. Called *Event Types* / *Scheduler
-Categories* before 3.3.0 (the address, `/oversight/tools/timelines/event-types`,
-is unchanged).
+**Path:** Department Settings → **Crews** (3.16.1; Tools → **Crews** and
+Timelines → **Manage Crews** open it) · needs `department.manage`. Was its
+own page before 3.16.1; the old address, `/oversight/tools/timelines/event-types`,
+now opens this tab. The crew's roles are on the **Roles** tab next to it
+(the tag button on a crew's row opens its section).
 
 Set up the crews used to organize shifts in the Scheduler grid and
 Timelines views (stored as `scheduler_categories`). The active ones are your
@@ -2568,6 +2569,12 @@ Decently files do the same job.
 
 **Path:** Tools → Department Settings → **Roles** (`department.manage`)
 
+3.16.1: the Roles tab is one accordion — **Department standards** at the
+top, then **Department-wide roles** and a section for every crew. Open a
+section to see its roles; **Add Role** and the pen (**Edit**) open the role
+form in place, standards included (**Use department standards**, or the
+role's own ways in).
+
 Who may serve in each role. Standards are a list of **ways in**: everything
 in a way in must hold, and a person qualifies through any one of them.
 Conditions: brother or sister, minimum and maximum age (on the first
@@ -2578,10 +2585,9 @@ yearly level that only Volunteer Services sees.
   standards** switch is on. Turn a role's switch off to give it its own ways
   in (they start as a copy of the department's); turning it back on saves at
   once. A local arrangement is best set up as a role of its own.
-- **Edit roles** opens the same roles box as Crews & Roles. Retired roles
-  aren't listed here; in the roles box, **Show retired roles** lists them,
-  and **Delete checked** removes the ticked ones that aren't used this year
-  (past years keep the roles they used).
+- Retired roles are hidden; **Show retired roles** (in a crew's section)
+  lists them, and **Delete checked** removes the ticked ones that aren't
+  used this year (past years keep the roles they used).
 - **Recruits** flags each request: **meets requirements** (and which roles)
   or **fits no role** with what they miss, and **Under 18 — your call**.
   The app never tells the person; the department does.

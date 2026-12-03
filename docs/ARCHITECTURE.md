@@ -227,7 +227,9 @@ parking/
 │   │   ├── conventionAccounts.js      # System Variables "Accounts" switch (3.14.0)
 │   │   ├── recruits.js                # Recruits page lists, department menu, Decently history (3.15.0)
 │   │   ├── roleStandardsCore.js       # Role standards (ways in): shared by server and browser (3.16.0)
-│   │   ├── roleStandardsEditor.js     # Department Settings → Roles editor (3.16.0)
+│   │   ├── roleStandardsEditor.js     # Department standards + ways-in editor (3.16.0; 3.16.1)
+│   │   ├── crewsEditor.js             # Department Settings → Crews (3.16.1; was in timelines.js)
+│   │   ├── crewRoles.js               # Department Settings → Roles accordion: roles per crew (3.16.1)
 │   │   ├── whichDepartment.js         # "Which department invited you?" sign-up step (3.15.0)
 │   │   ├── shiftChains.js             # Back-to-back rules, no DOM; also imported by lib/scheduleAnalyzer.js (3.12.0)
 │   │   ├── schedulerContextMenu.js    # Right-click context menu

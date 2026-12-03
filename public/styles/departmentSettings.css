@@ -246,3 +246,19 @@
     border-left: 3px solid var(--bs-warning-border-subtle);
     background: var(--bs-tertiary-bg);
 }
+
+/* Roles tab accordion (3.16.1): a count at the right of each section header. */
+.rs-accordion .accordion-button {
+    gap: 0.5rem;
+}
+
+.rs-acc-title {
+    font-weight: 600;
+}
+
+.rs-acc-count {
+    margin-left: auto;
+    margin-right: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}

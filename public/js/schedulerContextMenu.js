@@ -722,7 +722,7 @@ function _showShiftBlockMenu(block, x, y) {
         }
     }
     const crew = crewByKey(block.dataset.department || '');
-    if (can('eventTypes.manage') && crew?.id) {
+    if (can('department.manage') && crew?.id) {
         links.push(_item('fa-solid fa-user-tag', `${crew.name} Roles`, [], () => {
             _dismissMenu();
             openInNewTab(crewRolesHref(crew.id));
@@ -782,7 +782,7 @@ function _showCrewHeaderMenu(header, x, y) {
     title.textContent = crew?.name || header.textContent?.trim() || 'Crew';
     menu.appendChild(title);
 
-    if (crew?.id && can('eventTypes.manage')) {
+    if (crew?.id && can('department.manage')) {
         menu.appendChild(_item('fa-solid fa-user-tag', 'Crew Roles', [], () => {
             _dismissMenu();
             openInNewTab(crewRolesHref(crew.id));

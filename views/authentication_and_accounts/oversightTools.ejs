@@ -27,7 +27,7 @@
                                    'notes.view', 'sms.manageOptOuts');
     const showReports        = can('volunteers.viewReports');
     const showSigns          = any('signs.view', 'signs.manage');
-    const showScheduling     = any('shifts.manage', 'locations.manage', 'rendezvous.manage', 'eventTypes.manage',
+    const showScheduling     = any('shifts.manage', 'locations.manage', 'rendezvous.manage', 'department.manage',
                                    'crews.assign', 'scheduler.use', 'scheduler.manageRules',
                                    'alerts.manageShiftAlerts', 'alerts.manageCapacityAlerts',
                                    'crews_all.messages.manage', 'crews_own.messages.manage');
@@ -545,15 +545,15 @@
                   </div>
                 <% } %>
 
-                <% if (can('eventTypes.manage')) { %>
+                <% if (can('department.manage')) { %>
                   <div class="col-12 col-sm-6 col-lg-4">
                     <div class="admin-tool-card h-100">
                       <div class="admin-tool-icon text-secondary">
                         <i class="fa-solid fa-tags"></i>
                       </div>
                       <h3 class="admin-tool-title">Crews</h3>
-                      <p class="admin-tool-desc">Set up your department's crews — the Scheduler's columns — with their names, short labels and colours.</p>
-                      <a href="/oversight/tools/timelines/event-types" class="btn btn-secondary admin-tool-btn">
+                      <p class="admin-tool-desc">Set up your department's crews — the Scheduler's columns — with their names, short labels and colours. In Department Settings, next to their roles.</p>
+                      <a href="/oversight/tools/department#crews" class="btn btn-secondary admin-tool-btn">
                         Open <i class="fa-solid fa-arrow-right ms-1"></i>
                       </a>
                     </div>

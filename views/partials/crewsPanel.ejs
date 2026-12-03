@@ -1,0 +1,129 @@
+<%#
+  Crews (3.16.1): the crew list on Department Settings → Crews (moved from the Crews page,
+  timelines.ejs "event-types" view). Its boxes are in crewsModals.ejs (outside the tabs). Script: /js/crewsEditor.js.
+  Needs: eventTypes (getSchedulerCategories()), crewRoles (getCrewRoles().roles), can().
+%>
+<div id="etSensitivityStatus" class="mb-3"></div>
+
+<div class="d-flex justify-content-end gap-2 mb-3">
+  <button type="button" class="btn btn-outline-secondary btn-sm crew-roles-link" id="etSharedRolesBtn" data-id="">
+    <i class="fa-solid fa-user-tag me-1"></i>Department-wide roles
+  </button>
+  <button type="button" class="btn btn-secondary btn-sm" id="etAddBtn">
+    <i class="fa-solid fa-plus me-1"></i>Add Crew
+  </button>
+</div>
+
+<% if (eventTypes.length === 0) { %>
+  <p class="text-muted small">No crews set up yet.</p>
+<% } else { %>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Color</th>
+          <th class="text-center">Icon</th>
+          <th>Name</th>
+          <th class="text-center">Order</th>
+          <th>Roles</th>
+          <th>Status</th>
+          <th>Visibility</th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% eventTypes.forEach(et => { %>
+          <tr data-et-id="<%= et.id %>"
+              data-et-name="<%= et.name %>"
+              data-et-short-label="<%= et.short_label || '' %>"
+              data-et-dept-key="<%= et.dept_key %>"
+              data-et-color="<%= et.color || '#6c757d' %>"
+              data-et-icon="<%= et.icon || '' %>"
+              data-et-sort-order="<%= et.sort_order ?? 0 %>"
+              data-et-sms-meetup="<%= et.sms_meetup === false ? 'false' : 'true' %>"
+              data-et-neighbours="<%= et.sms_neighbour_contacts ? 'true' : 'false' %>"
+              data-et-page-neighbours="<%= et.page_neighbour_contacts ? 'true' : 'false' %>"
+              data-et-end-on="<%= et.end_reminder_on ? 'true' : 'false' %>"
+              data-et-end-minutes="<%= et.end_reminder_minutes ?? 10 %>"
+              data-et-long-stretch="<%= et.long_stretch_hours ?? 6 %>"
+              data-et-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"
+              data-et-active="<%= et.active ? 'true' : 'false' %>"
+              class="<%= !et.active ? 'table-secondary text-muted' : '' %>">
+            <td>
+              <span class="et-color-swatch" data-color="<%= et.color || '#6c757d' %>"></span>
+            </td>
+            <td class="et-icon-cell">
+              <% if (et.icon) { %>
+                <i class="fa-solid <%= et.icon %>" title="<%= et.icon %>" aria-hidden="true"></i>
+              <% } else { %>
+                <span class="text-muted small" title="No icon">—</span>
+              <% } %>
+            </td>
+            <td>
+              <strong><%= et.name %></strong>
+              <% if (et.short_label) { %><span class="badge text-bg-light border ms-1" title="Short label"><%= et.short_label %></span><% } %>
+              <div class="text-muted small font-monospace"><%= et.dept_key %></div>
+            </td>
+            <td class="text-center small text-muted"><%= et.sort_order ?? 0 %></td>
+            <td>
+              <%# Crew roles (3.4.0): short labels, leads first; full names in the tooltip. %>
+              <% const _roles = (typeof crewRoles !== 'undefined' ? crewRoles : []).filter(r => r.categoryId === et.id && r.active); %>
+              <% if (_roles.length) { %>
+                <span class="d-inline-flex flex-wrap gap-1">
+                  <% _roles.forEach(r => { %>
+                    <span class="badge text-bg-light border" title="<%= r.name %>"><%= r.shortLabel %></span>
+                  <% }) %>
+                </span>
+              <% } else { %>
+                <span class="text-muted small">None</span>
+              <% } %>
+            </td>
+            <td>
+              <span class="badge <%= et.active ? 'bg-success' : 'bg-secondary' %>">
+                <%= et.active ? 'Active' : 'Inactive' %>
+              </span>
+            </td>
+            <td>
+              <% if (can('crews.manageRestricted')) { %>
+                <div class="d-flex align-items-center gap-1">
+                  <button type="button"
+                          class="btn btn-sm <%= et.is_sensitive ? 'btn-danger' : 'btn-outline-secondary' %> et-sensitivity-btn"
+                          data-id="<%= et.id %>"
+                          data-sensitive="<%= et.is_sensitive ? 'true' : 'false' %>"
+                          title="<%= et.is_sensitive ? 'Restricted — click to open to all' : 'Open to all — click to restrict' %>">
+                    <i class="fa-solid <%= et.is_sensitive ? 'fa-lock' : 'fa-lock-open' %> me-1"></i><%= et.is_sensitive ? 'Restricted' : 'Open' %>
+                  </button>
+                  <% if (et.is_sensitive) { %>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger et-access-btn"
+                            data-id="<%= et.id %>"
+                            data-name="<%= et.name %>"
+                            title="Manage who can view this schedule">
+                      <i class="fa-solid fa-users"></i>
+                    </button>
+                  <% } %>
+                </div>
+              <% } else { %>
+                <span class="badge <%= et.is_sensitive ? 'bg-danger' : 'bg-secondary' %>">
+                  <i class="fa-solid <%= et.is_sensitive ? 'fa-lock' : 'fa-lock-open' %> me-1"></i><%= et.is_sensitive ? 'Restricted' : 'Open' %>
+                </span>
+              <% } %>
+            </td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-outline-secondary btn-sm crew-roles-link"
+                aria-label="Roles of <%= et.name %>" title="Roles (opens the Roles tab)"
+                data-id="<%= et.id %>">
+                <i class="fa-solid fa-user-tag"></i>
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm et-edit-btn"
+                aria-label="Edit <%= et.name %>"
+                data-id="<%= et.id %>">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

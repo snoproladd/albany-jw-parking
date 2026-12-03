@@ -1,29 +1,35 @@
 /**
  * @file public/js/crewRoles.js
- * @description Crews page (Timelines → Manage Crews): the Roles box
- * (3.4.0). Each crew's roles — the seats on its shifts — and the
+ * @description Department Settings → Roles (3.16.1; was the Crews page's
+ * Roles box, 3.4.0): each crew's roles — the seats on its shifts — and the
  * department-wide roles any crew can use, with a crew's own duties text for
- * those.
+ * those, in one accordion under the department's standards.
  *
  * A role has a name and a short label (shown in texts, e.g. "K"), a tier
  * underneath (lead / assistant / member: what the app does with it —
  * leader rows, contacts, analysis), duties, an optional requirement (a
  * permission or a position; the Scheduler won't seat someone without it), a
  * default count (seats a new location gets), a colour (default: the
- * crew's), an order and an active switch.
+ * crew's), an order, an active switch, and (3.16.0) its standards: the
+ * department's, or its own when "Use department standards" is off.
  *
- * Opened by `.crew-roles-btn` (data-id = crew id, empty for the
- * department-wide roles). Reads and saves through /api/crew-roles; reloads
- * the page when the box closes after a change, so the Roles column is
- * current. Retired roles are hidden unless "Show retired roles" is on
- * (3.16.0). Built with textContent, so names are never parsed as HTML.
+ * One roles panel (views/partials/rolesPanel.ejs) moves into whichever
+ * crew section of the accordion is opened. Reads and saves through
+ * /api/crew-roles and /api/department/roles/:id/standards. Retired roles
+ * are hidden unless "Show retired roles" is on; shown, the ones not used
+ * this year can be ticked and deleted. Opened on a crew by ?roles=<crew id
+ * or "department"> (Scheduler links) or a "roles:open" event (the Crews
+ * tab's Roles buttons). Built with textContent, so names are never parsed
+ * as HTML.
  */
+
+import { mountWaysEditor, getDepartmentWays } from "./roleStandardsEditor.js";
+import { describeWay, normalizeWays } from "./roleStandardsCore.js";
 
 const panel = document.getElementById("crewRolesPanel");
 
 if (panel) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
-    const titleEl = document.getElementById("crewRolesTitle");
     const introEl = document.getElementById("crewRolesIntro");
     const statusEl = document.getElementById("crewRolesStatus");
     const listEl = document.getElementById("crewRolesList");
@@ -49,7 +55,16 @@ if (panel) {
         active: /** @type {HTMLInputElement} */ (document.getElementById("crActive")),
         cancel: document.getElementById("crewRoleCancelBtn"),
         save: /** @type {HTMLButtonElement} */ (document.getElementById("crewRoleSaveBtn")),
+        useDept: /** @type {HTMLInputElement} */ (document.getElementById("crUseDeptStandards")),
+        deptSummary: document.getElementById("crDeptStandardsSummary"),
+        own: document.getElementById("crOwnStandards"),
     };
+    /** The role form's own-standards editor while it is open (3.16.1). @type {{ getWays: () => any[] }|null} */
+    let ownEditor = null;
+    /** Where the own editor starts for the role in the form. @type {any[]} */
+    let formRoleWays = [];
+    /** The role in the form (null = adding one). @type {any|null} */
+    let formRole = null;
 
     const TIER_LABEL = { lead: "Lead", assistant: "Assistant", member: "Member" };
     const TIER_RANK = { lead: 0, assistant: 1, member: 2 };
@@ -236,7 +251,7 @@ if (panel) {
         const head = document.createElement("thead");
         head.className = "table-light";
         const hr = document.createElement("tr");
-        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", overrideFor ? "Duties for this crew" : "Duties", "Status", ""];
+        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", overrideFor ? "Duties for this crew" : "Duties", "Status", "Standards", ""];
         for (const c of cols) {
             const th = document.createElement("th");
             th.textContent = c;
@@ -262,6 +277,7 @@ if (panel) {
                 String(r.defaultCount),
                 null,
                 r.active ? (r.inUse ? `Active · ${r.inUse} location${r.inUse === 1 ? "" : "s"}` : "Active") : "Retired",
+                standardsText(r),
                 null,
             ];
             cells.forEach((text, i) => {
@@ -325,6 +341,9 @@ if (panel) {
                         td.textContent = r.duties || "—";
                     }
                 } else if (i === 8) {
+                    td.className = "small";
+                    td.textContent = text ?? "";
+                } else if (i === 9) {
                     td.className = "text-end";
                     if (editable) {
                         const edit = document.createElement("button");
@@ -428,6 +447,76 @@ if (panel) {
     }
 
     /**
+     * A role's standards in words, for the table (3.16.1).
+     *
+     * @param {any} r
+     * @returns {string}
+     */
+    function standardsText(r) {
+        const ways = r.useDepartmentStandards ? getDepartmentWays() : (r.ways || []);
+        const text = ways.length ? ways.map((w) => describeWay(w).join(" · ")).join(" or ") : "anyone";
+        return r.useDepartmentStandards ? `Department's: ${text}` : `Own: ${text}`;
+    }
+
+    /**
+     * Write each section header's count of active roles.
+     *
+     * @param {Array<{ categoryId: number|null, active: boolean }>} roles
+     * @returns {void}
+     */
+    function writeCounts(roles) {
+        document.querySelectorAll("[data-role-count-for]").forEach((elx) => {
+            const key = /** @type {HTMLElement} */ (elx).dataset.roleCountFor;
+            const n = roles.filter((r) => r.active && (key === "department" ? r.categoryId === null : String(r.categoryId) === key)).length;
+            elx.textContent = n ? `${n} role${n === 1 ? "" : "s"}` : "no roles yet";
+        });
+    }
+
+    /**
+     * First counts, from the page's data block (before any section is opened).
+     *
+     * @returns {void}
+     */
+    function loadCounts() {
+        try {
+            const block = JSON.parse(document.getElementById("roleStandardsJson")?.textContent || "null");
+            if (block?.roles) writeCounts(block.roles);
+        } catch {
+            // counts stay blank
+        }
+    }
+
+    /**
+     * Show the role form's standards: the department's summary, and the
+     * role's own ways in when the switch is off (3.16.1).
+     *
+     * @param {any[]} ownWays  Where the own editor starts.
+     * @returns {void}
+     */
+    function drawFormStandards(ownWays) {
+        const dept = getDepartmentWays();
+        if (f.deptSummary) {
+            f.deptSummary.textContent = dept.length
+                ? `Department standards: ${dept.map((w) => describeWay(w).join(" · ")).join(" or ")}.`
+                : "Department standards: anyone (none set).";
+        }
+        if (!f.own) return;
+        f.own.replaceChildren();
+        ownEditor = null;
+        if (f.useDept.checked) {
+            f.own.classList.add("d-none");
+            return;
+        }
+        f.own.classList.remove("d-none");
+        const p = document.createElement("p");
+        p.className = "small mb-1";
+        p.textContent = "This role's own ways in (instead of the department's):";
+        const host = document.createElement("div");
+        f.own.append(p, host);
+        ownEditor = mountWaysEditor(host, ownWays);
+    }
+
+    /**
      * Load roles from the server and redraw.
      *
      * @returns {Promise<void>}
@@ -436,6 +525,7 @@ if (panel) {
         data = await api("/api/crew-roles");
         fillPickers();
         render();
+        writeCounts(data.roles);
     }
 
     /**
@@ -462,12 +552,19 @@ if (panel) {
         f.color.disabled = f.crewColor.checked;
         f.active.checked = role ? role.active : true;
         syncReqKind();
+        // Standards (3.16.1): the switch, and the role's own ways in (a copy
+        // of the department's to start from when it has none).
+        formRole = role;
+        f.useDept.checked = role ? role.useDepartmentStandards !== false : true;
+        formRoleWays = role?.ways?.length ? role.ways : getDepartmentWays();
+        drawFormStandards(formRoleWays);
         formTitle.textContent = role ? `Edit — ${role.name}` : "Add Role";
         f.name.focus();
         form.scrollIntoView({ block: "nearest" });
     }
 
     f.reqKind.addEventListener("change", syncReqKind);
+    f.useDept.addEventListener("change", () => drawFormStandards(ownEditor ? ownEditor.getWays() : formRoleWays));
     f.crewColor.addEventListener("change", () => { f.color.disabled = f.crewColor.checked; });
     f.cancel.addEventListener("click", () => form.classList.add("d-none"));
     addBtn.addEventListener("click", () => openForm(null));
@@ -490,8 +587,24 @@ if (panel) {
             sortOrder: Number(f.sortOrder.value) || 0,
             active: f.active.checked,
         };
+        // Standards (3.16.1): checked before anything is saved.
+        const useDepartmentStandards = f.useDept.checked;
+        // On the department's standards the role keeps any own ways it had (unused).
+        const checkedWays = normalizeWays(useDepartmentStandards ? (formRole?.ways || []) : (ownEditor ? ownEditor.getWays() : []));
+        if (!useDepartmentStandards && !checkedWays.ok) {
+            showStatus(checkedWays.error);
+            f.save.disabled = false;
+            return;
+        }
         try {
-            await api(id ? `/api/crew-roles/${id}` : "/api/crew-roles", id ? "PUT" : "POST", body);
+            const saved = await api(id ? `/api/crew-roles/${id}` : "/api/crew-roles", id ? "PUT" : "POST", body);
+            const roleId = id || saved.id;
+            if (roleId) {
+                await api(`/api/department/roles/${roleId}/standards`, "PUT", {
+                    useDepartmentStandards,
+                    ways: checkedWays.ok ? checkedWays.ways : [],
+                });
+            }
             changed = true;
             form.classList.add("d-none");
             await load();
@@ -503,39 +616,69 @@ if (panel) {
         }
     });
 
-    document.querySelectorAll(".crew-roles-btn").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-            const b = /** @type {HTMLElement} */ (btn);
-            crew = b.dataset.id ? { id: Number(b.dataset.id), name: b.dataset.name || "", color: b.dataset.color || "" } : null;
-            titleEl.textContent = crew ? `Roles — ${crew.name}` : "Department-wide roles";
-            introEl.textContent = crew
-                ? `The seats on ${crew.name}'s shifts. Leads run a location and are the contact for the others; members can be split into as many roles as you need (Wand, Radio, Driver…). Each location's numbers per role are set in Timelines.`
-                : "Roles any crew can use, next to its own. A crew can give one of these its own duties text (open that crew's Roles).";
-            form.classList.add("d-none");
-            toDelete.clear();
-            statusEl.replaceChildren();
-            listEl.replaceChildren();
-            sharedEl.replaceChildren();
-            bootstrap.Modal.getOrCreateInstance(panel).show();
-            try {
-                await load();
-            } catch (err) {
-                showStatus(err instanceof Error ? err.message : String(err));
-            }
-        });
-    });
-
-    // Opened from the Scheduler (3.6.0): ?roles=<crew id> opens that crew's
-    // Roles box, ?roles=department the department-wide one.
-    const wanted = new URLSearchParams(window.location.search).get("roles");
-    if (wanted) {
-        const btn = wanted === "department"
-            ? document.querySelector(".crew-roles-btn:not([data-id]), .crew-roles-btn[data-id='']")
-            : document.querySelector(`.crew-roles-btn[data-id="${CSS.escape(wanted)}"]`);
-        /** @type {HTMLElement|null} */ (btn)?.click();
+    /**
+     * Open one section of the accordion: move the panel into it and load
+     * that crew's roles (or the department-wide ones).
+     *
+     * @param {HTMLElement} collapse  A .rs-roles-collapse element.
+     * @returns {Promise<void>}
+     */
+    async function openSection(collapse) {
+        const slot = collapse.querySelector(".rs-roles-slot");
+        if (!slot) return;
+        const id = collapse.dataset.crewId;
+        crew = id ? { id: Number(id), name: collapse.dataset.name || "", color: collapse.dataset.color || "" } : null;
+        introEl.textContent = crew
+            ? `The seats on ${crew.name}'s shifts. Leads run a location and are the contact for the others; members can be split into as many roles as you need (Wand, Radio, Driver…). Each location's numbers per role are set in Timelines.`
+            : "Roles any crew can use, next to its own. A crew can give one of these its own duties text (open that crew's section).";
+        form.classList.add("d-none");
+        toDelete.clear();
+        statusEl.replaceChildren();
+        listEl.replaceChildren();
+        sharedEl.replaceChildren();
+        slot.append(panel);
+        panel.hidden = false;
+        try {
+            await load();
+        } catch (err) {
+            showStatus(err instanceof Error ? err.message : String(err));
+        }
     }
 
-    panel.addEventListener("hidden.bs.modal", () => {
-        if (changed) window.location.reload();
+    document.querySelectorAll(".rs-roles-collapse").forEach((c) => {
+        c.addEventListener("show.bs.collapse", () => openSection(/** @type {HTMLElement} */ (c)));
     });
+
+    /**
+     * Show the Roles tab and open one crew's section.
+     *
+     * @param {string} key  A crew id, or "department" / "" for the department-wide roles.
+     * @returns {void}
+     */
+    function openCrew(key) {
+        const id = !key || key === "department" ? "department" : String(Number(key));
+        const collapse = document.getElementById(`rsCrew-${id}`);
+        if (!collapse) return;
+        const tabBtn = document.getElementById("deptTabRoles");
+        if (tabBtn && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+            window.history.replaceState(null, "", `${window.location.pathname}#roles`);
+        }
+        window.bootstrap?.Collapse.getOrCreateInstance(collapse, { toggle: false }).show();
+        collapse.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+
+    // The Crews tab's Roles buttons (crewsEditor.js) and the Scheduler's
+    // links (?roles=<crew id|department>, also via the old Crews address).
+    document.addEventListener("roles:open", (e) => openCrew(String(/** @type {CustomEvent} */ (e).detail?.crewId ?? "")));
+    const wanted = new URLSearchParams(window.location.search).get("roles");
+    if (wanted) window.addEventListener("load", () => openCrew(wanted));
+
+    // The department's standards changed: redraw the open section's summaries.
+    document.addEventListener("standards:department-saved", () => {
+        if (data && !panel.hidden) render();
+    });
+
+    // Role counts on the section headers (from the server, refreshed on load).
+    loadCounts();
 }

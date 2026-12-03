@@ -277,12 +277,12 @@
           "tourId": "locations"
         },
         {
-          "title": "Event Types",
-          "path": "/oversight/tools/timelines/event-types",
-          "description": "Manage shift categories used in scheduling — Ingress, Egress, Security, and more.",
+          "title": "Crews",
+          "path": "/oversight/tools/department#crews",
+          "description": "Your department's crews — the Scheduler's columns — and, on the next tab, their roles and who may serve in them.",
           "icon": "fa-solid fa-tags",
-          "permission": "eventTypes.manage",
-          "tourId": "timelines"
+          "permission": "department.manage",
+          "tourId": "departmentSettings"
         },
         {
           "title": "Crew Assignments",

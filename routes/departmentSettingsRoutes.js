@@ -15,6 +15,10 @@
  *                                     back-to-back gap (3.12.1) and whether
  *                                     scheduling needs a full account
  *                                     (3.14.0) (department.manage)
+ *   (3.16.1: also the Crews tab — the crew list, saved through the crew
+ *   routes in routes/oversightRoutes.js — and the Roles tab as one
+ *   accordion of the department's standards, department-wide roles and
+ *   each crew's roles.)
  *   PUT /api/department/standards     Save the department's standards (3.16.0,
  *                                     Roles tab) (department.manage)
  *   PUT /api/department/roles/:id/standards
@@ -46,6 +50,8 @@ import {
     saveDepartmentStandards,
     getRoleStandards,
     saveRoleStandards,
+    getSchedulerCategories,
+    getCrewRoles,
     T15_COMBINE_MAX_MINUTES,
     BACK_TO_BACK_MAX_GAP_MINUTES,
 } from "../lib/dbSync.js";
@@ -81,8 +87,8 @@ const SETUP_CARDS = Object.freeze([
         id: "crews",
         title: "Crews & Roles",
         icon: "fa-layer-group",
-        href: "/oversight/tools/timelines/event-types",
-        permissions: ["eventTypes.manage"],
+        href: "/oversight/tools/department#crews",
+        permissions: ["department.manage"],
         purpose: "Scheduler columns, crew colours and icons, and the seats on each crew's shifts.",
         count: (s) => ({
             value: s.crews,
@@ -189,7 +195,7 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                 const year = await getActiveYear();
                 const canMessages = sessionCan(req.session, "departments_own.messages.manage");
                 const [display, summary, t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount, messageRows,
-                    departmentWays, roleStandards] = await Promise.all([
+                    departmentWays, roleStandards, crews, crewRoleData] = await Promise.all([
                     getDepartmentDisplay(req.departmentId),
                     getDepartmentSetupSummary(year),
                     getT15CombineMinutes(req.departmentId),
@@ -198,6 +204,9 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                     canMessages ? getCustomMessages() : Promise.resolve([]),
                     getDepartmentStandards(),
                     getRoleStandards(),
+                    // Crews tab (3.16.1): the crew list moved from the Crews page.
+                    getSchedulerCategories(),
+                    getCrewRoles(),
                 ]);
                 /** @type {(key: string) => boolean} */
                 const can = typeof res.locals.can === "function" ? res.locals.can : () => false;
@@ -244,8 +253,13 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                     standardsData: {
                         ways: cleanWays(departmentWays),
                         roles: roleStandards.map((r) => ({ ...r, ways: cleanWays(r.ways) })),
-                        canEditRoles: can("eventTypes.manage"),
+                        // Roles tab (3.16.1): every crew gets a section, roles or not.
+                        crews: crews.map((c) => ({ id: c.id, name: c.name, color: c.color || null, active: !!c.active })),
+                        canEditRoles: true,
                     },
+                    // Crews tab (3.16.1): views/partials/crewsPanel.ejs.
+                    eventTypes: crews,
+                    crewRoles: crewRoleData.roles,
                 });
             } catch (err) {
                 logError("[GET /oversight/tools/department]", err);

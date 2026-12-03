@@ -1,0 +1,161 @@
+<%#
+  Crews (3.16.1): the Add / Edit Crew form and the Schedule Access box, for
+  Department Settings → Crews. Kept outside the tabs so a hidden tab can't
+  hide them. Script: /js/crewsEditor.js. Needs can().
+%>
+
+<%# Add / Edit Category modal %>
+<div class="modal fade" id="etFormPanel" tabindex="-1" aria-labelledby="etFormTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-secondary text-white">
+        <h5 class="modal-title fw-semibold" id="etFormTitle">Add Crew</h5>
+        <button type="button" class="btn-close btn-close-white" id="etFormClose" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="etEditId" />
+        <div class="row g-3">
+          <div class="col-12 col-md-3 d-none" id="etDeptKeyWrap">
+            <label for="etDeptKey" class="form-label small">Machine Key <span class="text-danger">*</span></label>
+            <input type="text" id="etDeptKey" class="form-control font-monospace" maxlength="50" placeholder="e.g. lots_and_garages" />
+            <div class="form-text">Stable identifier — cannot be changed later.</div>
+          </div>
+          <div class="col-12 col-md-5">
+            <label for="etName" class="form-label small">Display Name <span class="text-danger">*</span></label>
+            <input type="text" id="etName" class="form-control" maxlength="100" placeholder="e.g. Lots and Garages" />
+          </div>
+          <%# Short label (3.3.0): shown where the name is too long —
+              Scheduler badges and column buttons, Crew Assignments, Conflict Grid. %>
+          <div class="col-12 col-md-3">
+            <label for="etShortLabel" class="form-label small">Short Label</label>
+            <input type="text" id="etShortLabel" class="form-control" maxlength="12" placeholder="e.g. L&amp;G" />
+            <div class="form-text">Blank = first 4 letters of the name.</div>
+          </div>
+          <%# Icon (3.7.0): shown before the crew's name in the Scheduler,
+              crew chips, Crew Assignments and reports. Picker from /js/iconPicker.js. %>
+          <div class="col-12 col-md-4">
+            <span class="form-label small d-block" id="etIconLabel">Icon</span>
+            <div id="etIconPicker" role="group" aria-labelledby="etIconLabel"></div>
+            <div class="form-text">Shown before the name. Optional.</div>
+          </div>
+          <div class="col-12 col-md-2">
+            <label for="etColor" class="form-label small">Color</label>
+            <input type="color" id="etColor" class="form-control form-control-color w-100" value="#6c757d" />
+          </div>
+          <div class="col-12 col-md-2">
+            <label for="etSortOrder" class="form-label small">Sort Order</label>
+            <input type="number" id="etSortOrder" class="form-control" min="0" max="99" value="0" />
+          </div>
+          <div class="col-12 col-md-2 d-flex align-items-end d-none" id="etActiveWrap">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="etActive" checked />
+              <label class="form-check-label small" for="etActive">Active</label>
+            </div>
+          </div>
+        </div>
+        <%# Texts and schedules (3.10.0 texts, 3.11.0 schedules; TODO #3/#4/#5): per crew; edit only. %>
+        <div id="etRemindersWrap" class="d-none mt-4">
+          <h3 class="h6 fw-semibold mb-1">Texts and schedules</h3>
+          <p class="small text-muted mb-2">What this crew's volunteers get in their texts and see on their schedules. Neighbouring shifts are the shifts at the same location on this crew that end exactly when theirs starts, or start exactly when theirs ends. Phones of people who turned sharing off in My Account aren't shown; leads' always are.</p>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="etSmsMeetup" />
+                <label class="form-check-label small" for="etSmsMeetup">Meet-up point in the 15-minute and end-of-shift texts</label>
+              </div>
+              <div class="form-text">The end-of-shift text gives the next shift's meet-up point (the hand-off).</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="etNeighbours" />
+                <label class="form-check-label small" for="etNeighbours">Neighbouring shifts' contacts in texts</label>
+              </div>
+              <div class="form-text">15-minute text: who they relieve (or the first-shift line). End-of-shift text: who relieves them.</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="etPageNeighbours" />
+                <label class="form-check-label small" for="etPageNeighbours">Neighbouring shifts' contacts on schedules</label>
+              </div>
+              <div class="form-text">Dashboard, My Schedule and the schedule text / email: who works with them, before them and after them (or the first / last-shift line).</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="etEndOn" />
+                <label class="form-check-label small" for="etEndOn">End-of-shift reminder</label>
+              </div>
+              <div class="input-group input-group-sm et-end-minutes mt-1">
+                <input type="number" id="etEndMinutes" class="form-control" min="1" max="60" step="1"
+                       inputmode="numeric" value="10" aria-label="Minutes before the shift ends" />
+                <span class="input-group-text">minutes before the end</span>
+              </div>
+              <div class="form-text">Not sent to someone who stays on for the next shift at the same location. Nobody after them: the last-shift line.</div>
+            </div>
+            <% if (can('crews_all.messages.manage') || can('crews_own.messages.manage')) { %>
+              <div class="col-12 col-md-6">
+                <span class="small d-block">Wording</span>
+                <a href="/oversight/tools/crew-messages" id="etMessagesLink" class="btn btn-outline-secondary btn-sm mt-1">
+                  <i class="fa-solid fa-comment-sms me-1" aria-hidden="true"></i>Edit this crew's messages
+                </a>
+              </div>
+            <% } %>
+          </div>
+        </div>
+        <%# Scheduler (3.12.0, TODO #1): per crew; edit only. %>
+        <div id="etSchedulingWrap" class="d-none mt-4">
+          <h3 class="h6 fw-semibold mb-1">Scheduler</h3>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="etLongStretch" class="form-label small mb-1">Long-stretch warning</label>
+              <div class="input-group input-group-sm et-end-minutes">
+                <input type="number" id="etLongStretch" class="form-control" min="0" max="24" step="1"
+                       inputmode="numeric" value="6" aria-describedby="etLongStretchHelp" />
+                <span class="input-group-text">hours</span>
+              </div>
+              <div class="form-text" id="etLongStretchHelp">The Scheduler warns when someone's back-to-back shifts on this crew run longer than this without a real break (the back-to-back gap is in Department Settings). 0 = no limit, for crews whose shifts run long on purpose.</div>
+            </div>
+          </div>
+        </div>
+        <div id="etFormStatus" class="mt-3"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="etCancelBtn" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="etSaveBtn">
+          <i class="fa-solid fa-floppy-disk me-1"></i>Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Access Management Modal %>
+<div class="modal fade" id="etAccessPanel" tabindex="-1" aria-labelledby="etAccessTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-semibold" id="etAccessTitle">Schedule Access</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-4">Volunteers listed here can view this restricted schedule. OVERSEER+ always has access regardless of grants.</p>
+        <div class="mb-4">
+          <label for="etAccessSearch" class="form-label small fw-semibold">Grant Access to Volunteer</label>
+          <div class="d-flex gap-2 align-items-start">
+            <div class="et-access-search-wrap flex-grow-1">
+              <input type="text" id="etAccessSearch" class="form-control" placeholder="Type a name to search…" autocomplete="off" />
+              <div id="etAccessDropdown" class="et-access-dropdown"></div>
+            </div>
+            <button type="button" class="btn btn-danger" id="etAccessGrantBtn" disabled>
+              <i class="fa-solid fa-plus me-1"></i>Grant
+            </button>
+          </div>
+        </div>
+        <p class="small fw-semibold mb-2">Current Access Grants</p>
+        <div id="etAccessGranteeList">
+          <p class="text-muted small" id="etAccessEmpty">No volunteers granted access yet.</p>
+        </div>
+        <div id="etAccessStatus" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>

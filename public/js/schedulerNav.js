@@ -54,13 +54,14 @@ export function timelinesShiftHref({ dayId, shiftId, assignmentId = null, open }
 }
 
 /**
- * The Crews page with a crew's Roles box open (crewRoles.js ?roles=).
+ * Department Settings → Roles with a crew's section open (crewRoles.js
+ * ?roles=; 3.16.1, was the Crews page's Roles box).
  *
  * @param {number} crewId
  * @returns {string}
  */
 export function crewRolesHref(crewId) {
-  return `/oversight/tools/timelines/event-types?roles=${encodeURIComponent(String(crewId))}`;
+  return `/oversight/tools/department?roles=${encodeURIComponent(String(crewId))}#roles`;
 }
 
 /**

@@ -2645,39 +2645,21 @@ export function oversightRouter({
 
   /**
    * GET /oversight/tools/timelines/event-types
-   * Render scheduler categories management page.
-   * URL kept for backward-compat until Phase 6 UI rename.
+   * The Crews page moved to Department Settings → Crews in 3.16.1; old
+   * links and bookmarks land there. ?roles=<crew id|department> (the
+   * Scheduler's Roles links before 3.16.1) opens the Roles tab on that crew.
    */
   router.get(
     "/oversight/tools/timelines/event-types",
     requireAuth,
-    requirePermission("eventTypes.manage"),
-    csrfProtection,
-    async (req, res) => {
-      try {
-        const [schedulerCategories, crewRoleData] = await Promise.all([
-          getSchedulerCategories(),
-          getCrewRoles(),
-        ]);
-        return res.render("authentication_and_accounts/timelines", {
-          csrfToken: req.csrfToken(),
-          view: "event-types",
-          eventTypes: schedulerCategories,
-          crewRoles: crewRoleData.roles,
-          conventionDays: [],
-          timeline: [],
-          year: await getActiveYear(),
-          currentYear: await getActiveYear(),
-          selectedDay: null,
-          locationsTasks: [],
-        });
-      } catch (err) {
-        (logError || console.error)(
-          "timelines/scheduler-categories GET error:",
-          err,
-        );
-        return res.errorPage(500, "Server error");
-      }
+    requirePermission("department.manage"),
+    (req, res) => {
+      const roles = typeof req.query.roles === "string" ? req.query.roles.slice(0, 20) : "";
+      return res.redirect(
+        roles
+          ? `/oversight/tools/department?roles=${encodeURIComponent(roles)}#roles`
+          : "/oversight/tools/department#crews",
+      );
     },
   );
 
@@ -2689,7 +2671,7 @@ export function oversightRouter({
   router.post(
     "/oversight/tools/timelines/event-types",
     requireAuth,
-    requirePermission("eventTypes.manage"),
+    requirePermission("department.manage"),
     csrfProtection,
     async (req, res) => {
       const { dept_key, name, short_label, color, icon, sort_order } = req.body || {};
@@ -2731,7 +2713,7 @@ export function oversightRouter({
   router.put(
     "/oversight/tools/timelines/event-types/:id",
     requireAuth,
-    requirePermission("eventTypes.manage"),
+    requirePermission("department.manage"),
     csrfProtection,
     async (req, res) => {
       const id = Number(req.params.id);
@@ -2854,12 +2836,12 @@ export function oversightRouter({
    * role editor offers as a requirement: the department's active positions
    * and the permissions a department can give, by category.
    *
-   * @requires eventTypes.manage permission
+   * @requires department.manage permission (3.16.1; was eventTypes.manage)
    */
   router.get(
     "/api/crew-roles",
     requireAuth,
-    requirePermission("eventTypes.manage"),
+    requirePermission("department.manage"),
     async (req, res) => {
       try {
         const [{ roles, overrides }, positions] = await Promise.all([
@@ -2900,13 +2882,13 @@ export function oversightRouter({
    *         requiredPositionId, defaultCount, color|null, sortOrder, active }
    * Response: { success, id } or 400 { success: false, error }.
    *
-   * @requires eventTypes.manage permission
+   * @requires department.manage permission (3.16.1; was eventTypes.manage)
    */
   for (const [method, path] of [["post", "/api/crew-roles"], ["put", "/api/crew-roles/:id"]]) {
     router[method](
       path,
       requireAuth,
-      requirePermission("eventTypes.manage"),
+      requirePermission("department.manage"),
       csrfProtection,
       async (req, res) => {
         const id = method === "put" ? Number(req.params.id) : null;
@@ -2934,12 +2916,12 @@ export function oversightRouter({
    * Body: { ids: number[] }
    * Response: { success, removed, hidden, kept: [{ id, name, reason }] }
    *
-   * @requires eventTypes.manage permission
+   * @requires department.manage permission (3.16.1; was eventTypes.manage)
    */
   router.post(
     "/api/crew-roles/delete",
     requireAuth,
-    requirePermission("eventTypes.manage"),
+    requirePermission("department.manage"),
     csrfProtection,
     async (req, res) => {
       const ids = Array.isArray(req.body?.ids)
@@ -2963,12 +2945,12 @@ export function oversightRouter({
    * clears it (the role's own text is used).
    * Body: { duties: string }
    *
-   * @requires eventTypes.manage permission
+   * @requires department.manage permission (3.16.1; was eventTypes.manage)
    */
   router.put(
     "/api/crew-roles/:id/overrides/:categoryId",
     requireAuth,
-    requirePermission("eventTypes.manage"),
+    requirePermission("department.manage"),
     csrfProtection,
     async (req, res) => {
       const roleId = Number(req.params.id);

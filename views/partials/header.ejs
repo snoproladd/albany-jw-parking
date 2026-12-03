@@ -52,7 +52,7 @@
           const navConvention   = has('lessons.submit');
           const navReports      = has('volunteers.viewReports');
           const navSigns        = hasAny('signs.view', 'signs.manage');
-          const navScheduling   = hasAny('shifts.manage', 'locations.manage', 'rendezvous.manage', 'eventTypes.manage',
+          const navScheduling   = hasAny('shifts.manage', 'locations.manage', 'rendezvous.manage', 'department.manage',
                                          'crews.assign', 'scheduler.use', 'scheduler.manageRules',
                                          'alerts.manageShiftAlerts', 'alerts.manageCapacityAlerts');
           const navAttendance   = hasAny('attendance.checkIn', 'attendance.viewReports');
@@ -387,8 +387,8 @@
                           <i class="fa-solid fa-map-pin"></i>Locations
                         </a></li>
                       <% } %>
-                      <% if (has('eventTypes.manage')) { %>
-                        <li><a class="ot-nav-item" href="/oversight/tools/timelines/event-types">
+                      <% if (has('department.manage')) { %>
+                        <li><a class="ot-nav-item" href="/oversight/tools/department#crews">
                           <i class="fa-solid fa-tags"></i>Crews
                         </a></li>
                       <% } %>

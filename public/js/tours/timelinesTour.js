@@ -1,9 +1,9 @@
 /**
  * @fileoverview timelinesTour.js
- * Shepherd.js mini-tours for the Timelines and Crews (formerly Event Types) pages.
+ * Shepherd.js mini-tours for the Timelines page. (The Crews tour moved to
+ * departmentSettingsTour.js in 3.16.1, with the crews.)
  *
- * Three tour paths:
- *   event-types        — /oversight/tools/timelines/event-types
+ * Two tour paths:
  *   timelines-days     — /oversight/tools/timelines (no day open)
  *   timelines-sessions — /oversight/tools/timelines?dayId=X
  *
@@ -79,73 +79,6 @@ function closeTourModal(modalId) {
         el.classList.remove('tour-preview');
         bootstrap.Modal.getInstance(el)?.hide();
     }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Crews tour (the Event Types view; renamed Crews in 3.3.0)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Tour for the Crews view (/oversight/tools/timelines/event-types).
- *
- * @returns {Shepherd.Tour}
- */
-function buildEventTypesTour() {
-    const tour     = createTour();
-    const hasTypes = !!document.querySelector('table.table-hover.align-middle');
-
-    tour.addStep({
-        id: 'et-welcome',
-        title: 'Crews — the first step',
-        text: 'Crews are what every shift belongs to — each one is a column in the Scheduler, and people are put on crews on Crew Assignments. Set them up here first. The colour you choose shows on every shift, crew badge and chip for that crew across the app.',
-        buttons: startButtons(tour),
-    });
-
-    tour.addStep({
-        id: 'et-add',
-        title: 'Add a crew',
-        text: 'This button opens the add form. Click <strong>Next</strong> and the tour will open it for you.',
-        attachTo: { element: '#etAddBtn', on: 'bottom' },
-        buttons: navButtons(tour),
-    });
-
-    tour.addStep({
-        id: 'et-form',
-        title: 'Crew form',
-        text: 'A new crew needs a <strong>Machine Key</strong> (fixed once saved) and a <strong>Display Name</strong>. Add a <strong>Short Label</strong> (e.g. L&amp;G) for badges and tight spaces, an <strong>Icon</strong> (shown before the crew\'s name in the Scheduler, crew chips, Crew Assignments and schedules), a <strong>Color</strong> and a <strong>Sort Order</strong>. When editing a crew, an <strong>Active</strong> toggle appears — make crews you no longer use inactive rather than deleting them, to keep their history.',
-        attachTo: { element: '#etFormPanel .modal-dialog', on: 'right' },
-        beforeShowPromise() { return clickToOpenModal('#etAddBtn', 'etFormPanel'); },
-        when: { hide() { closeTourModal('etFormPanel'); } },
-        buttons: hasTypes ? navButtons(tour) : finishButtons(tour),
-    });
-
-    if (hasTypes) {
-        tour.addStep({
-            id: 'et-table',
-            title: 'Your crews',
-            text: 'Each row shows the colour, icon, name with its short label, order, the crew\'s <strong>roles</strong> (short labels), status and schedule visibility. Inactive crews are hidden from the shift builder and every crew list, but their history is kept.',
-            attachTo: { element: 'table.table-hover.align-middle', on: 'top' },
-            buttons: navButtons(tour),
-        });
-
-        tour.addStep({
-            id: 'et-edit',
-            title: 'Edit a crew',
-            text: 'The pen icon on any row opens the same form, filled in with that crew\'s details. Changes apply straight away everywhere the crew appears. When editing, <strong>Texts and schedules</strong> sets what the crew\'s volunteers get in their texts and see on their schedules: the meet-up point in the 15-minute and end-of-shift texts, an <strong>end-of-shift reminder</strong> (minutes before the end), the contacts of the neighbouring shifts at the same location in texts — who they relieve and who relieves them — and on their schedules (with, before and after them). <strong>Edit this crew\'s messages</strong> opens Crew Messages for the wording.',
-            attachTo: { element: '.et-edit-btn', on: 'left' },
-            buttons: navButtons(tour),
-        });
-
-        tour.addStep({
-            id: 'et-roles',
-            title: 'Roles',
-            text: 'The tag icon opens the crew\'s <strong>roles</strong> — the seats on its shifts. Each has a name and a short label (used in texts), a tier (<strong>lead</strong> runs a location and is the contact for the others, <strong>assistant</strong> is second in charge, <strong>member</strong> is everyone else — split members into as many roles as you need), duties, and optionally what it <strong>needs</strong>: a permission or a position. The Scheduler won\'t seat someone without it. <strong>Department Roles</strong> (top) are roles any crew can use.',
-            attachTo: { element: '.crew-roles-btn[data-id]:not([data-id=""])', on: 'left' },
-            buttons: finishButtons(tour),
-        });
-    }
-
-    return tour;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -387,16 +320,15 @@ function buildTimelinesSessionsTour() {
 /**
  * Detects which timeline view is currently rendered.
  *
- * @returns {'event-types'|'timelines-sessions'|'timelines-days'}
+ * @returns {'timelines-sessions'|'timelines-days'}
  */
 function detectView() {
-    if (document.getElementById('etAddBtn')) return 'event-types';
     if (document.getElementById('addSessionBtn')) return 'timelines-sessions';
     return 'timelines-days';
 }
 
 /**
- * Attaches the tour trigger to #tourTriggerBtn on the Timelines and Crews pages.
+ * Attaches the tour trigger to #tourTriggerBtn on the Timelines page.
  *
  * @returns {void}
  */
@@ -406,11 +338,9 @@ export function initTimelinesTour() {
 
   const buildFn = () => {
     const view = detectView();
-    return view === "event-types"
-      ? buildEventTypesTour()
-      : view === "timelines-sessions"
-        ? buildTimelinesSessionsTour()
-        : buildTimelinesDaysTour();
+    return view === "timelines-sessions"
+      ? buildTimelinesSessionsTour()
+      : buildTimelinesDaysTour();
   };
 
   btn.addEventListener("click", () => {

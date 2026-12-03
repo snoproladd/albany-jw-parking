@@ -3,6 +3,29 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.1] — 2026-12-03
+
+Crews and roles move into Department Settings. No migration.
+
+### Changed
+- **Department Settings → Crews** (new tab): the crew list, Add / Edit
+  Crew and Schedule Access, moved from the Crews page
+  (`views/partials/crewsPanel.ejs`, `crewsModals.ejs`,
+  `public/js/crewsEditor.js`, split out of `timelines.js`). The old address
+  `/oversight/tools/timelines/event-types` redirects here (with `?roles=` to
+  the Roles tab). Tools card, Tools menu, Timelines' Manage Crews and the
+  site map point here.
+- **Department Settings → Roles** is one accordion: the department's
+  standards, then department-wide roles and **every** crew (crews with no
+  roles yet are listed too). Roles are added and edited in place, standards
+  included (`views/partials/rolesPanel.ejs`, `public/js/crewRoles.js`); the
+  roles box is gone. A crew row's Roles button and the Scheduler's Roles
+  links open that crew's section.
+- Crews and roles need **`department.manage`** (was `eventTypes.manage`;
+  that key is no longer used by any route and will be retired).
+- Tours: a **Department Settings** tour (tabs, crews, roles) replaces the
+  Crews tour.
+
 ## [3.16.0] — 2026-12-03
 
 Role standards: who may serve in each role (TODO #9, last part). Migration:
