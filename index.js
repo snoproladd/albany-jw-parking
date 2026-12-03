@@ -67,6 +67,7 @@ import { countsRouter } from "./routes/countsRoutes.js";
 import { systemVariablesRouter } from "./routes/systemVariablesRoutes.js";
 import { departmentSettingsRouter } from "./routes/departmentSettingsRoutes.js";
 import { accountUpgradeRouter } from "./routes/accountUpgradeRoutes.js";
+import { recruitsRouter } from "./routes/recruitsRoutes.js";
 import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
@@ -857,6 +858,13 @@ let mapsSyncHandle = null;
           // 3.14.0: the basic-account switch and the consent message.
           isBasicAccountsEnabled: db.isBasicAccountsEnabled,
           getVolunteerIdByRegistrationId: db.getVolunteerIdByRegistrationId,
+          // 3.15.0: /join, the department question and Ask to join.
+          isRequestChainYear: db.isRequestChainYear,
+          getJoinableDepartments: db.getJoinableDepartments,
+          isBlockedFromDepartment: db.isBlockedFromDepartment,
+          openVolunteerRequest: db.openVolunteerRequest,
+          hasDepartmentForYear: db.hasDepartmentForYear,
+          hasRequestOrMembership: db.hasRequestOrMembership,
         },
         INCOMPATIBILITIES,
         logError,
@@ -1005,6 +1013,7 @@ app.use("/", systemVariablesRouter({
 app.use("/", positionsRouter({ csrfProtection, logError }));
 app.use("/", departmentSettingsRouter({ csrfProtection, logError }));
 app.use("/", accountUpgradeRouter({ csrfProtection, logError, senders: accountSenders }));
+app.use("/", recruitsRouter({ csrfProtection, logError }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));

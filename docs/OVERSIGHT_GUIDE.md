@@ -2532,6 +2532,43 @@ the conflict grid and the drag-and-drop scheduler.
 
 ## 8. Decently Sync
 
+### Recruits *(3.15.0)*
+
+**Path:** Tools → Recruits & Decently → Recruits
+
+From the year in the `recruits.first_year` setting (2027), nobody is active
+in a department until the department **confirms** them, every year,
+returning volunteers included. Each person has one **request** per
+department per year. It starts when they answer **Yes** or **Maybe** to a
+recruitment campaign, sign up with your department's link or choose your
+department on the sign-up page ("Which department invited you?", after
+email and password), ask to join while signed in, or you re-invite them.
+
+**Your department** (`department.approveVolunteers`):
+- **Step 1 · Asked to serve** — **Approve** or **Decline** (or **Approve
+  all**). Approved requests go out on your next **Export for Decently**.
+- **With Volunteer Services** and the list after it — waiting; nothing to do.
+- **Step 5 · Approved — confirm** — after the Decently file comes back
+  (**Import Decently file**), **Confirm** makes them active this year
+  (**Confirm all** skips anyone whose answer is still Maybe). **Decline**
+  takes them off for the year, and they can't ask again until you
+  **Re-invite** them.
+- **Not approved** — **Send again** when Volunteer Services declined.
+- **Copy sign-up link** — your `/join/<department>` link.
+- Anyone declined for the year is on no schedule and no email or text list.
+
+**Volunteer Services** (`departments.approveVolunteers`) sees every
+department's requests waiting on the convention, one row per person. With
+several departments, **Approve** and **Decline** open a list of those
+departments, none ticked. The **Unassigned** list shows people who signed up
+with no department (show only). Until the app replaces Decently, the
+Decently files do the same job.
+
+**Decently history** lists every export and import (who, when, the file and
+the counts). Open one to search it or download it as CSV, or **Compare** an
+export with an import: sent and approved, sent but not returned, returned
+but never sent, and not in the app.
+
 Every volunteer — new or returning — must be sent to Decently and approved
 there each convention year before they can be scheduled. When a new year
 starts, everyone's export and approval flags are reset.

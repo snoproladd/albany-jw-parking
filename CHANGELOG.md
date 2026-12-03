@@ -3,6 +3,49 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.15.0] — 2026-12-03
+
+Recruits: yearly requests to serve, department by department (TODO #9,
+second part). Migration: `scripts/migrations/volunteer_requests.sql` (run
+before deploying; needs `account_switches.sql`). Applies from the year in
+the `recruits.first_year` convention setting (2027); earlier years keep the
+previous Decently behaviour.
+
+### Added
+- **Requests** (`volunteer_requests`): one per person, department and year.
+  A person serves in a department for a year only when the department
+  **confirms** their request after the department and convention reviews.
+  Requests come from a Yes or Maybe to a recruitment campaign, a sign-up, a
+  re-invite or "Ask to join". Maybes can't be confirmed until they say Yes.
+- **Recruits** page (Tools → Recruits & Decently):
+  - department view (`department.approveVolunteers`): approve or decline who
+    asked (Approve all), confirm or decline who came back approved
+    (Confirm all), send again, re-invite, the department's sign-up link, and
+    the Decently export and import;
+  - Volunteer Services view (`departments.approveVolunteers`): every
+    department's requests waiting on the convention, with a department menu
+    for people several departments asked for, and the unassigned pool
+    (show only);
+  - a "waiting on you" badge on the Tools card.
+- **Sign-up**: `/join/<department>` links, a required "Which department
+  invited you?" step after email and password, and "Ask to join" for people
+  already signed in. In request years a new sign-up no longer joins Parking
+  automatically.
+- **Decently log** (`decently_runs`, `decently_run_people`): every export and
+  import with who ran it, the file, counts and each person's result; history
+  with search, CSV download and an export-against-import comparison.
+- **Campaign Center**: non-recruitment campaigns leave out inactive volunteers
+  unless **Include inactive volunteers** is ticked; anyone declined for the
+  year is on no list.
+- Permissions `department.approveVolunteers` (given to positions with
+  `department.manage`) and `departments.approveVolunteers` (Volunteer
+  Services; given with `departments.runDecentlyForAll`).
+
+### Changed
+- In request years the Decently export sends the requests the department
+  approved, and the import answers requests instead of activating anyone;
+  a Maybe turning to Yes no longer activates anyone either.
+
 ## [3.14.0] — 2026-12-03
 
 Accounts (TODO #9, first part) and the phone-sharing consent message

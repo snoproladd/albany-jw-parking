@@ -405,6 +405,14 @@
                             <span class="text-muted small fw-normal ms-1">— Yes and Maybe replies go to the Decently export</span>
                         </label>
                     </div>
+                    <%# 3.15.0: other campaigns go to this year's active volunteers unless ticked. %>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" id="mcIncludeInactive" />
+                        <label class="form-check-label" for="mcIncludeInactive">
+                            Include inactive volunteers
+                            <span class="text-muted small fw-normal ms-1">— recruitment campaigns always include them</span>
+                        </label>
+                    </div>
                 </div>
 
                 <%# ── Response config builder (shown when response needed is checked) ── %>
@@ -774,4 +782,4 @@
     <script type="module" src="/js/tours/campaignTour.js"></script>
 
 </body>
-</html>
+</html>

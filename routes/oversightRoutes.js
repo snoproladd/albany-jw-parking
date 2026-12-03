@@ -29,6 +29,12 @@ import {
   getActiveCrews,
   getBackToBackGapMinutes,
   getScheduleRequiresAccount,
+  isRequestChainYear,
+  getRequestExportRows,
+  applyRequestImport,
+  getSentRequestVolunteerIds,
+  logDecentlyRun,
+  markRequestsSentToCongregation,
   getCustomMessages,
   getIncompleteDraftVolunteers,
   getRegisteredVolunteers,
@@ -1605,7 +1611,22 @@ export function oversightRouter({
     async (req, res) => {
       try {
         const exportYear = await getActiveYear();
-        const rows = await getDecentlyExportRows(exportYear);
+        // 3.15.0: from recruits.first_year the department's approved
+        // requests (Recruits step 1) are what goes to Decently.
+        const chain = await isRequestChainYear(exportYear);
+        const rows = chain
+          ? await getRequestExportRows(exportYear)
+          : await getDecentlyExportRows(exportYear);
+
+        if (rows.length === 0 && chain) {
+          return res.redirect(
+            "/oversight/tools/decently-export?error=" +
+              encodeURIComponent(
+                `Nobody to send — approve people on Recruits (step 1) first. ` +
+                  `Only requests you approved for ${exportYear} go to Decently.`,
+              ),
+          );
+        }
 
         if (rows.length === 0) {
           const flagged = await countRecruitmentBatches(exportYear);
@@ -1664,8 +1685,25 @@ export function oversightRouter({
             .replace(/^-|-$/g, "") || `department-${departmentId}`;
         const filename = `DecentlyExport_${deptSlug}_${conventionToday()}.csv`;
 
-        // Cache CSV + IDs in session until download or session end
-        req.session.decentlyCache = { csv, ids, filename, departmentId };
+        // Cache CSV + IDs in session until download or session end. The
+        // people are kept too, for the Decently log (3.15.0).
+        req.session.decentlyCache = {
+          csv,
+          ids,
+          filename,
+          departmentId,
+          year: exportYear,
+          chain,
+          people: rows.map((r) => ({
+            volunteerId: r.id,
+            firstName: r.firstName || null,
+            lastName: r.lastName || null,
+            email: r.email || null,
+            phone: r.phone || null,
+            congregation: r.congregation || null,
+            outcome: "sent",
+          })),
+        };
 
         return res.redirect("/oversight/tools/decently-export");
       } catch (err) {
@@ -1709,12 +1747,33 @@ export function oversightRouter({
       // Clear cache before sending so a refresh doesn't re-download
       req.session.decentlyCache = null;
 
-      // Mark as exported in DB
+      // Mark as exported in DB: for request years (3.15.0) the requests go
+      // to "with the congregation"; before that, the memberships' flag.
+      const by = req.session.userEmail || "admin";
       try {
-        await markDecentlyExported(ids);
+        if (cached.chain) {
+          await markRequestsSentToCongregation(cached.year, ids, by);
+        } else {
+          await markDecentlyExported(ids);
+        }
       } catch (err) {
         (logError || console.error)("markDecentlyExported error:", err);
         // Non-fatal — still send the file, log the failure
+      }
+
+      // Decently log (3.15.0): every export, every year.
+      try {
+        await logDecentlyRun({
+          year: cached.year ?? (await getActiveYear()),
+          kind: "export",
+          runBy: by,
+          fileName: filename,
+          people: Array.isArray(cached.people)
+            ? cached.people
+            : ids.map((id) => ({ volunteerId: id, outcome: "sent" })),
+        });
+      } catch (err) {
+        (logError || console.error)("decently-export log error:", err);
       }
 
       res.setHeader("Content-Type", "text/csv");
@@ -1767,7 +1826,7 @@ export function oversightRouter({
     csrfProtection,
     decentlyDepartmentContext,
     async (req, res) => {
-      const { rows } = req.body || {};
+      const { rows, fileName } = req.body || {};
 
       if (!Array.isArray(rows) || rows.length === 0) {
         return res
@@ -1776,12 +1835,19 @@ export function oversightRouter({
       }
 
       try {
+        // 3.15.0: for request years the file answers this year's requests.
+        // Anyone can be in it (people asking to join are not members yet),
+        // so everyone is matched; "not in the file" is the people sent.
+        const importYear = await getActiveYear();
+        const chain = await isRequestChainYear(importYear);
+        const sentIds = chain ? new Set(await getSentRequestVolunteerIds(importYear)) : null;
+
         // Volunteer Services matches against everyone, so a person who
         // already serves in another department is matched (and joins this
         // one on apply) instead of being created again. Department admins
         // match only their own members, as before.
         const dbVolunteers = await getVolunteersForImportMatch({
-          allPeople: res.locals.decently.canPick,
+          allPeople: res.locals.decently.canPick || chain,
         });
 
         /**
@@ -1879,10 +1945,23 @@ export function oversightRouter({
           }
         }
 
-        // This department's members not matched to any CSV row
-        const unmatchedDb = dbVolunteers.filter(
-          (v) => v.is_member && !matchedDbIds.has(v.id),
+        // This department's members not matched to any CSV row (request
+        // years: the people sent to the congregation and not in the file).
+        const unmatchedDb = dbVolunteers.filter((v) =>
+          !matchedDbIds.has(v.id) && (chain ? sentIds.has(v.id) : v.is_member),
         );
+
+        // Kept for the Decently log when the import is applied (3.15.0).
+        req.session.decentlyImportLog = {
+          departmentId: res.locals.decently.departmentId,
+          year: importYear,
+          chain,
+          fileName: typeof fileName === "string" ? fileName.slice(0, 260) : null,
+          fileRows: Object.fromEntries(
+            matched.map((m) => [m.dbMatch.id, m.csvRow]),
+          ),
+          notInApp: unmatchedCsv,
+        };
 
         return res.json({
           success: true,
@@ -1929,13 +2008,83 @@ export function oversightRouter({
       }
 
       try {
-        const { activated, deactivated, heldMaybe, heldDisapproved, joined } =
-          await applyDecentlyImport(
-            matchedIds.map(Number).filter(Boolean),
-            inactiveIds.map(Number).filter(Boolean),
-            req.session.userEmail || "admin",
-            { allowJoin: res.locals.decently.canPick },
-          );
+        const by = req.session.userEmail || "admin";
+        const matched = matchedIds.map(Number).filter(Boolean);
+        const inactive = inactiveIds.map(Number).filter(Boolean);
+        const snapshot =
+          req.session.decentlyImportLog?.departmentId === res.locals.decently.departmentId
+            ? req.session.decentlyImportLog
+            : null;
+        req.session.decentlyImportLog = null;
+        const importYear = snapshot?.year ?? (await getActiveYear());
+        const chain = snapshot ? snapshot.chain : await isRequestChainYear(importYear);
+
+        // 3.15.0: request years — the file moves requests, nobody is
+        // activated (the department confirms on Recruits).
+        let activated = 0, deactivated = 0, heldMaybe = 0, heldDisapproved = 0, joined = 0;
+        let approvedIds = matched;
+        let notApprovedIds = inactive;
+        if (chain) {
+          const r = await applyRequestImport(importYear, matched, by);
+          approvedIds = r.approved;
+          notApprovedIds = r.notApproved;
+        } else {
+          ({ activated, deactivated, heldMaybe, heldDisapproved, joined } =
+            await applyDecentlyImport(matched, inactive, by, {
+              allowJoin: res.locals.decently.canPick,
+            }));
+        }
+
+        // Decently log (3.15.0).
+        try {
+          /**
+           * Split a file row's full name for the log.
+           * @param {string} name
+           * @returns {{ firstName: string|null, lastName: string|null }}
+           */
+          const splitName = (name) => {
+            const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+            return { firstName: parts[0] || null, lastName: parts.slice(1).join(" ") || null };
+          };
+          const fileRows = snapshot?.fileRows || {};
+          const people = [
+            ...approvedIds.map((id) => {
+              const row = fileRows[id] || {};
+              return { volunteerId: id, ...splitName(row.name), email: row.email || null,
+                       phone: row.phone || null, congregation: row.congregation || null,
+                       outcome: "approved" };
+            }),
+            ...notApprovedIds.map((id) => ({ volunteerId: id, outcome: "not_approved" })),
+            ...(snapshot?.notInApp || []).map((row) => ({
+              volunteerId: null, ...splitName(row.name), email: row.email || null,
+              phone: row.phone || null, congregation: row.congregation || null,
+              outcome: "not_in_app",
+            })),
+          ];
+          await logDecentlyRun({
+            year: importYear,
+            kind: "import",
+            runBy: by,
+            fileName: snapshot?.fileName || null,
+            people,
+          });
+        } catch (err) {
+          (logError || console.error)("decently-import log error:", err);
+        }
+
+        if (chain) {
+          return res.json({
+            success: true,
+            requests: true,
+            approved: approvedIds.length,
+            notApproved: notApprovedIds.length,
+            activated: 0,
+            deactivated: 0,
+            heldMaybe: 0,
+            heldDisapproved: 0,
+            joined: 0,
+          });
+        }
         return res.json({
           success: true,
           activated,
@@ -1973,6 +2122,13 @@ export function oversightRouter({
         return res.status(400).json({ success: false, error: "No ids." });
       }
       try {
+        // 3.15.0: in request years they get a request waiting for the
+        // department's Confirm instead of being activated.
+        const year = await getActiveYear();
+        if (await isRequestChainYear(year)) {
+          const r = await applyRequestImport(year, ids, req.session.userEmail || "admin");
+          return res.json({ success: true, activated: 0, requests: r.approved.length });
+        }
         const activated = await markCreatedFromDecently(
           ids,
           req.session.userEmail || "admin",

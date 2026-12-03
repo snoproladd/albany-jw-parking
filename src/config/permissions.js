@@ -89,9 +89,11 @@ const PERMISSION_TIERS = Object.freeze({
         "sms.manageOptOuts", "scheduler.manageRules", "scheduler.publish", "alerts.manageShiftAlerts",
         "alerts.manageCapacityAlerts", "campaigns.send", "campaigns.edit", "counts.manageLocations",
         "maps.sync", "positions.assign", "positions.manage", "structure.manage", "department.manage", "decently.run",
+        "department.approveVolunteers",
         "systemVariables.manage", "bugReports.manage", "departments.runDecentlyForAll",
         "departments.viewAllPeople", "departments.sendCampaigns", "departments.manageStanding",
-        "departments.assignPositions", "departments_own.messages.manage", "crews_all.messages.manage"],
+        "departments.assignPositions", "departments.approveVolunteers",
+        "departments_own.messages.manage", "crews_all.messages.manage"],
     5: ["departments_all.messages.manage", "convention.manageDays", "convention.manageEvents", "convention.sendCampaigns",
         "convention.manageStanding", "convention.startYear", "convention.manageAdmins", "convention.testSms"],
 });
@@ -137,6 +139,7 @@ const PERMISSION_REQUIRES = Object.freeze({
     "standing.viewDepartmentFlags": ["standing.flag"],
     "departments.runDecentlyForAll": ["decently.run"],
     "departments.assignPositions":  ["departments.viewAllPeople"],
+    "departments.approveVolunteers": ["departments.viewAllPeople"],
 });
 
 /**
@@ -410,6 +413,10 @@ export const PERMISSION_CATALOG = Object.freeze([
     def("decently.run", "Run Decently",
         "Export to and import from Decently for this department.",
         "admin", { replaces: ["accessAdminConsole"] }),
+    // 3.15.0: the department's side of Recruits (yearly requests).
+    def("department.approveVolunteers", "Approve volunteers",
+        "Review this department's requests for the year on Recruits: approve or decline who asked to serve, and confirm who comes back approved.",
+        "admin"),
     def("systemVariables.manage", "Edit department lists",
         "Edit the department's lists (system variables).",
         "admin", { replaces: ["accessAdminConsole", "manageShifts"] }),
@@ -432,6 +439,10 @@ export const PERMISSION_CATALOG = Object.freeze([
         "vs", { volunteerServicesOnly: true, sensitive: true }),
     def("departments.assignPositions", "Assign positions in any department",
         "Give people positions and individual permissions in any department, limited to what you hold yourself.",
+        "vs", { volunteerServicesOnly: true }),
+    // 3.15.0: the convention's side of Recruits.
+    def("departments.approveVolunteers", "Approve volunteers for any department",
+        "Review every department's requests on Recruits and approve or decline them for the convention.",
         "vs", { volunteerServicesOnly: true }),
 
     // ── Convention-wide (convention admins only) ────────────────────────

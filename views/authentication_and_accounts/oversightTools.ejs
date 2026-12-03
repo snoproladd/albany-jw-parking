@@ -33,7 +33,9 @@
                                    'crews_all.messages.manage', 'crews_own.messages.manage');
     const showAttendance     = any('attendance.checkIn', 'attendance.viewReports', 'counts.log');
     const showLessons        = any('lessons.submit', 'lessons.viewAll');
-    const showDecently       = any('decently.run', 'departments.viewAllPeople');
+    // 3.15.0: Recruits (yearly requests) sits with the Decently tools.
+    const showRecruits       = any('department.approveVolunteers', 'departments.approveVolunteers');
+    const showDecently       = any('decently.run', 'departments.viewAllPeople') || showRecruits;
     const showPositions      = any('positions.view', 'positions.assign', 'positions.manage',
                                    'departments.assignPositions');
     const showAdministration = any('department.manage', 'structure.manage', 'systemVariables.manage') || showPositions;
@@ -70,7 +72,7 @@
               <option value="lessons-learned">💡 Lessons Learned</option>
             <% } %>
             <% if (showDecently) { %>
-              <option value="decently-sync">🔄 Decently Sync</option>
+              <option value="decently-sync">🔄 Recruits &amp; Decently</option>
             <% } %>
             <% if (showAdministration) { %>
               <option value="administration">⚙️ Administration</option>
@@ -121,7 +123,7 @@
             <% } %>
             <% if (showDecently) { %>
               <a class="ot-sidebar-link" href="#decently-sync">
-                <i class="fa-solid fa-rotate"></i> Decently Sync
+                <i class="fa-solid fa-rotate"></i> Recruits &amp; Decently
               </a>
             <% } %>
             <% if (showAdministration) { %>
@@ -788,9 +790,27 @@
             ══════════════════════════════════════════════ %>
             <% if (showDecently) { %>
               <h2 class="tools-group-heading" id="decently-sync">
-                <i class="fa-solid fa-rotate me-2"></i>Decently Sync
+                <i class="fa-solid fa-rotate me-2"></i>Recruits &amp; Decently
               </h2>
               <div class="row g-4 mb-5">
+
+                <% if (showRecruits) { %>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="admin-tool-card h-100">
+                    <div class="admin-tool-icon text-primary">
+                      <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <h3 class="admin-tool-title">
+                      Recruits
+                      <span class="badge rounded-pill text-bg-warning ms-1" id="otRecruitsBadge" hidden></span>
+                    </h3>
+                    <p class="admin-tool-desc">This year's requests to serve: approve who asked, confirm who comes back approved, your sign-up link, and the Decently export, import and history.</p>
+                    <a href="/oversight/tools/recruits" class="btn btn-primary admin-tool-btn">
+                      Open <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                  </div>
+                </div>
+                <% } %>
 
                 <% if (can('decently.run')) { %>
                 <div class="col-12 col-sm-6 col-lg-4">

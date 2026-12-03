@@ -170,6 +170,17 @@ Schema highlights:
   the volunteers on the shifts next to mine". Off: neighbours see the name
   only (schedules and the 3.10.0 text lines); lead / assistant seats always
   show their phone.
+- `volunteer_requests` *(3.15.0, `volunteer_requests.sql`)* — one row per
+  person, department and convention year (unique): `source`, `status` (the
+  step of the yearly review; `confirmed` makes the membership active for the
+  year), `answer` (their recruitment answer), `status_at` / `status_by` /
+  `note`. Row-level security (`rls_department`). Used from the year in
+  convention setting `recruits.first_year`.
+- `decently_runs` / `decently_run_people` *(3.15.0, `volunteer_requests.sql`)*
+  — a permanent log of each Decently export and import: department, year,
+  kind, who, file name and counts; and each person (details as sent or as
+  read from the file) with `outcome` `sent` / `approved` / `not_approved` /
+  `not_in_app`. Row-level security.
 - `custom_messages` *(3.10.0, `crew_shift_texts.sql`; TODO #29)* — the
   department's and crews' own wording of the app's messages (the keys,
   built-in texts and placeholders are in `lib/customMessages.js`):

@@ -4,6 +4,8 @@ import { publicRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import { getBrand } from "../lib/branding.js";
 import { sendPhoneConsentMessage } from "../lib/accountMessages.js";
+import { getActiveYear } from "../lib/conventionYear.js";
+import { withScope } from "../lib/sql.js";
 
 /**
  * Registration Router (Final Correct Version)
@@ -54,6 +56,12 @@ export function createRegistrationRouter(deps) {
     getOwnVolunteerRecord,
     isBasicAccountsEnabled,
     getVolunteerIdByRegistrationId,
+    isRequestChainYear,
+    getJoinableDepartments,
+    isBlockedFromDepartment,
+    openVolunteerRequest,
+    hasDepartmentForYear,
+    hasRequestOrMembership,
   } = db;
 
   const router = express.Router();
@@ -132,6 +140,261 @@ export function createRegistrationRouter(deps) {
     next();
   }
   router.use(["/email-pass", "/submit-emailPass"], setBasicAccountsLocal);
+
+  // ============================================================
+  // Recruits (3.15.0): /join/<department>, "Which department invited
+  // you?" and "Ask to join". A request is made for the active year when
+  // it is run by requests (recruits.first_year); the department confirms
+  // it on Recruits.
+  // ============================================================
+
+  /**
+   * The active year when it is run by requests, else null.
+   *
+   * @returns {Promise<number|null>}
+   */
+  async function requestYear() {
+    const year = await getActiveYear();
+    return (await isRequestChainYear(year)) ? year : null;
+  }
+
+  /**
+   * A department by its /join slug (active departments only).
+   *
+   * @param {string} slug
+   * @returns {Promise<{ id: number, name: string, slug: string }|null>}
+   */
+  async function departmentBySlug(slug) {
+    const wanted = String(slug || "").trim().toLowerCase();
+    const list = await getJoinableDepartments();
+    return list.find((d) => (d.slug || "").toLowerCase() === wanted) || null;
+  }
+
+  /**
+   * Whether the session is a signed-in person (not someone part-way
+   * through signing up).
+   *
+   * @param {import("express").Request} req
+   * @returns {boolean}
+   */
+  function isSignedIn(req) {
+    return Boolean(req.session.userId) && !req.session.registrationId;
+  }
+
+  /**
+   * Open the request for a sign-up's department and remember it was asked.
+   *
+   * @param {import("express").Request} req
+   * @param {number} departmentId
+   * @param {'link'|'question'} source
+   * @param {number} year
+   * @returns {Promise<void>}
+   */
+  async function openSignupRequest(req, departmentId, source, year) {
+    await withScope("system", () => openVolunteerRequest({
+      volunteerId: Number(req.session.userId),
+      departmentId,
+      year,
+      source,
+      by: "sign-up",
+    }));
+    req.session.departmentAsked = true;
+    req.session.joinDepartmentId = null;
+    req.session.joinDepartmentName = null;
+  }
+
+  /**
+   * GET /join/:slug
+   * A department's recruitment link: remembers the department, then goes to
+   * Create Profile, or to "Ask to join" for someone signed in. An unknown
+   * link goes to Create Profile (the question is asked there).
+   */
+  router.get("/join/:slug", publicRoute("recruitment link"), async (req, res) => {
+    try {
+      const dept = await departmentBySlug(req.params.slug);
+      if (!dept) return res.redirect("/create-profile");
+      if (isSignedIn(req)) return res.redirect(`/join/${encodeURIComponent(dept.slug)}/ask`);
+      req.session.joinDepartmentId = dept.id;
+      req.session.joinDepartmentName = dept.name;
+      return res.redirect("/create-profile");
+    } catch (err) {
+      (logError || console.error)("GET /join/:slug error:", err);
+      return res.redirect("/create-profile");
+    }
+  });
+
+  /**
+   * Render "Ask to join" for a signed-in person.
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @param {{ id: number, name: string, slug: string }} dept
+   * @param {string|null} [error]
+   * @returns {Promise<void>}
+   */
+  async function renderAsk(req, res, dept, error = null) {
+    const year = await requestYear();
+    const vol = Number(req.session.userId);
+    let notice = null;
+    if (!year) notice = "not_open";
+    else if (await withScope("system", () => isBlockedFromDepartment(vol, dept.id))) notice = "blocked";
+    else {
+      const has = await withScope("system", () => hasRequestOrMembership(vol, dept.id, year));
+      if (has) notice = "already";
+    }
+    res.render("registration/whichDepartment", {
+      csrfToken: req.csrfToken(),
+      mode: "ask",
+      department: dept,
+      departments: [],
+      notice,
+      error,
+    });
+  }
+
+  /**
+   * GET /join/:slug/ask
+   * Someone signed in followed another department's link: "Ask to join".
+   */
+  router.get("/join/:slug/ask", publicRoute("recruitment link: ask to join (signed in, checked in handler)"), csrfProtection, async (req, res) => {
+    try {
+      if (!isSignedIn(req)) return res.redirect(`/join/${encodeURIComponent(req.params.slug)}`);
+      const dept = await departmentBySlug(req.params.slug);
+      if (!dept) return res.redirect("/");
+      return renderAsk(req, res, dept);
+    } catch (err) {
+      (logError || console.error)("GET /join/:slug/ask error:", err);
+      return res.errorPage(500, "Server error");
+    }
+  });
+
+  /**
+   * POST /join/:slug/ask
+   * Send the request (source 'ask'), unless the person may not ask.
+   */
+  router.post("/join/:slug/ask", publicRoute("recruitment link: ask to join (signed in, checked in handler)"), csrfProtection, async (req, res) => {
+    try {
+      if (!isSignedIn(req)) return res.redirect(`/join/${encodeURIComponent(req.params.slug)}`);
+      const dept = await departmentBySlug(req.params.slug);
+      if (!dept) return res.redirect("/");
+      const year = await requestYear();
+      const vol = Number(req.session.userId);
+      if (!year
+          || await withScope("system", () => isBlockedFromDepartment(vol, dept.id))
+          || await withScope("system", () => hasRequestOrMembership(vol, dept.id, year))) {
+        return renderAsk(req, res, dept);
+      }
+      await withScope("system", () => openVolunteerRequest({
+        volunteerId: vol, departmentId: dept.id, year, source: "ask", by: "ask to join",
+      }));
+      return res.redirect("/?asked=" + encodeURIComponent(dept.name));
+    } catch (err) {
+      (logError || console.error)("POST /join/:slug/ask error:", err);
+      return res.errorPage(500, "Server error");
+    }
+  });
+
+  /**
+   * Render "Which department invited you?".
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @param {string|null} [error]
+   * @returns {Promise<void>}
+   */
+  async function renderQuestion(req, res, error = null) {
+    const vol = Number(req.session.userId);
+    const all = await getJoinableDepartments();
+    const departments = [];
+    for (const d of all) {
+      if (!(await withScope("system", () => isBlockedFromDepartment(vol, d.id)))) departments.push(d);
+    }
+    res.status(error ? 400 : 200).render("registration/whichDepartment", {
+      csrfToken: req.csrfToken(),
+      mode: "question",
+      departments,
+      department: null,
+      notice: null,
+      error,
+    });
+  }
+
+  /**
+   * GET /which-department
+   * After the email/password step: the department that invited them. A
+   * /join link already gave it, so the request is made and they go on.
+   */
+  router.get("/which-department", publicRoute("volunteer registration"), csrfProtection, async (req, res) => {
+    try {
+      if (!req.session.userId) return res.redirect("/email-pass");
+      const year = await requestYear();
+      if (!year) {
+        req.session.departmentAsked = true;
+        return res.redirect("/volunteerIn");
+      }
+      const linked = Number(req.session.joinDepartmentId);
+      if (Number.isInteger(linked) && linked > 0
+          && !(await withScope("system", () => isBlockedFromDepartment(Number(req.session.userId), linked)))) {
+        await openSignupRequest(req, linked, "link", year);
+        return res.redirect("/volunteerIn");
+      }
+      return renderQuestion(req, res);
+    } catch (err) {
+      (logError || console.error)("GET /which-department error:", err);
+      return res.errorPage(500, "Server error");
+    }
+  });
+
+  /**
+   * POST /which-department
+   * Body (form): { departmentId }. Required; must be an active department
+   * the person may ask.
+   */
+  router.post("/which-department", publicRoute("volunteer registration"), csrfProtection, async (req, res) => {
+    try {
+      if (!req.session.userId) return res.redirect("/email-pass");
+      const year = await requestYear();
+      if (!year) {
+        req.session.departmentAsked = true;
+        return res.redirect("/volunteerIn");
+      }
+      const departmentId = Number(req.body?.departmentId);
+      const dept = (await getJoinableDepartments()).find((d) => d.id === departmentId);
+      if (!dept || await withScope("system", () => isBlockedFromDepartment(Number(req.session.userId), departmentId))) {
+        return renderQuestion(req, res, "Choose the department that invited you.");
+      }
+      await openSignupRequest(req, departmentId, "question", year);
+      return res.redirect("/volunteerIn");
+    } catch (err) {
+      (logError || console.error)("POST /which-department error:", err);
+      return res.errorPage(500, "Server error");
+    }
+  });
+
+  /**
+   * Before the first profile step (3.15.0): a new sign-up in a request year
+   * with no department yet answers "Which department invited you?" first.
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @param {import("express").NextFunction} next
+   * @returns {Promise<void>}
+   */
+  async function askDepartmentFirst(req, res, next) {
+    try {
+      if (req.method !== "GET" || req.session.departmentAsked || !req.session.userId) return next();
+      const year = await requestYear();
+      if (!year || await withScope("system", () => hasDepartmentForYear(Number(req.session.userId), year))) {
+        req.session.departmentAsked = true;
+        return next();
+      }
+      return res.redirect("/which-department");
+    } catch (err) {
+      (logError || console.error)("askDepartmentFirst error:", err);
+      return next();
+    }
+  }
+  router.use("/volunteerIn", askDepartmentFirst);
 
   router.use("/volunteerIn", requireRegistration);
   router.use("/congregationInfo", requireRegistration);

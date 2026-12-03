@@ -57,7 +57,9 @@
                                          'alerts.manageShiftAlerts', 'alerts.manageCapacityAlerts');
           const navAttendance   = hasAny('attendance.checkIn', 'attendance.viewReports');
           const navCounts       = has('counts.log');
-          const navDecently     = has('decently.run');
+          // 3.15.0: Recruits sits with the Decently tools.
+          const navRecruits     = hasAny('department.approveVolunteers', 'departments.approveVolunteers');
+          const navDecently     = has('decently.run') || navRecruits;
           const navSystemVars   = has('systemVariables.manage');
           const navPositions    = hasAny('positions.view', 'positions.assign', 'positions.manage',
                                          'departments.assignPositions');
@@ -488,19 +490,26 @@
                   <button class="ot-nav-category" type="button"
                           data-bs-toggle="collapse"
                           data-bs-target="#otNavDecently" aria-expanded="false">
-                    <span><i class="fa-solid fa-rotate me-2"></i>Decently Sync</span>
+                    <span><i class="fa-solid fa-rotate me-2"></i>Recruits &amp; Decently</span>
                     <i class="fa-solid fa-chevron-down ot-nav-chevron"></i>
                   </button>
                 </li>
                 <li>
                   <div class="collapse" id="otNavDecently">
                     <ul class="ot-nav-items">
+                      <% if (navRecruits) { %>
+                      <li><a class="ot-nav-item" href="/oversight/tools/recruits">
+                        <i class="fa-solid fa-user-plus"></i>Recruits
+                      </a></li>
+                      <% } %>
+                      <% if (has('decently.run')) { %>
                       <li><a class="ot-nav-item" href="/oversight/tools/decently-export">
                         <i class="fa-solid fa-file-export"></i>Export to Decently
                       </a></li>
                       <li><a class="ot-nav-item" href="/oversight/tools/decently-import">
                         <i class="fa-solid fa-file-import"></i>Import from Decently
                       </a></li>
+                      <% } %>
                     </ul>
                   </div>
                 </li>

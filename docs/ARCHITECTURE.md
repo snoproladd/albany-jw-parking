@@ -44,6 +44,7 @@ parking/
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
 │   ├── accountUpgradeRoutes.js # Home page "Accounts to upgrade" list + send link (3.14.0)
+│   ├── recruitsRoutes.js      # Recruits: yearly requests, review steps, Decently log API (3.15.0)
 │   ├── apiRoutes.js           # Internal API endpoints (session touch, etc.)
 │   ├── mapsRoutes.js          # Maps resources page — reads synced files from map_files, serves via /maps/file/:blobName (Blob Storage, no SharePoint links)
 │   ├── schedulesRoutes.js     # Schedules page — OneDrive PDF listing for published day schedules
@@ -67,7 +68,7 @@ parking/
 │   ├── azureConfig.js         # Key Vault + SQL connection bootstrap
 │   ├── privilegeRules.js      # Registration field incompatibility rules
 │   ├── prodedures.js          # Stored procedure definitions
-│   ├── permissions.js         # Permission catalogue (74 keys); LEGACY_PERMISSION_MAP for the route audit
+│   ├── permissions.js         # Permission catalogue (81 keys); LEGACY_PERMISSION_MAP for the route audit
 │   ├── sitemap.json           # Page metadata for the role-filtered sitemap
 │   ├── buildings.kml          # Building polygon outlines (Google My Maps KML export)
 │   └── mapOverlays.js         # KML parser — returns overlay data for sign map bootstrap
@@ -223,6 +224,8 @@ parking/
 │   │   ├── schedulerSelection.js      # Multi-select: picking, group drag, selection menu, batch undo (3.13.0)
 │   │   ├── dashboardAccounts.js       # Home page "Accounts to upgrade" card (3.14.0)
 │   │   ├── conventionAccounts.js      # System Variables "Accounts" switch (3.14.0)
+│   │   ├── recruits.js                # Recruits page lists, department menu, Decently history (3.15.0)
+│   │   ├── whichDepartment.js         # "Which department invited you?" sign-up step (3.15.0)
 │   │   ├── shiftChains.js             # Back-to-back rules, no DOM; also imported by lib/scheduleAnalyzer.js (3.12.0)
 │   │   ├── schedulerContextMenu.js    # Right-click context menu
 │   │   ├── schedulerDomActions.js     # DOM manipulation helpers

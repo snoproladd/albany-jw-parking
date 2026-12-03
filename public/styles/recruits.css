@@ -1,0 +1,86 @@
+/* Recruits (3.15.0, views/authentication_and_accounts/recruits.ejs). */
+
+.rc-step + .rc-step {
+    margin-top: 1.25rem;
+}
+
+.rc-step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.25rem;
+}
+
+.rc-list {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.rc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.rc-row-main {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.rc-name {
+    font-weight: 600;
+}
+
+.rc-detail {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.rc-row-actions {
+    display: flex;
+    gap: 0.375rem;
+    flex-shrink: 0;
+}
+
+.rc-pill {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.05rem 0.45rem;
+    border-radius: 0.75rem;
+    margin-right: 0.25rem;
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.rc-pill--done {
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+/* Volunteer Services' department menu: placed under its button by
+   public/js/recruits.js through the two custom properties. */
+.rc-menu {
+    position: absolute;
+    top: var(--rc-menu-top, 0);
+    left: var(--rc-menu-left, 0);
+    width: 260px;
+    z-index: 1060;
+}
+
+.rc-compare-group + .rc-compare-group {
+    margin-top: 0.5rem;
+}
+
+.rc-compare-group > summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+}

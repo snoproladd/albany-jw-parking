@@ -1,0 +1,101 @@
+<%#
+    whichDepartment.ejs — "Which department invited you?" (3.15.0).
+    Rendered by routes/registrationRoutes.js:
+      - GET /which-department: a new sign-up, after the email/password step,
+        when no /join link gave the department. Required; no "Not sure".
+      - GET /join/:slug/ask: someone signed in following another
+        department's link ("Ask to join").
+
+    @param {string} csrfToken
+    @param {'question'|'ask'} mode
+    @param {Array<{ id: number, name: string }>} departments  (question mode)
+           The active departments this person may ask (declined ones left out).
+    @param {{ id: number, name: string, slug: string }|null} department  (ask mode)
+    @param {'blocked'|'already'|'not_open'|null} notice  (ask mode) Why they
+           can't ask: declined until the department invites them again,
+           already asked or serving, or this year doesn't take requests.
+    @param {string|null} error
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= mode === 'ask' ? 'Ask to join' : 'Which department invited you?' %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 d-flex justify-content-center align-items-center bg-body-tertiary entry-body">
+    <main class="container body-container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-7 form-entry">
+          <section class="card shadow-lg entry-card">
+            <% if (mode === 'ask') { %>
+              <header class="card-header text-center">
+                <h1 class="text-center mb-1">Ask to join <%= department ? department.name : '' %></h1>
+              </header>
+              <div class="card-body">
+                <% if (notice === 'blocked') { %>
+                  <p class="mb-3">You can't ask to join <%= department.name %> right now. Please contact the department.</p>
+                  <a href="/" class="btn btn-secondary w-100">Back to home</a>
+                <% } else if (notice === 'already') { %>
+                  <p class="mb-3">You already serve in <%= department.name %>, or your request is with them.</p>
+                  <a href="/" class="btn btn-secondary w-100">Back to home</a>
+                <% } else if (notice === 'not_open') { %>
+                  <p class="mb-3">This year's requests aren't open yet. Please contact <%= department.name %>.</p>
+                  <a href="/" class="btn btn-secondary w-100">Back to home</a>
+                <% } else { %>
+                  <p class="mb-3">
+                    <%= department.name %> invited you to serve with them. Send a request, and they'll
+                    let you know once it's approved.
+                  </p>
+                  <% if (error) { %><div class="alert alert-danger small" role="alert"><%= error %></div><% } %>
+                  <form action="/join/<%= encodeURIComponent(department.slug) %>/ask" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button type="submit" class="btn btn-primary w-100">Ask to join <%= department.name %></button>
+                  </form>
+                  <a href="/" class="btn btn-link w-100 mt-2">Not now</a>
+                <% } %>
+              </div>
+            <% } else { %>
+              <header class="card-header text-center">
+                <h1 class="text-center mb-1">Which department invited you?</h1>
+                <p class="footnote mt-1">
+                  <span class="asterix">*</span> Required — choose the department that asked you to volunteer.
+                </p>
+              </header>
+              <div class="card-body">
+                <% if (error) { %><div class="alert alert-danger small" role="alert"><%= error %></div><% } %>
+                <form action="/which-department" method="POST" id="whichDepartmentForm" novalidate>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <fieldset>
+                    <legend class="visually-hidden">Department</legend>
+                    <% departments.forEach(function (d) { %>
+                      <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="departmentId"
+                               id="dept<%= d.id %>" value="<%= d.id %>" required />
+                        <label class="form-check-label" for="dept<%= d.id %>"><%= d.name %></label>
+                      </div>
+                    <% }) %>
+                  </fieldset>
+                  <div class="text-danger small d-none" id="whichDepartmentError" role="alert">
+                    Choose the department that invited you.
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100 mt-3">Continue</button>
+                </form>
+              </div>
+            <% } %>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script src="/js/whichDepartment.js" defer></script>
+  </body>
+</html>

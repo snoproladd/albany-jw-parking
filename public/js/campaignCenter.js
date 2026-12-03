@@ -73,6 +73,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const responseNeededWrap = document.getElementById("mcResponseNeededWrap");
   const responseNeededChk = /** @type {HTMLInputElement|null} */ (document.getElementById("mcResponseNeeded"));
   const recruitmentChk = /** @type {HTMLInputElement|null} */ (document.getElementById("mcIsRecruitment"));
+  // 3.15.0: non-recruitment campaigns skip inactive volunteers unless ticked.
+  const includeInactiveChk = /** @type {HTMLInputElement|null} */ (document.getElementById("mcIncludeInactive"));
   const responseConfigWrap = document.getElementById("mcResponseConfigWrap");
   const responseTypeSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcResponseType"));
   const responseStandardWrap = document.getElementById("mcResponseStandardWrap");
@@ -1438,7 +1440,7 @@ function updateChipAreaVisibility() {
     if (sendBtn.disabled) return;
     const cfg = PURPOSES[purpose];
     const messageType = currentMessageType();
-    const recipientIds = Array.from(selectedIds);
+    let recipientIds = Array.from(selectedIds);
     const subject = subjectInput?.value.trim() || "";
     const body = bodyInput?.value.trim() || "";
     const sendEmail = !!sendEmailChk?.checked;
@@ -1447,6 +1449,29 @@ function updateChipAreaVisibility() {
     const responseNeeded = cfg.response ? (responseNeededChk?.checked ?? true) : cfg.responseDefault;
     const isRecruitment = cfg.response && responseNeeded && !!recruitmentChk?.checked;
     const batchId = contextBatchId();
+
+    // 3.15.0: only recruitment campaigns, or "Include inactive volunteers",
+    // reach people who aren't active this year.
+    if (!isRecruitment && !includeInactiveChk?.checked) {
+      const inactive = recipientIds.filter((id) =>
+        volunteerList?.querySelector(`.mc-volunteer-item[data-id="${id}"]`)?.dataset.active === "false");
+      if (inactive.length) {
+        if (inactive.length === recipientIds.length) {
+          await confirmAction(
+            "Only inactive volunteers chosen",
+            "Everyone you chose is inactive this year. Tick Include inactive volunteers to send to them.",
+          );
+          return;
+        }
+        const ok = await confirmAction(
+          "Leave out inactive volunteers?",
+          `${inactive.length} of the people you chose ${inactive.length === 1 ? "is" : "are"} inactive this year and will be left out. Tick Include inactive volunteers to send to them too.`,
+        );
+        if (!ok) return;
+        const skip = new Set(inactive);
+        recipientIds = recipientIds.filter((id) => !skip.has(id));
+      }
+    }
 
     if (messageType === "alert" && body.includes("{link}")) {
       const ok = await confirmAction(

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Recruits — <%= brand.siteName %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+    <link rel="stylesheet" href="/styles/recruits.css" />
+  </head>
+
+  <%#
+    Recruits (3.15.0, routes/recruitsRoutes.js). This year's requests to
+    serve: the department's steps (approve, confirm, declined, Decently
+    export / import / history, the /join link) and, for Volunteer Services,
+    every department's requests waiting on the convention. Lists are drawn
+    by public/js/recruits.js from #recruitsJson.
+
+    @param {{ year: number, chain: boolean, firstYear: number|null,
+              departmentName: string, joinLink: string|null,
+              canDepartment: boolean, canConvention: boolean, canDecently: boolean,
+              requests: object[], convention: object[], pool: object[] }} recruits
+  %>
+  <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+    <%- include('../partials/header') %>
+
+    <main class="container py-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-xl-11">
+          <header class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <h1 class="h4 mb-0" id="recruitsTitle">
+              <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Recruits · <%= recruits.year %>
+            </h1>
+            <a href="/oversight/tools" class="btn btn-secondary btn-sm">
+              <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Tools
+            </a>
+          </header>
+
+          <% if (!recruits.chain) { %>
+            <div class="alert alert-info" role="status">
+              Requests start with <%= recruits.firstYear || 'a later year' %>. For <%= recruits.year %>, use
+              <a href="/oversight/tools/decently-export">Export to Decently</a> and
+              <a href="/oversight/tools/decently-import">Import from Decently</a> as before.
+            </div>
+          <% } %>
+
+          <% if (recruits.canDepartment) { %>
+            <section class="card shadow-sm mb-4 rc-card" id="rcDepartment" aria-labelledby="rcDepartmentTitle">
+              <header class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <h2 class="h5 mb-0" id="rcDepartmentTitle"><%= recruits.departmentName %></h2>
+                <div class="d-flex flex-wrap gap-2">
+                  <% if (recruits.joinLink) { %>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="rcCopyJoin"
+                            data-link="<%= recruits.joinLink %>">
+                      <i class="fa-solid fa-link me-1" aria-hidden="true"></i>Copy sign-up link
+                    </button>
+                  <% } %>
+                  <% if (recruits.canDecently) { %>
+                    <a href="/oversight/tools/decently-export" class="btn btn-outline-secondary btn-sm">
+                      <i class="fa-solid fa-file-export me-1" aria-hidden="true"></i>Export for Decently
+                    </a>
+                    <a href="/oversight/tools/decently-import" class="btn btn-outline-secondary btn-sm">
+                      <i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Import Decently file
+                    </a>
+                  <% } %>
+                </div>
+              </header>
+              <div class="card-body">
+                <span class="small text-muted d-block mb-2" id="rcStatus" role="status" aria-live="polite"></span>
+                <div id="rcDepartmentLists"></div>
+              </div>
+            </section>
+          <% } %>
+
+          <% if (recruits.canConvention && recruits.chain) { %>
+            <section class="card shadow-sm mb-4 rc-card" id="rcConvention" aria-labelledby="rcConventionTitle">
+              <header class="card-header">
+                <h2 class="h5 mb-0" id="rcConventionTitle">
+                  <i class="fa-solid fa-building-user me-2" aria-hidden="true"></i>All departments — Volunteer Services
+                </h2>
+                <p class="small text-muted mb-0 mt-1">
+                  Approving here moves a request the same way as the Decently files do.
+                </p>
+              </header>
+              <div class="card-body">
+                <span class="small text-muted d-block mb-2" id="rcConventionStatus" role="status" aria-live="polite"></span>
+                <div id="rcConventionLists"></div>
+              </div>
+            </section>
+          <% } %>
+
+          <% if (recruits.canDecently) { %>
+            <section class="card shadow-sm mb-4 rc-card" id="rcHistory" aria-labelledby="rcHistoryTitle">
+              <header class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <h2 class="h5 mb-0" id="rcHistoryTitle">
+                  <i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>Decently history
+                </h2>
+                <div class="d-flex gap-2 align-items-center">
+                  <label for="rcHistoryYear" class="small text-muted mb-0">Year</label>
+                  <select class="form-select form-select-sm w-auto" id="rcHistoryYear">
+                    <option value="">All years</option>
+                    <option value="<%= recruits.year %>" selected><%= recruits.year %></option>
+                    <option value="<%= recruits.year - 1 %>"><%= recruits.year - 1 %></option>
+                  </select>
+                </div>
+              </header>
+              <div class="card-body">
+                <div id="rcRuns"></div>
+                <div class="rc-compare mt-3" id="rcCompare" hidden>
+                  <h3 class="h6">Compare</h3>
+                  <div class="row g-2 align-items-end mb-2">
+                    <div class="col-12 col-md-5">
+                      <label for="rcCompareExport" class="form-label small mb-1">Export</label>
+                      <select class="form-select form-select-sm" id="rcCompareExport"></select>
+                    </div>
+                    <div class="col-12 col-md-5">
+                      <label for="rcCompareImport" class="form-label small mb-1">Import</label>
+                      <select class="form-select form-select-sm" id="rcCompareImport"></select>
+                    </div>
+                    <div class="col-12 col-md-2">
+                      <button type="button" class="btn btn-sm btn-outline-primary w-100" id="rcCompareBtn">Compare</button>
+                    </div>
+                  </div>
+                  <div id="rcCompareResult"></div>
+                </div>
+                <div class="mt-3" id="rcRunDetail" hidden></div>
+              </div>
+            </section>
+          <% } %>
+        </div>
+      </div>
+    </main>
+
+    <%# Department menu for Volunteer Services' Approve / Decline (several departments). %>
+    <div class="rc-menu card shadow" id="rcDeptMenu" role="dialog" aria-modal="false" aria-labelledby="rcDeptMenuTitle" hidden>
+      <div class="card-body p-3">
+        <p class="small text-muted mb-2" id="rcDeptMenuTitle">Approve for</p>
+        <div id="rcDeptMenuList"></div>
+        <div class="d-flex justify-content-end gap-2 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="rcDeptMenuCancel">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" id="rcDeptMenuOk" disabled>Approve selected</button>
+        </div>
+      </div>
+    </div>
+
+    <%- include('../partials/footer') %>
+
+    <script type="application/json" id="recruitsJson"><%- JSON.stringify(recruits).replace(/</g, '\\u003c') %></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/recruits.js" defer></script>
+  </body>
+</html>

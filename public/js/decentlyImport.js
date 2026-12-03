@@ -252,7 +252,8 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
           "X-CSRF-Token": csrfToken,
         },
-        body: JSON.stringify({ rows: normalised }),
+        // The file name goes to the Decently log (3.15.0).
+        body: JSON.stringify({ rows: normalised, fileName: csvFileInput.files?.[0]?.name || null }),
       });
       const data = await resp.json().catch(() => ({}));
 
@@ -462,6 +463,26 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!resp.ok || !data.success) {
         showAlert(applyStatus, data.error || "Failed to apply import.");
         applyBtn.disabled = false;
+        return;
+      }
+
+      // Request years (3.15.0): the file answered this year's requests;
+      // the department confirms them on Recruits.
+      if (data.requests) {
+        applyStatus.innerHTML = `
+                <span class="text-success fw-semibold">
+                    <i class="fa-solid fa-circle-check me-1"></i>
+                    ${data.approved} approved — waiting for your Confirm on
+                    <a href="/oversight/tools/recruits">Recruits</a>${
+                      data.notApproved ? `, ${data.notApproved} not approved` : ""
+                    }.
+                </span>`;
+        applyBtn.textContent = "Applied";
+        stateToCreate = [...stateUnmatchedCsv, ...fuzzySkipped.filter(Boolean)];
+        if (stateToCreate.length > 0) {
+          renderCreateModal(stateToCreate);
+          createUnmatchedModal.show();
+        }
         return;
       }
 

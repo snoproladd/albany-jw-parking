@@ -84,6 +84,17 @@ function buildOversightToolsTour() {
         });
     }
 
+    // 3.15.0: Recruits.
+    if (document.getElementById('otRecruitsBadge')) {
+        steps.push({
+            id: 'ot-recruits',
+            title: 'Recruits',
+            text: 'Each year everyone who wants to serve asks your department, and nobody is active until you <strong>confirm</strong> them. Open Recruits to approve who asked, confirm who comes back approved, copy your sign-up link, and run the Decently export and import. The number shows how many are waiting on you.',
+            attachTo: { element: document.getElementById('otRecruitsBadge').closest('.admin-tool-card'), on: 'right' },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: 'ot-finish',
         title: 'You\'re all set',
