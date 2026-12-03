@@ -64,6 +64,10 @@
             hours: "8",
             limit: "6",
             shifts: "3",
+            // Scheduler callout and account messages (3.14.0)
+            name: "Ann Lee",
+            departmentName: "Parking",
+            link: "https://example.org/my-account",
         };
     }
 

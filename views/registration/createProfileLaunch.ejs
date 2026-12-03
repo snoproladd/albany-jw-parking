@@ -1,3 +1,12 @@
+<%#
+    createProfileLaunch.ejs — Create Profile: choose an account type.
+    Rendered by routes/registrationRoutes.js (GET /create-profile).
+
+    @param {boolean} basicAccountsEnabled  (3.14.0) System Variables →
+           Accounts. Off: one plain "Create your account" card, with no
+           Standard / Enhanced wording, since every new account needs a
+           password.
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,12 +43,16 @@
 
         <section class="account-type-section">
             <div class="container">
+                <% const showBasic = typeof basicAccountsEnabled === 'undefined' || basicAccountsEnabled; %>
+                <% if (showBasic) { %>
                 <p class="text-center text-body-secondary mb-4 small fw-semibold text-uppercase">
                     Choose your account type
                 </p>
+                <% } %>
 
-                <div class="row row-cols-1 row-cols-md-2 g-4 choice-row">
+                <div class="row row-cols-1 <%= showBasic ? 'row-cols-md-2' : 'justify-content-center' %> g-4 choice-row">
 
+                    <% if (showBasic) { %>
                     <!-- Standard Account -->
                     <div class="col">
                         <div class="account-card">
@@ -76,7 +89,28 @@
                             </a>
                         </div>
                     </div>
+                    <% } %>
 
+                    <% if (!showBasic) { %>
+                    <!-- Create account (3.14.0: the only kind of account) -->
+                    <div class="col col-md-8 col-lg-6">
+                        <div class="account-card enhanced">
+                            <h2>Create your account</h2>
+                            <p class="account-desc">
+                                Set up your profile with a password so you can sign in to see your
+                                schedule, maps and volunteer resources.
+                            </p>
+                            <a href="/email-pass" class="btn btn-primary btn-lg w-100">
+                                Create account
+                            </a>
+                            <p class="pwd-note">
+                                <i class="fa-solid fa-circle-info"></i>
+                                You will be asked to create a password to secure your account
+                                and enable future logins.
+                            </p>
+                        </div>
+                    </div>
+                    <% } else { %>
                     <!-- Enhanced Account -->
                     <div class="col">
                         <div class="account-card enhanced">
@@ -118,9 +152,11 @@
                             </p>
                         </div>
                     </div>
+                    <% } %>
 
                 </div>
 
+                <% if (showBasic) { %>
                 <div class="upgrade-notice">
                     <i class="fa-solid fa-bolt"></i>
                     <span>
@@ -128,6 +164,7 @@
                         you can upgrade to Enhanced at any time without losing your information.
                     </span>
                 </div>
+                <% } %>
             </div>
         </section>
     </main>

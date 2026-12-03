@@ -51,6 +51,7 @@ departments share the site, kept apart by SQL Server row-level security.
 | Reporting | Conflict grid, slot fill rate, crew attendance, contact directory, garage capacity, lessons-learned PDF workflow |
 | Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views, per-year SharePoint folder |
 | Recruitment | Recruitment campaigns feed a yearly Decently export; held Maybes; per-year "not approved for parking" mark |
+| Accounts | Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
 | Onboarding | Shepherd.js guided tours across 34 pages with per-user dismissal tracking |
 
 ### AI Features

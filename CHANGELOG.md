@@ -3,6 +3,58 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.14.0] — 2026-12-03
+
+Accounts (TODO #9, first part) and the phone-sharing consent message
+(TODO #10). Migration: `scripts/migrations/account_switches.sql` (run before
+deploying). Recruitment by department, the pool and approvals follow in 3.14.1.
+
+### Added
+- **Standard accounts can be turned off** (System Variables → **Accounts**,
+  convention-wide, `convention.manageDays`; `PUT /api/convention-settings/accounts`).
+  New table `convention_settings`; `accounts.basic_enabled` is seeded **0**
+  (off). Off: Create Profile shows one plain **Create account** card (no
+  Standard / Enhanced wording, also in the sign-up's "Is this you?" box), `/nonProfile` and
+  `/submit-nonProfileInfo` send people to `/email-pass`, and Continue
+  Registration offers only the upgrade. The routes stay, so it can be turned
+  back on.
+- **Scheduling needs an Enhanced account** (Department Settings → Messaging →
+  Scheduling; `departments.schedule_requires_account`, on for Parking). On:
+  people with a Standard account show greyed out in the Scheduler pool with a
+  **NO PASSWORD** badge and can't be placed (single drops, group drops, Move
+  to); the server refuses the seat too (`no_account`). People already placed
+  get a **Standard Account** finding in Schedule Analysis.
+- **Finish your account from an invitation**: someone with a Standard account
+  who answers **Yes or Maybe** while Standard accounts are off is taken
+  straight to a **Finish Your Account** page (a one-time set-password link,
+  `/reset-password/:hash?finish=1`). The answer is saved first. The invitation
+  page keeps a **Set my password** step until they do
+  (`POST /invite/respond/:token/account`).
+- **Accounts to upgrade** card on the home page (`volunteers.view`): the
+  department's people with a Standard account who are active this year or
+  said Yes or Maybe to this year's recruitment, with **Send link**
+  (`volunteers.sendSignInLinks`) to email and/or text them the
+  finish-your-account page (`GET /api/accounts-to-upgrade`,
+  `POST /api/accounts-to-upgrade/:volunteerId/send`).
+- **Phone-sharing consent message** (`lib/accountMessages.js`): once per
+  person per convention year, the first time they finish registering or set
+  their first password, answer Yes to an invitation, or are on a published
+  schedule. Skipped when they already answered the sharing question this
+  year (`volunteer_in.share_phone_answered_at`, now stamped by registration
+  and My Account). New table `phone_consent_messages` keeps it to once a year.
+- New message group **Account messages** (Department Settings → Messaging):
+  phone sharing (text and email, plus the email subject) and finish your
+  account (text and email, plus the subject). New Scheduler callout **Needs an
+  Enhanced account**.
+
+### Fixed
+- Setting a password from a `/upgrade` or reset link now makes the account an
+  Enhanced one (`accountType = 'registered'`). Before, someone who upgraded
+  that way kept `non-registered` and sign-in never found them.
+  `account_switches.sql` fixes the people already stuck (10 live): every
+  account with a password is marked `registered`, so they can sign in with
+  the password they set.
+
 ## [3.13.0] — 2026-12-03
 
 Scheduler multi-select (TODO #2, was #14): move several people at once.

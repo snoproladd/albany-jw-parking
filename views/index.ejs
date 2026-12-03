@@ -292,6 +292,24 @@
             {"userId": <%= volunteer.id %>}
           </script>
 
+          <%# Accounts to upgrade (3.14.0, /js/dashboardAccounts.js): shown only when
+              someone in the department still needs an Enhanced account. %>
+          <div class="row g-4 d-none" id="dbAccountsRow">
+            <div class="col-12">
+              <section class="card shadow-sm db-insight-card" id="dbAccountsCard" aria-labelledby="dbAccountsTitle">
+                <header class="card-header">
+                  <div class="d-flex align-items-center justify-content-between gap-2">
+                    <h2 class="h5 mb-0" id="dbAccountsTitle">
+                      <i class="fa-solid fa-user-lock me-2 text-warning" aria-hidden="true"></i>Accounts to upgrade
+                    </h2>
+                    <span class="badge rounded-pill text-bg-warning" id="dbAccountsCount"></span>
+                  </div>
+                </header>
+                <div class="card-body db-insight-body" id="dbAccountsBody"></div>
+              </section>
+            </div>
+          </div>
+
           <%# Notes Report + Conflict Analysis row %>
           <div class="row g-4">
 
@@ -491,6 +509,7 @@
     <script type="module" src="/js/dashboardShifts.js"></script>
     <% if (canViewOversightWidgets) { %>
     <script type="module" src="/js/dashboardOversight.js"></script>
+    <script type="module" src="/js/dashboardAccounts.js"></script>
     <% } %>
     <% } %>
 </body>

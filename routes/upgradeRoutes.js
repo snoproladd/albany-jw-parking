@@ -9,6 +9,7 @@ import {
   getBaseUrl,
   normalizeToE164,
 } from "../lib/messaging.js";
+import { sendPhoneConsentMessage } from "../lib/accountMessages.js";
 
 const RESET_RESEND_COOLDOWN_MS = 60 * 1000 * 2; // 2 minutes
 
@@ -361,6 +362,8 @@ export default function upgradeRoutes({
       res.render("authentication_and_accounts/resetPassword", {
         csrfToken: req.csrfToken(),
         hash: req.params.hash,
+        // 3.14.0: a "finish your account" link (lib/accountMessages.js).
+        finish: req.query.finish === "1" && !volunteer.passwordHash,
       });
     } catch (err) {
       console.error("[GET /reset-password/:hash] error:", err);
@@ -384,9 +387,21 @@ export default function upgradeRoutes({
         return res.errorPage(400, "Passwords do not match or are missing.");
       }
 
+      const firstPassword = !volunteer.passwordHash;
       const pwd = hashPassword(password);
       await updateUserPassword(volunteer.id, pwd, volunteer.email || null);
       await clearPendingReset(volunteer.id);
+
+      // Account finished (3.14.0): this year's phone-sharing consent message,
+      // unless already sent or answered. Not awaited.
+      if (firstPassword) {
+        sendPhoneConsentMessage({
+          volunteerId: volunteer.id,
+          departmentId: req.departmentId ?? null,
+          trigger: "upgrade",
+          senders: { twilioAccountSid, twilioAuthToken, twilioMsgSid, smtpConfig },
+        }).catch((err) => console.error("[POST /reset-password/:hash] consent message:", err));
+      }
 
       return res.redirect("/login?pwSuccess=1");
     } catch (err) {

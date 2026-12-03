@@ -18,6 +18,7 @@ parking/
 ├── .gitignore
 │
 ├── lib/
+│   ├── accountMessages.js     # Phone-sharing consent message + finish-your-account links (3.14.0)
 │   ├── alertScheduler.js      # Shift-alert scheduling engine (cron-like timer)
 │   ├── capacityAlerter.js     # Event-driven capacity threshold engine (edge-triggered SMS alerts)
 │   ├── blobStorage.js         # Azure Blob Storage helpers (sign photos, lesson photos, maps-files sync, published file streaming)
@@ -42,6 +43,7 @@ parking/
 │
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
+│   ├── accountUpgradeRoutes.js # Home page "Accounts to upgrade" list + send link (3.14.0)
 │   ├── apiRoutes.js           # Internal API endpoints (session touch, etc.)
 │   ├── mapsRoutes.js          # Maps resources page — reads synced files from map_files, serves via /maps/file/:blobName (Blob Storage, no SharePoint links)
 │   ├── schedulesRoutes.js     # Schedules page — OneDrive PDF listing for published day schedules
@@ -219,6 +221,8 @@ parking/
 │   │   ├── schedulerConflicts.js      # Volunteer conflict detection
 │   │   ├── schedulerChains.js         # Back-to-back / long-stretch badges, drop note, banner count (3.12.0)
 │   │   ├── schedulerSelection.js      # Multi-select: picking, group drag, selection menu, batch undo (3.13.0)
+│   │   ├── dashboardAccounts.js       # Home page "Accounts to upgrade" card (3.14.0)
+│   │   ├── conventionAccounts.js      # System Variables "Accounts" switch (3.14.0)
 │   │   ├── shiftChains.js             # Back-to-back rules, no DOM; also imported by lib/scheduleAnalyzer.js (3.12.0)
 │   │   ├── schedulerContextMenu.js    # Right-click context menu
 │   │   ├── schedulerDomActions.js     # DOM manipulation helpers
@@ -410,6 +414,18 @@ parking/
   `scheduler.back_to_back` / `scheduler.stays_on` / `scheduler.long_stretch`,
   resolved by the Scheduler route into `#schedulerBackToBackJson`. "Same location"
   is `schedule_assignments.location_task_id` (blocks carry `data-location-id`).
+- **Accounts (3.14.0):** a *full* (Enhanced) account is one with a password
+  (`volunteer_in.passwordHash`). Convention setting `accounts.basic_enabled`
+  (`convention_settings`, read through `getConventionSetting()` with a 30 s
+  cache) turns Standard sign-ups on or off; `departments.schedule_requires_account`
+  makes `saveSlotAssignment()` refuse `no_account` and the Scheduler grey out
+  pills (`#schedulerAccountJson`, `needsAccount()` in `schedulerDomActions.js`).
+  The invitation answer routes in `index.js` send a Standard account answering
+  Yes or Maybe to a one-time `/reset-password/:hash?finish=1` link
+  (`createFinishAccountPath()`). `lib/accountMessages.js`
+  `sendPhoneConsentMessage()` runs from registration, the first password, an
+  invitation Yes and `publishDays()`; `claimPhoneConsentMessage()` (a row in
+  `phone_consent_messages`) makes it once per person per year.
 - **AI rules injection:** `schedule_analysis_rules` rows are injected at the TOP of the
   AI system prompt as "MANDATORY SCHEDULING RULES" before all other instructions. Rules
   are prefixed `Rule N:` so AI suggestions can cite which rule applied. Excluded from

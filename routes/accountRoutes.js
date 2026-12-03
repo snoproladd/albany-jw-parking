@@ -18,6 +18,7 @@ import {
   markVolunteerCompromised,
   finalizeContinueRegistration,
   getVolunteerByEmailNonArchived,
+  isBasicAccountsEnabled,
   getOwnVolunteerRecord,
   getVolunteerCrews,
   getVolunteerRsvpHistory,
@@ -355,7 +356,7 @@ export function loginRouter({ csrfProtection, logError }) {
   // User can choose to continue without an account or upgrade to a full account.
   // Show choice when an email exists in DB but no password is stored.
   // User can choose to continue without an account or upgrade to a full account.
-  router.get("/chooseContinueOrUpgrade", publicRoute("registration: continue or upgrade choice"), csrfProtection, (req, res) => {
+  router.get("/chooseContinueOrUpgrade", publicRoute("registration: continue or upgrade choice"), csrfProtection, async (req, res) => {
     const error =
       typeof req.query.error === "string" && req.query.error.trim()
         ? req.query.error.trim()
@@ -369,6 +370,8 @@ export function loginRouter({ csrfProtection, logError }) {
     res.render("authentication_and_accounts/chooseContinueOrUpgrade", {
       csrfToken: req.csrfToken(),
       error,
+      // 3.14.0: without basic accounts only the upgrade is offered.
+      basicAccountsEnabled: await isBasicAccountsEnabled(),
     });
   });
 
@@ -661,6 +664,15 @@ export function loginRouter({ csrfProtection, logError }) {
     }
 
     try {
+      // Basic accounts off (3.14.0): continuing without a password is closed.
+      if (!(await isBasicAccountsEnabled())) {
+        return res.render("authentication_and_accounts/chooseContinueOrUpgrade", {
+          csrfToken: req.csrfToken(),
+          error: "Every account now needs a password. Choose Upgrade Account to set one.",
+          basicAccountsEnabled: false,
+        });
+      }
+
       // Use dbSync helper instead of inline SQL
       const user = await getVolunteerByEmailNonArchived(trimmedEmail);
 

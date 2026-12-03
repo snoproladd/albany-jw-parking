@@ -1,3 +1,11 @@
+<%#
+    systemVariables.ejs — System Variables (convention-wide settings).
+    Rendered by routes/systemVariablesRoutes.js.
+
+    @param {{ basicEnabled: boolean, canEdit: boolean }} accounts  (3.14.0)
+           Whether basic accounts (no password) may be made, and whether the
+           person may change it (convention.manageDays).
+%>
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -58,6 +66,38 @@
                 </div>
                 Loading…
               </div>
+            </div>
+          </div>
+
+          <%# ── Accounts (3.14.0, public/js/conventionAccounts.js) ── %>
+          <div class="card shadow-sm sv-card mb-4" id="sv-accounts-card">
+            <div class="card-header sv-card-header">
+              <div>
+                <h2 class="h5 mb-1">
+                  <i class="fa-solid fa-user-lock me-2 text-primary"></i>Accounts
+                </h2>
+                <p class="text-muted small mb-0">
+                  For every department. Each department chooses on Department Settings whether its
+                  Scheduler needs an Enhanced account.
+                </p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="svBasicAccounts"
+                       aria-describedby="svBasicAccountsHelp"
+                       <%= accounts.basicEnabled ? 'checked' : '' %>
+                       <%= accounts.canEdit ? '' : 'disabled' %> />
+                <label class="form-check-label" for="svBasicAccounts">
+                  Allow Standard accounts (no password)
+                </label>
+              </div>
+              <div class="form-text" id="svBasicAccountsHelp">
+                Off: Create Profile offers only the Enhanced account, and someone with a Standard account
+                who answers Yes or Maybe to an invitation is asked to set a password.
+                <% if (!accounts.canEdit) { %>Only convention admins can change this.<% } %>
+              </div>
+              <span id="svBasicAccountsStatus" class="small d-block mt-2" role="status" aria-live="polite"></span>
             </div>
           </div>
 
@@ -124,6 +164,7 @@
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <script type="module" src="/js/systemVariables.js"></script>
     <script type="module" src="/js/conventionVenue.js"></script>
+    <script type="module" src="/js/conventionAccounts.js"></script>
     <script type="module" src="/js/tours/systemVariablesTour.js"></script>
   </body>
 </html>

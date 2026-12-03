@@ -87,6 +87,42 @@ import {
  * @typedef {{ remaining: number, decisions: Map<string, any> }} PlacementBatch
  */
 
+/** @type {{ required: boolean, message: string }|null|undefined} Read once by _accountGate(). */
+let _accountGateCache;
+
+/**
+ * The department's "Scheduling needs a full account" switch and the
+ * wording shown when someone without one is dropped (3.14.0), from
+ * #schedulerAccountJson. Off when the block is missing or unreadable.
+ *
+ * @returns {{ required: boolean, message: string }}
+ */
+function _accountGate() {
+  if (_accountGateCache === undefined) {
+    try {
+      const raw = document.getElementById("schedulerAccountJson")?.textContent;
+      const data = raw ? JSON.parse(raw) : null;
+      _accountGateCache = data && typeof data === "object"
+        ? { required: data.required === true, message: String(data.message || "") }
+        : null;
+    } catch {
+      _accountGateCache = null;
+    }
+  }
+  return _accountGateCache || { required: false, message: "" };
+}
+
+/**
+ * Whether this pill's person can't be placed for want of a full account
+ * (3.14.0): the department needs one and they have no password.
+ *
+ * @param {HTMLElement} pill
+ * @returns {boolean}
+ */
+export function needsAccount(pill) {
+  return _accountGate().required && pill?.dataset.hasAccount === "0";
+}
+
 /** The drop pipeline, set by initDomActions(). @type {((detail: object) => Promise<{placed: boolean, dz: HTMLElement|null}>)|null} */
 let _placeImpl = null;
 
@@ -497,6 +533,18 @@ export async function initDomActions() {
       _updatePoolCount();
       _applyVolunteerFilters();
     };
+
+    // Full account (3.14.0): the department may need one to schedule. The
+    // server checks the same thing. A group says it once.
+    if (needsAccount(pill)) {
+      cancelDrop();
+      if (!batch?.decisions.has("account")) {
+        batch?.decisions.set("account", true);
+        const name = batch ? "Some of these people" : volName;
+        _showSlotRefusedModal(volName, _accountGate().message.replace(/\{name\}/g, name));
+      }
+      return { placed: false, dz: null };
+    }
 
     // Crew gate (3.3.0, option B): a shift of a crew they aren't on gets
     // the crew box — Return to Pool, or (with crews.assign) add them to
@@ -1486,6 +1534,9 @@ export async function initDomActions() {
       pill.dataset.gender    = v.gender || "";
       pill.dataset.hasNote             = v.has_note ? "1" : "0";
       pill.dataset.pendingConstraints  = String(v.pending_constraints || 0);
+      // Full account (3.14.0): "0" = no password yet.
+      pill.dataset.hasAccount          = v.hasAccount === false ? "0" : "1";
+      if (needsAccount(pill)) pill.classList.add("name-pill--no-account");
 
       // Name row — "Last, First" (3.4.0), matching the last-name sort.
       const nameSpan = document.createElement("span");
@@ -1526,6 +1577,14 @@ export async function initDomActions() {
         noteBadge.classList.add("pill-intake-badge");
         noteBadge.textContent = "NOTE";
         crewsDiv.appendChild(noteBadge);
+      }
+
+      if (needsAccount(pill)) {
+        const accountBadge = document.createElement("span");
+        accountBadge.classList.add("pill-account-badge");
+        accountBadge.textContent = "NO PASSWORD";
+        accountBadge.title = "Standard account: can't be scheduled until they set a password (Enhanced account).";
+        crewsDiv.appendChild(accountBadge);
       }
 
       if (v.pending_constraints > 0) {

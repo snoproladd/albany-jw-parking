@@ -31,6 +31,7 @@ import {
     isOfferedAnswer,
     recordAnswer,
 } from "./lib/rsvp.js";
+import { sendPhoneConsentMessage, createFinishAccountPath } from "./lib/accountMessages.js";
 import { demoContextMiddleware } from "./middleware/demoContext.js";
 import { resolveDepartmentMiddleware } from "./middleware/resolveDepartment.js";
 import { permissionStampMiddleware } from "./middleware/permissionStamp.js";
@@ -65,6 +66,7 @@ import { signsRouter } from "./routes/signsRoutes.js";
 import { countsRouter } from "./routes/countsRoutes.js";
 import { systemVariablesRouter } from "./routes/systemVariablesRoutes.js";
 import { departmentSettingsRouter } from "./routes/departmentSettingsRoutes.js";
+import { accountUpgradeRouter } from "./routes/accountUpgradeRoutes.js";
 import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
@@ -87,6 +89,23 @@ import { conventionYearRouter } from "./routes/conventionYearRoutes.js";
 
 // Resolve paths
 const config = await getConfig();
+
+/**
+ * Texts and emails for account messages (3.14.0, lib/accountMessages.js):
+ * the phone-sharing consent message and finish-your-account links.
+ * @type {import("./lib/accountMessages.js").AccountSenders}
+ */
+const accountSenders = {
+  twilioAccountSid: config.TWILIO_ACCOUNT_SID,
+  twilioAuthToken: config.TWILIO_AUTH_TOKEN,
+  twilioMsgSid: config.TWILIO_MSG_SID,
+  smtpConfig: {
+    host: config.IONOS_SMTP_HOST,
+    port: config.IONOS_SMTP_PORT,
+    user: config.IONOS_SMTP_USER_INFO,
+    pass: config.IONOS_SMTP_PASS,
+  },
+};
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -835,9 +854,13 @@ let mapsSyncHandle = null;
           markDraftCompleted: db.markDraftCompleted,
           upgradeDraftEmailPass: db.upgradeDraftEmailPass,
           getVolunteerById: db.getVolunteerById,
+          // 3.14.0: the basic-account switch and the consent message.
+          isBasicAccountsEnabled: db.isBasicAccountsEnabled,
+          getVolunteerIdByRegistrationId: db.getVolunteerIdByRegistrationId,
         },
         INCOMPATIBILITIES,
         logError,
+        accountSenders,
       }),
     );
 
@@ -981,6 +1004,7 @@ app.use("/", systemVariablesRouter({
 }));
 app.use("/", positionsRouter({ csrfProtection, logError }));
 app.use("/", departmentSettingsRouter({ csrfProtection, logError }));
+app.use("/", accountUpgradeRouter({ csrfProtection, logError, senders: accountSenders }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
@@ -1227,6 +1251,34 @@ app.use(
     }
 
     /**
+     * Whether this invitation's person must finish their account (3.14.0):
+     * basic accounts are off, they have no password, and their answer is
+     * Yes or Maybe.
+     *
+     * @param {object} invitation  From getInvitationByToken().
+     * @returns {Promise<boolean>}
+     */
+    async function needsAccountUpgrade(invitation) {
+      if (!invitation || invitation.revoked || invitation.has_password) return false;
+      if (invitation.response !== "yes" && invitation.response !== "maybe") return false;
+      return !(await db.isBasicAccountsEnabled());
+    }
+
+    /**
+     * Send the person to the "Finish your account" page: a one-time
+     * set-password link made on the spot (the invitation link already
+     * proves who they are).
+     *
+     * @param {import("express").Response} res
+     * @param {number} volunteerId
+     * @returns {Promise<void>}
+     */
+    async function redirectToFinishAccount(res, volunteerId) {
+      const path = await withScope("system", () => createFinishAccountPath(volunteerId));
+      res.redirect(path);
+    }
+
+    /**
      * GET /invite/respond/:token
      * The RSVP page for an invitation link: the answer buttons, or the
      * answer on file with "Change my answer" while a change is allowed
@@ -1259,6 +1311,8 @@ app.use(
           responded: req.query.responded === "1",
           changed: req.query.changed === "1",
           error: req.query.error || null,
+          // 3.14.0: Standard account + Yes/Maybe while basic accounts are off.
+          account: { needsUpgrade: await needsAccountUpgrade(invitation) },
         });
       } catch (err) {
         logError("invite/respond GET error:", err);
@@ -1311,9 +1365,50 @@ app.use(
           );
         }
 
+        // A Yes (3.14.0): this year's phone-sharing consent message, unless
+        // already sent or answered. Not awaited.
+        if (response === "yes") {
+          sendPhoneConsentMessage({
+            volunteerId: invitation.volunteer_id,
+            departmentId: invitation.department_id ?? null,
+            trigger: "invite",
+            senders: rsvpAlertSenders,
+          }).catch((err) => logError("invite/respond consent message error:", err));
+        }
+
+        // Yes or Maybe from a Standard account while basic accounts are off
+        // (3.14.0): the answer is saved; now they set a password.
+        if (await needsAccountUpgrade({ ...invitation, response })) {
+          return redirectToFinishAccount(res, invitation.volunteer_id);
+        }
+
         return back(result.changed ? "?changed=1" : "?responded=1");
       } catch (err) {
         logError("invite/respond POST error:", err);
+        return res.errorPage(500, "Server error");
+      }
+    });
+
+    /**
+     * POST /invite/respond/:token/account
+     * "Set my password" on the invitation page (3.14.0): for a Standard
+     * account whose answer is Yes or Maybe while basic accounts are off,
+     * open the Finish Your Account page. Anyone else goes back to the
+     * invitation.
+     */
+    app.post("/invite/respond/:token/account", publicRoute("invitation: finish account (token checked in handler)"), csrfProtection, async (req, res) => {
+      const { token } = req.params;
+      try {
+        const invitation = await findInvitationByToken(token);
+        if (!invitation) {
+          return res.status(404).render("404", { url: req.originalUrl });
+        }
+        if (!(await needsAccountUpgrade(invitation))) {
+          return res.redirect(`/invite/respond/${encodeURIComponent(token)}`);
+        }
+        return redirectToFinishAccount(res, invitation.volunteer_id);
+      } catch (err) {
+        logError("invite/respond/account POST error:", err);
         return res.errorPage(500, "Server error");
       }
     });

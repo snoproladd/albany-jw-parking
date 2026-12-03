@@ -28,6 +28,7 @@ import {
   getVolunteerCrewIds,
   getActiveCrews,
   getBackToBackGapMinutes,
+  getScheduleRequiresAccount,
   getCustomMessages,
   getIncompleteDraftVolunteers,
   getRegisteredVolunteers,
@@ -6739,9 +6740,10 @@ export function oversightRouter({
           .sort((a, b) => rankOf(b) - rankOf(a) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
           .map((p) => ({ name: p.name, tier: rankOf(p) }));
 
-        const [crews, gapMinutes, messageRows] = await Promise.all([
+        const [crews, gapMinutes, requiresAccount, messageRows] = await Promise.all([
           getActiveCrews(),
           getBackToBackGapMinutes(req.departmentId ?? req.session.departmentId),
+          getScheduleRequiresAccount(req.departmentId ?? req.session.departmentId),
           getCustomMessages().catch((err) => {
             (logError || console.error)("scheduler GET custom messages:", err);
             return [];
@@ -6756,6 +6758,12 @@ export function oversightRouter({
             longStretch: resolveTemplate(messageRows, "scheduler.long_stretch").body,
           },
         };
+        // Full account to schedule (3.14.0): the department's switch and the
+        // wording shown when someone without one is dropped.
+        const accountGate = {
+          required: requiresAccount,
+          message: resolveTemplate(messageRows, "scheduler.needs_account").body,
+        };
 
         return res.render("authentication_and_accounts/scheduler", {
           csrfToken: req.csrfToken(),
@@ -6763,6 +6771,7 @@ export function oversightRouter({
           positionOptions,
           crews,
           backToBack,
+          accountGate,
           year,
           actorId: req.session.userId || 0,
           canPublish: res.locals.can("scheduler.publish"),

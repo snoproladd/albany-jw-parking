@@ -154,17 +154,19 @@
 
     /**
      * Set up the Messaging tab's Scheduling form: the "combine 15-minute
-     * reminders" window and the back-to-back gap.
+     * reminders" window, the back-to-back gap and (3.14.0) whether
+     * scheduling needs a full account.
      */
     function initScheduling() {
         const form = document.getElementById("deptTimingForm");
         if (!form) return;
         const combineInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptT15Combine"));
         const gapInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptBackToBackGap"));
+        const accountInput = /** @type {HTMLInputElement|null} */ (document.getElementById("deptScheduleRequiresAccount"));
         const saveBtn = /** @type {HTMLButtonElement} */ (document.getElementById("deptTimingSaveBtn"));
         const status = document.getElementById("deptTimingStatus");
 
-        [combineInput, gapInput].forEach((input) =>
+        [combineInput, gapInput, accountInput].forEach((input) =>
             input?.addEventListener("input", () => showStatus(status, "muted", "Not saved yet.")));
 
         form.addEventListener("submit", async (e) => {
@@ -187,7 +189,10 @@
             saveBtn.disabled = true;
             showStatus(status, "muted", "Saving…");
             try {
-                await put("/api/department/scheduling", { t15CombineMinutes, backToBackGapMinutes });
+                /** @type {{ t15CombineMinutes: number|null, backToBackGapMinutes: number|null, scheduleRequiresAccount?: boolean }} */
+                const body = { t15CombineMinutes, backToBackGapMinutes };
+                if (accountInput) body.scheduleRequiresAccount = accountInput.checked;
+                await put("/api/department/scheduling", body);
                 showStatus(status, "success", "Saved. Applies from the next minute (Scheduler: on its next load).");
             } catch (err) {
                 showStatus(status, "danger", err.message);

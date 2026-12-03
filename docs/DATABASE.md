@@ -43,6 +43,10 @@ Schema highlights:
   back-to-back when the second starts this many minutes or less after the
   first ends (Scheduler badges, Schedule Analysis). Check
   `CK_<schema>_departments_b2b_gap`: 0–60. Set on Department Settings.
+- `departments.schedule_requires_account BIT NOT NULL DEFAULT 0` *(3.14.0,
+  `account_switches.sql`; on for department 1, Parking)* — the Scheduler
+  places only people with a password (`saveSlotAssignment()` refuses
+  `no_account`). Set on Department Settings → Messaging → Scheduling.
   - Access comes from positions (`positions`, `member_positions`,
     `position_permissions`), not from this table. The old role and the
     `extra_signs_placement` / `extra_parking_count` flags were dropped by
@@ -145,6 +149,22 @@ Schema highlights:
     `back_to_back_shifts.sql`)* — the Scheduler's long-stretch limit for the
     crew: a run of back-to-back shifts longer than this is flagged; 0 = no
     limit. Check `CK_<schema>_sc_long_stretch` 0–24. Set on Crews (Scheduler).
+- `volunteer_in.share_phone_answered_at DATETIME2(0) NULL` *(3.14.0,
+  `account_switches.sql`)* — when the person last answered the phone-sharing
+  question (registration contact step or saving My Account). Someone who
+  answered since the convention year opened doesn't get that year's consent
+  message.
+- `phone_consent_messages` *(3.14.0, `account_switches.sql`)* — one row per
+  person per convention year once the phone-sharing consent message has gone
+  out: `volunteer_id`, `year` (primary key together), `department_id` (whose
+  wording), `trigger_source` (`registration` / `upgrade` / `invite` /
+  `publish`), `channels` (`email,sms`; empty when nothing could be sent),
+  `sent_at`. No department column for row-level security; read in system
+  scope.
+- `convention_settings` *(3.14.0, `account_switches.sql`)* — convention-wide
+  settings as `setting_key` (primary key) / `setting_value` / `updated_at` /
+  `updated_by`. `accounts.basic_enabled`: `'1'` allows Standard accounts (no
+  password), `'0'` (seeded) doesn't. Set on System Variables → Accounts.
 - `volunteer_in.share_phone_with_neighbours BIT NOT NULL DEFAULT 1` *(3.11.0,
   `schedule_neighbour_contacts.sql`)* — My Account "Share my phone number with
   the volunteers on the shifts next to mine". Off: neighbours see the name
@@ -195,7 +215,7 @@ Schema highlights:
 - `ai_blackout_suggestions` — AI-suggested scheduling blackouts pending overseer approval. `source_type` ∈ {intake_note, inbound_sms, overseer}, `source_id` links to the originating record, `volunteer_id FK`, resolved `convention_day_id + start_mins + end_mins`, `blackout_type`, `applied BIT` + stamp columns. When all suggestions for an SMS message are applied the parent `inbound_sms_messages` row is auto-resolved.
 - `volunteer_note_analyses` — AI analysis snapshots for intake notes. Fields: SHA-256 `note_hash` for staleness detection, structured JSON result, token usage, raw response, `volunteer_id FK`.
 - `schedule_violation_runs` — one row per schedule analysis pass. `schedule_hash NVARCHAR(64)` (SHA-256 of all assignments + blackouts) enables cache comparison to skip re-analysis when nothing has changed. `triggered_by FK`, `violation_count INT`.
-- `schedule_violations` — per-violation rows. `violation_type` ∈ {time_overlap, blackout_violation, pre_session_overload, post_session_overload, understaffed, daily_load, coverage_gap, ai_observation}. `severity` ∈ {critical, high, medium, low, info} (null for rule-engine violations before AI enhancement). `confidence DECIMAL(3,2)` (null for deterministic facts). `ai_question` / `overseer_response` support the targeted Q&A re-analysis loop. `acknowledged BIT`. 3.4.0 adds types `missing_lead` and `role_requirement` (and `double_booking` since 3.1.0); 3.5.0 adds `bad_shift_times` and `duplicate_location`; 3.12.0 adds `back_to_back` and `long_stretch`. 3.5.0: `schedule_assignment_id INT NULL` and `role_id INT NULL` — the location and crew role a staffing or role finding is about, for its "Go fix it" link (no foreign keys; NULL on findings saved earlier).
+- `schedule_violations` — per-violation rows. `violation_type` ∈ {time_overlap, blackout_violation, pre_session_overload, post_session_overload, understaffed, daily_load, coverage_gap, ai_observation}. `severity` ∈ {critical, high, medium, low, info} (null for rule-engine violations before AI enhancement). `confidence DECIMAL(3,2)` (null for deterministic facts). `ai_question` / `overseer_response` support the targeted Q&A re-analysis loop. `acknowledged BIT`. 3.4.0 adds types `missing_lead` and `role_requirement` (and `double_booking` since 3.1.0); 3.5.0 adds `bad_shift_times` and `duplicate_location`; 3.12.0 adds `back_to_back` and `long_stretch`; 3.14.0 adds `no_account`. 3.5.0: `schedule_assignment_id INT NULL` and `role_id INT NULL` — the location and crew role a staffing or role finding is about, for its "Go fix it" link (no foreign keys; NULL on findings saved earlier).
 - `schedule_analysis_rules` — admin-managed scheduling policy rules injected as mandatory context into the AI system prompt on every analysis run. `rule_text NVARCHAR(MAX)`, `sort_order INT`, `active BIT`. Managed via `/oversight/tools/schedule-rules` (ADMIN only).
 - `lessons_learned` — submitted lessons from convention operations. Fields: `year`,
   `department_id FK → system_variable_lists`, `department_other`, `notes NVARCHAR(MAX)`,

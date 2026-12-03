@@ -12,6 +12,9 @@
  *   PUT    /api/system-variables/:id          Update an entry
  *   DELETE /api/system-variables/:id          Delete (blocked if referenced)
  *
+ * Accounts (3.14.0, convention-wide):
+ *   PUT  /api/convention-settings/accounts  Basic accounts on or off (convention.manageDays)
+ *
  * Convention venue and time zone (active convention year):
  *   GET  /api/convention-venue          Venue, zone and choices (systemVariables.manage)
  *   POST /api/convention-venue/lookup   Look up a zone from city, state, ZIP (convention.manageDays)
@@ -43,6 +46,8 @@ import {
     reorderSubLocations,
     getConventionVenue,
     setConventionVenue,
+    isBasicAccountsEnabled,
+    setConventionSetting,
 } from '../lib/dbSync.js';
 import { getActiveYear } from '../lib/conventionYear.js';
 import {
@@ -125,12 +130,49 @@ export function systemVariablesRouter({ csrfProtection, logError, googleServerAp
         '/oversight/tools/system-variables',
         requirePermission("systemVariables.manage"),
         csrfProtection,
-        (req, res) => {
+        async (req, res) => {
             res.render('systemVariables', {
                 nav:             res.locals.nav,
                 appVersion:      res.locals.appVersion,
                 csrfToken:       req.csrfToken(),
+                // Accounts card (3.14.0).
+                accounts: {
+                    basicEnabled: await isBasicAccountsEnabled(),
+                    canEdit: res.locals.can?.('convention.manageDays') === true,
+                },
             });
+        }
+    );
+
+    // ============================================================
+    // Accounts (3.14.0)
+    // ============================================================
+
+    /**
+     * PUT /api/convention-settings/accounts
+     * Turn basic accounts (Standard: no password) on or off for the whole
+     * convention. Off: Create Profile offers only the Enhanced account, and
+     * a basic-account person answering Yes or Maybe to an invitation is
+     * asked to set a password.
+     *
+     * Body: { basicEnabled: boolean }
+     * Response: { success: boolean, basicEnabled?: boolean, error?: string }
+     */
+    router.put(
+        '/api/convention-settings/accounts',
+        requirePermission("convention.manageDays"),
+        csrfProtection,
+        async (req, res) => {
+            const basicEnabled = req.body?.basicEnabled;
+            if (typeof basicEnabled !== 'boolean')
+                return res.status(400).json({ success: false, error: 'basicEnabled must be true or false.' });
+            try {
+                await setConventionSetting('accounts.basic_enabled', basicEnabled ? '1' : '0', req.session.userId ?? null);
+                return res.json({ success: true, basicEnabled });
+            } catch (err) {
+                logError('[PUT /api/convention-settings/accounts]', err);
+                return res.status(500).json({ success: false, error: 'Failed to save the account setting.' });
+            }
         }
     );
 

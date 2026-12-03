@@ -60,7 +60,7 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-pool",
     title: "Volunteer pool",
-    text: "Active volunteers appear here as pills showing their name and a badge, in the crew's colour, for each crew they're on. <strong>Drag a pill into any shift slot</strong> on the right to assign them — the pill stays in the pool so you can assign the same person to multiple non-overlapping shifts. An amber <strong>N×</strong> badge tracks how many slots they hold.",
+    text: "Active volunteers appear here as pills showing their name and a badge, in the crew's colour, for each crew they're on. <strong>Drag a pill into any shift slot</strong> on the right to assign them — the pill stays in the pool so you can assign the same person to multiple non-overlapping shifts. An amber <strong>N×</strong> badge tracks how many slots they hold. If your department's Scheduling needs an Enhanced account, people with a Standard account are greyed out with a <strong>NO PASSWORD</strong> badge and can't be placed until they set one — the home page's <strong>Accounts to upgrade</strong> card can send them a link.",
     attachTo: { element: "#name-pool", on: "right" },
     buttons: null,
   });

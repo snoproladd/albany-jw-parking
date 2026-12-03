@@ -97,6 +97,24 @@
                                 </div>
                             </div>
                         <% } %>
+                        <%# ── Finish your account (3.14.0) ─────────────────── %>
+                        <% if (typeof account !== 'undefined' && account && account.needsUpgrade) { %>
+                            <section class="alert alert-warning ir-finish-account" aria-labelledby="irFinishTitle">
+                                <h2 class="h6 mb-1" id="irFinishTitle">
+                                    <i class="fa-solid fa-user-lock me-2" aria-hidden="true"></i>One more step: finish your account
+                                </h2>
+                                <p class="small mb-2">
+                                    To be scheduled, you need an Enhanced account. Set a password so you can sign in
+                                    and see your schedule.
+                                </p>
+                                <form action="/invite/respond/<%= encodeURIComponent(invitation.token) %>/account" method="POST">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fa-solid fa-key me-2" aria-hidden="true"></i>Set my password
+                                    </button>
+                                </form>
+                            </section>
+                        <% } %>
                         <% if (error === 'closed') { %>
                             <div class="alert alert-warning small" role="alert">
                                 Answers to this invitation can't be changed any more. Please contact your

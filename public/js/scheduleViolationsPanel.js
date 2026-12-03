@@ -19,6 +19,8 @@
  *  - pre/post_overload:    Remove from Shift (the stored shift_id)
  *  - role_requirement:     Remove from Shift (someone in a crew role whose
  *                          requirement they don't meet, 3.4.0)
+ *  - no_account:           Remove from Shift (placed without a full account
+ *                          where the department needs one, 3.14.0)
  *
  * After any action: conflict grid is refreshed (window.cgRefresh) and the
  * violation is acknowledged. Panel reloads from server.
@@ -535,7 +537,8 @@
       v.violation_type === "blackout_violation" ||
       v.violation_type === "pre_session_overload" ||
       v.violation_type === "post_session_overload" ||
-      v.violation_type === "role_requirement"
+      v.violation_type === "role_requirement" ||
+      v.violation_type === "no_account"
     ) {
       if (v.shift_id) addRemoveBtn(v.shift_id);
     }
@@ -810,6 +813,7 @@
       duplicate_location: "Duplicate Location",
       back_to_back: "Back-to-Back",
       long_stretch: "Long Stretch",
+      no_account: "Standard Account",
       daily_load: "Daily Load",
       coverage_gap: "Coverage Gap",
       ai_observation: "AI Observation",

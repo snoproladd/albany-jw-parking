@@ -50,6 +50,8 @@
               <!-- Two options -->
               <div class="d-flex flex-column gap-4 mt-3">
 
+                <%# Basic accounts (3.14.0): offered only while System Variables → Accounts allows them. %>
+                <% if (typeof basicAccountsEnabled === 'undefined' || basicAccountsEnabled) { %>
                 <!-- Continue Without Account -->
                 <form action="/continue-without-account" method="POST" class="w-100">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
@@ -72,6 +74,7 @@
                     </div>
                   </div>
                 </form>
+                <% } %>
 
                 <!-- Upgrade to Account -->
                 <form action="/upgrade-to-account" method="POST" class="w-100">

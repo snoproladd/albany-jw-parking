@@ -11,9 +11,10 @@
  *   PUT /api/department               Save name, description and icon (and,
  *                                     still accepted, the two minutes
  *                                     settings) (department.manage)
- *   PUT /api/department/scheduling    Save the reminder window and the
- *                                     back-to-back gap (3.12.1,
- *                                     department.manage)
+ *   PUT /api/department/scheduling    Save the reminder window, the
+ *                                     back-to-back gap (3.12.1) and whether
+ *                                     scheduling needs a full account
+ *                                     (3.14.0) (department.manage)
  *
  * Everything here is the current department's (req.departmentId, set by
  * middleware/resolveDepartment.js). Convention-wide settings (venue, time
@@ -33,6 +34,7 @@ import {
     isValidT15CombineMinutes,
     getBackToBackGapMinutes,
     isValidBackToBackGapMinutes,
+    getScheduleRequiresAccount,
     getCustomMessages,
     T15_COMBINE_MAX_MINUTES,
     BACK_TO_BACK_MAX_GAP_MINUTES,
@@ -164,11 +166,12 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
             try {
                 const year = await getActiveYear();
                 const canMessages = sessionCan(req.session, "departments_own.messages.manage");
-                const [display, summary, t15CombineMinutes, backToBackGapMinutes, messageRows] = await Promise.all([
+                const [display, summary, t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount, messageRows] = await Promise.all([
                     getDepartmentDisplay(req.departmentId),
                     getDepartmentSetupSummary(year),
                     getT15CombineMinutes(req.departmentId),
                     getBackToBackGapMinutes(req.departmentId),
+                    getScheduleRequiresAccount(req.departmentId),
                     canMessages ? getCustomMessages() : Promise.resolve([]),
                 ]);
                 /** @type {(key: string) => boolean} */
@@ -192,6 +195,7 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                         icon: display?.icon || null,
                         t15CombineMinutes,
                         backToBackGapMinutes,
+                        scheduleRequiresAccount,
                     },
                     year,
                     cards,
@@ -296,10 +300,13 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
     /**
      * PUT /api/department/scheduling
      * Save the current department's Scheduling settings (3.12.1, Messaging
-     * tab): the "combine 15-minute reminders" window (3.9.0) and the
-     * back-to-back gap (3.12.0).
-     * Body: { t15CombineMinutes: number, backToBackGapMinutes: number }
-     * Both whole numbers from 0 to their maximums.
+     * tab): the "combine 15-minute reminders" window (3.9.0), the
+     * back-to-back gap (3.12.0) and whether scheduling needs a full account
+     * (3.14.0).
+     * Body: { t15CombineMinutes: number, backToBackGapMinutes: number,
+     *         scheduleRequiresAccount?: boolean }
+     * The minutes are whole numbers from 0 to their maximums;
+     * scheduleRequiresAccount is left unchanged when not a boolean.
      */
     router.put(
         "/api/department/scheduling",
@@ -308,6 +315,8 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
         async (req, res) => {
             const t15CombineMinutes = Number(req.body?.t15CombineMinutes);
             const backToBackGapMinutes = Number(req.body?.backToBackGapMinutes);
+            const rawAccount = req.body?.scheduleRequiresAccount;
+            const scheduleRequiresAccount = typeof rawAccount === "boolean" ? rawAccount : undefined;
             if (!isValidT15CombineMinutes(t15CombineMinutes))
                 return res.status(400).json({
                     success: false,
@@ -319,10 +328,15 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                     error: `Back-to-back gap: a whole number of minutes from 0 to ${BACK_TO_BACK_MAX_GAP_MINUTES}.`,
                 });
             try {
-                const ok = await updateDepartmentScheduling(req.departmentId, { t15CombineMinutes, backToBackGapMinutes });
+                const ok = await updateDepartmentScheduling(req.departmentId, {
+                    t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount,
+                });
                 if (!ok)
                     return res.status(404).json({ success: false, error: "Department not found." });
-                return res.json({ success: true, scheduling: { t15CombineMinutes, backToBackGapMinutes } });
+                return res.json({
+                    success: true,
+                    scheduling: { t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount },
+                });
             } catch (err) {
                 logError("[PUT /api/department/scheduling]", err);
                 return res.status(500).json({ success: false, error: "Server error." });

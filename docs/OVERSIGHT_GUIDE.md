@@ -128,6 +128,17 @@ cards appear below those:
   header to move between charts; each slide loads on first view and is cached
   for the rest of the session. Tap **Open** to go to the full Reports page.
 
+- **Accounts to upgrade** *(3.14.0)* — appears above the others only when
+  someone in your department still has a **Standard account** (no password)
+  and is needed this year: active this year, or they answered **Yes** or
+  **Maybe** to this year's recruitment. Each person shows why they're listed
+  and when a link last went out. With `volunteers.sendSignInLinks`, **Send
+  link** emails them (and texts them, if they can be texted) a one-time page
+  where they set a password; the wording is the department's **Account
+  messages** on [Department Settings](#department-settings-departmentmanage).
+  When your department's Scheduler needs an Enhanced account, these people
+  can't be scheduled until they do.
+
 ### Tools
 
 After logging in, click **Tools** in the navigation bar to open the Tools
@@ -978,6 +989,16 @@ How volunteers' answers are taken (3.0):
 - STOP, START, UNSTOP and HELP are handled by the site.
 - Any change of answer alerts the department's incoming-text recipients by
   text and email.
+- *(3.14.0)* **Standard accounts must upgrade.** While Standard accounts are
+  off ([System Variables → Accounts](#accounts-3140)), someone with a
+  Standard account (no password) who answers **Yes** or **Maybe** is taken
+  straight to a **Finish Your Account** page to set a password. Their answer
+  is saved first, so nothing is lost if they stop there; the invitation page
+  then shows **Set my password** until they do. A **No** asks for nothing.
+  2026 volunteers with Standard accounts are invited as usual.
+- *(3.14.0)* A **Yes** also sends this year's
+  [phone-sharing message](#phone-sharing-message-3140), if they haven't had
+  it.
 
 ### Shift Alerts *(Overseer+)*
 
@@ -1525,6 +1546,14 @@ volunteers and pale pink for female — for quick visual scanning. The tint
 is suppressed by the green **assigned** indicator when both apply. Only
 volunteers with `active_current_year = 1` and `registration_status ≠ deleted`
 appear in the pool.
+
+*(3.14.0)* When the department's **Scheduling needs an Enhanced account**
+(Department Settings → Messaging → Scheduling; on for Parking), people with a
+**Standard account** (no password) show greyed out with a **NO PASSWORD**
+badge. Dropping them anywhere (alone, in a group, or with **Move to**) is
+refused with a note, and the server refuses it too. Anyone placed before the
+switch was on is listed by Schedule Analysis as **Standard Account**. Send
+them a link from the home page's **Accounts to upgrade** card.
 
 ### Several people at once *(3.13.0)*
 
@@ -2616,8 +2645,11 @@ wording here. Everything is in accordions, closed at first:
     starts this many minutes or less after the last one ends; see
     [Back-to-back shifts](#back-to-back-shifts-3120). Each crew's
     long-stretch limit is on the Crews form.
-  - **Save scheduling** saves just these two; a new reminder window applies
-    from the next minute.
+  - **Scheduling needs an Enhanced account** *(3.14.0; on for Parking)* — the
+    Scheduler won't place anyone with a Standard account (no password); see
+    [Pool pill behaviour](#pool-pill-behaviour).
+  - **Save scheduling** saves these; a new reminder window applies from the
+    next minute, and the Scheduler picks up the rest on its next load.
 - One accordion per message group *(3.10.0; needs
   `departments_own.messages.manage`, given to everyone with
   `department.manage`)*: **15-minute reminder** (the 15-minute text, the
@@ -2625,8 +2657,11 @@ wording here. Everything is in accordions, closed at first:
   first-shift lines), **End-of-shift reminder** (the end-of-shift text, the
   "who relieves you" and last-shift lines), **Schedule pages** *(3.11.0)*
   (the With you / Before you / After you headings and the first / last-shift
-  lines on schedules) and **Scheduler callouts** *(3.12.0)* (the
-  back-to-back, stays-on and long-stretch tooltips and drop notes). Each
+  lines on schedules), **Scheduler callouts** *(3.12.0)* (the
+  back-to-back, stays-on and long-stretch tooltips and drop notes; *3.14.0*
+  the needs-an-Enhanced-account note) and **Account messages** *(3.14.0)*
+  (the [phone-sharing message](#phone-sharing-message-3140) and the finish
+  your account link from the home page, each with an email subject). Each
   heading says **Crews can override** or **Department only**, and how many
   of its messages have been reworded.
 
@@ -2779,6 +2814,35 @@ forecast, refreshed every 30 minutes. With no city set it shows Albany, NY;
 if the city can't be found, the widget says "Weather unavailable". During a
 weather-service outage the last forecast stays up for up to 6 hours, marked
 "Updated *time*".
+
+#### Accounts *(3.14.0)*
+
+**Allow Standard accounts (no password)** — for every department. Convention
+admins change it (`convention.manageDays`); it saves when you flip it and
+applies within 30 seconds. It starts **off**:
+
+- Create Profile shows one plain **Create account** card, with no Standard /
+  Enhanced wording; the Standard sign-up pages send people to it.
+- Someone who signs in with an email that has no password is offered only
+  **Upgrade Account**.
+- Someone with a Standard account who answers **Yes** or **Maybe** to an
+  invitation is asked to set a password (see
+  [Answering invitations](#answering-invitations)).
+
+Turning it on brings the Standard account back everywhere. Whether a
+department's Scheduler needs an Enhanced account is the department's own
+switch on Department Settings.
+
+#### Phone-sharing message *(3.14.0)*
+
+Once each convention year, everyone gets a text (if they can be texted) and
+an email saying that the people working next to them see their phone number,
+with a link to the switch on My Account. It goes out the first time one of
+these happens: they finish registering or set their first password, answer
+**Yes** to an invitation, or are on a published schedule. It's skipped for
+anyone who already answered the sharing question this year (on registration
+or by saving My Account). The wording is the department's **Account
+messages** on Department Settings.
 
 #### Location Classifications
 

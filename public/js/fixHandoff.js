@@ -47,13 +47,14 @@
         duplicate_location: "Duplicate Location",
         back_to_back: "Back-to-Back",
         long_stretch: "Long Stretch",
+        no_account: "Standard Account",
     };
 
     /** Types about a person on their shifts. */
     var PERSON_TYPES = [
         "time_overlap", "double_booking", "blackout_violation",
         "pre_session_overload", "post_session_overload", "role_requirement",
-        "back_to_back", "long_stretch",
+        "back_to_back", "long_stretch", "no_account",
     ];
 
     /** Types about a location's seats of one role. */
@@ -90,6 +91,8 @@
                 "The highlighted person goes straight from one shift to another at a different location or crew. Leave it if they can get there in time, or give one of the shifts to someone else.",
             long_stretch:
                 "The highlighted person is on duty longer than the crew's limit without a real break. Give one of the highlighted shifts to someone else, or raise the crew's long-stretch limit on the Crews form if this is intended.",
+            no_account:
+                "The highlighted person has a Standard account (no password), and this department's Scheduler needs an Enhanced account. Send them a link from the home page's Accounts to upgrade card, or drag them back to the pool.",
         },
         timelines: {
             missing_lead:

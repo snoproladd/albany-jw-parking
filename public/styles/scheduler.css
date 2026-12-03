@@ -929,6 +929,27 @@
     border: 1px solid #fca5a5;
 }
 
+/* No full account (3.14.0): the department's Scheduling needs a password,
+   and this person has none yet — greyed out in the pool, with a badge. */
+.name-pill--no-account {
+    opacity: 0.6;
+    filter: grayscale(0.6);
+}
+
+.pill-account-badge {
+    display: inline-block;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 0.05rem 0.22rem;
+    border-radius: 0.18rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    border: 1px dashed var(--bs-border-color);
+}
+
 /* Assignment count badge on pool pills */
 .pill-assign-badge {
     display: inline-block;

@@ -3,6 +3,7 @@ import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import { getBrand } from "../lib/branding.js";
+import { sendPhoneConsentMessage } from "../lib/accountMessages.js";
 
 /**
  * Registration Router (Final Correct Version)
@@ -32,6 +33,7 @@ export function createRegistrationRouter(deps) {
     db,
     INCOMPATIBILITIES,
     logError,
+    accountSenders = null,
   } = deps;
 
   const {
@@ -50,6 +52,8 @@ export function createRegistrationRouter(deps) {
     markDraftCompleted,
     upgradeDraftEmailPass,
     getOwnVolunteerRecord,
+    isBasicAccountsEnabled,
+    getVolunteerIdByRegistrationId,
   } = db;
 
   const router = express.Router();
@@ -91,6 +95,44 @@ export function createRegistrationRouter(deps) {
     return true;
   }
 
+  /**
+   * Basic accounts (3.14.0, System Variables → Accounts): when they are off,
+   * the Standard (no password) sign-up is closed. Pages go to the Enhanced
+   * sign-up; form posts get a 403 with where to go instead.
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @param {import("express").NextFunction} next
+   * @returns {Promise<void>}
+   */
+  async function requireBasicAccounts(req, res, next) {
+    if (await isBasicAccountsEnabled()) return next();
+    if (req.method === "GET") return res.redirect("/email-pass");
+    res.status(403).json({
+      success: false,
+      redirectUrl: "/email-pass",
+      fieldErrors: {
+        form: "Every account now needs a password. Please use Create enhanced account.",
+      },
+    });
+  }
+
+  /**
+   * The Enhanced sign-up pages (3.14.0) say "Standard" / "Enhanced" only
+   * while Standard accounts are on: res.locals.basicAccountsEnabled for
+   * every render of emailPass.ejs.
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @param {import("express").NextFunction} next
+   * @returns {Promise<void>}
+   */
+  async function setBasicAccountsLocal(req, res, next) {
+    res.locals.basicAccountsEnabled = await isBasicAccountsEnabled();
+    next();
+  }
+  router.use(["/email-pass", "/submit-emailPass"], setBasicAccountsLocal);
+
   router.use("/volunteerIn", requireRegistration);
   router.use("/congregationInfo", requireRegistration);
   router.use("/submit-nonProfileInfo", requireRegistration);
@@ -119,7 +161,7 @@ export function createRegistrationRouter(deps) {
     });
   });
 
-  router.get("/nonProfile", publicRoute("volunteer registration"), csrfProtection, (req, res) => {
+  router.get("/nonProfile", publicRoute("volunteer registration"), requireBasicAccounts, csrfProtection, (req, res) => {
     console.log("[GET /nonProfile] session:", req.session);
     res.render("nonProfile", { csrfToken: req.csrfToken() });
   });
@@ -224,7 +266,7 @@ export function createRegistrationRouter(deps) {
   // POST — Non‑Profile Step (firstName + lastName + email)
   // ------------------------------------------------------------
 
-  router.post("/submit-nonProfileInfo", publicRoute("volunteer registration"), csrfProtection, async (req, res) => {
+  router.post("/submit-nonProfileInfo", publicRoute("volunteer registration"), requireBasicAccounts, csrfProtection, async (req, res) => {
     try {
       console.log("──────────────────────────────────────────");
       console.log("[POST /submit-nProfileInfo] HIT");
@@ -597,6 +639,17 @@ export function createRegistrationRouter(deps) {
       }
 
       const ok = await markDraftCompleted(regId);
+      if (ok && accountSenders) {
+        // Phone-sharing consent message (3.14.0): once a year, skipped when
+        // they answered the sharing question this year (they just did,
+        // unless the draft is an old one). Not awaited: never holds up the page.
+        const departmentId = req.departmentId ?? null;
+        getVolunteerIdByRegistrationId(regId)
+          .then((volunteerId) => volunteerId
+            ? sendPhoneConsentMessage({ volunteerId, departmentId, trigger: "registration", senders: accountSenders })
+            : null)
+          .catch((err) => (logError || console.error)("submitSummary consent message:", err));
+      }
       if (!ok) {
         if (isJson) {
           return res.status(400).json({
@@ -787,6 +840,13 @@ export function createRegistrationRouter(deps) {
     const { password, continueAsStandard } = req.body || {};
 
     // User chose to continue their existing standard account without upgrading.
+    // Not while Standard accounts are off (3.14.0).
+    if (continueAsStandard && !(await isBasicAccountsEnabled())) {
+      return res.status(403).json({
+        success: false,
+        error: "Every account now needs a password. Enter one to finish your account.",
+      });
+    }
     if (continueAsStandard) {
       req.session.registrationId = pending.registrationId;
       req.session.userId = pending.userId;
@@ -832,8 +892,11 @@ export function createRegistrationRouter(deps) {
    * Landing page where volunteers choose between a Standard or Enhanced account.
    * No authentication required.
    */
-  router.get("/create-profile", publicRoute("volunteer registration"), (req, res) => {
-    res.render("registration/createProfileLaunch");
+  router.get("/create-profile", publicRoute("volunteer registration"), async (req, res) => {
+    // 3.14.0: the Standard card only while basic accounts are on.
+    res.render("registration/createProfileLaunch", {
+      basicAccountsEnabled: await isBasicAccountsEnabled(),
+    });
   });
 
   return router;

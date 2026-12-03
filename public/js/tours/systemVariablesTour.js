@@ -46,6 +46,15 @@ function buildSystemVariablesTour() {
         buttons: null,
     });
 
+    // Accounts (3.14.0)
+    steps.push({
+        id: "sv-accounts",
+        title: "Accounts",
+        text: "Whether people may sign up with a <strong>Standard account</strong> (no password), for every department. Off: Create Profile offers only the Enhanced account, and someone with a Standard account who answers Yes or Maybe to an invitation is asked to set a password. Each department decides on Department Settings whether its Scheduler needs an Enhanced account.",
+        attachTo: { element: "#sv-accounts-card", on: "bottom" },
+        buttons: null,
+    });
+
     steps.push({
         id: "sv-classifications",
         title: "Location Classifications",
