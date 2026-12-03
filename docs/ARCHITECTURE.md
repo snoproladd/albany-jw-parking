@@ -218,6 +218,7 @@ parking/
 │   │   ├── scheduler.js               # Core scheduler grid + state
 │   │   ├── schedulerConflicts.js      # Volunteer conflict detection
 │   │   ├── schedulerChains.js         # Back-to-back / long-stretch badges, drop note, banner count (3.12.0)
+│   │   ├── schedulerSelection.js      # Multi-select: picking, group drag, selection menu, batch undo (3.13.0)
 │   │   ├── shiftChains.js             # Back-to-back rules, no DOM; also imported by lib/scheduleAnalyzer.js (3.12.0)
 │   │   ├── schedulerContextMenu.js    # Right-click context menu
 │   │   ├── schedulerDomActions.js     # DOM manipulation helpers

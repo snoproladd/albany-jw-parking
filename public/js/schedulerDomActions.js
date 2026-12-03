@@ -16,6 +16,7 @@
 
 import {
   makeDroppable,
+  unbindDraggable,
   onDrop,
   onReturnToPool,
   initPoolPills,
@@ -77,6 +78,96 @@ import {
 // ─────────────────────────────────────────────
 //  Module state
 // ─────────────────────────────────────────────
+
+/**
+ * A group placement in progress (3.13.0, schedulerSelection.js): how many
+ * people come after the current one, and the answers given with "Do the
+ * same for the next N" (keys "crew:<id>", "role:<id>", "conflict").
+ *
+ * @typedef {{ remaining: number, decisions: Map<string, any> }} PlacementBatch
+ */
+
+/** The drop pipeline, set by initDomActions(). @type {((detail: object) => Promise<{placed: boolean, dz: HTMLElement|null}>)|null} */
+let _placeImpl = null;
+
+/** Return-to-pool for one seated pill, set by initDomActions(). @type {((pill: HTMLElement) => Promise<boolean>)|null} */
+let _unplaceImpl = null;
+
+/** Crew bookkeeping after a bulk add, set by initDomActions(). @type {((volIds: number[], crewId: number) => void)|null} */
+let _crewAddedImpl = null;
+
+/**
+ * Tell the page some people were added to a crew (3.13.0, the selection's
+ * Add to crew): their crew badges change and later drops on that crew's
+ * shifts no longer ask.
+ *
+ * @param {number[]} volIds
+ * @param {number} crewId
+ * @returns {void}
+ */
+export function noteCrewAdded(volIds, crewId) {
+  _crewAddedImpl?.(volIds, crewId);
+}
+
+/**
+ * Run the drop pipeline for a pill already put in a seat and wait for the
+ * outcome (3.13.0, group placement).
+ *
+ * @param {{ pill: HTMLElement, dz: HTMLElement, record: boolean,
+ *           fromDz?: HTMLElement|null, batch?: PlacementBatch|null }} detail
+ * @returns {Promise<{ placed: boolean, dz: HTMLElement|null }>}
+ */
+export function placeOnSeat(detail) {
+  return _placeImpl ? _placeImpl(detail) : Promise.resolve({ placed: false, dz: null });
+}
+
+/**
+ * Take a seated pill off the grid and delete its seat, waiting for the
+ * delete (3.13.0, Return all to pool).
+ *
+ * @param {HTMLElement} pill
+ * @returns {Promise<boolean>}
+ */
+export function unplacePill(pill) {
+  return _unplaceImpl ? _unplaceImpl(pill) : Promise.resolve(false);
+}
+
+/**
+ * The "Do the same for the next N" option for a box in a group placement,
+ * or null for a single drop or the last person.
+ *
+ * @param {PlacementBatch|null} batch
+ * @param {string} key  Decision key
+ * @returns {{ count: number, apply: (value: any) => void }|null}
+ */
+function _restOption(batch, key) {
+  if (!batch || batch.remaining <= 0) return null;
+  return { count: batch.remaining, apply: (value) => batch.decisions.set(key, value) };
+}
+
+/**
+ * Add "Do the same for the next N" to a box's footer (3.13.0).
+ *
+ * @param {HTMLElement} footer
+ * @param {{ count: number }|null} rest
+ * @returns {HTMLInputElement|null} The checkbox, or null when not offered.
+ */
+function _addRestCheckbox(footer, rest) {
+  if (!rest) return null;
+  const wrap = document.createElement("div");
+  wrap.className = "form-check me-auto sched-rest-check";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.className = "form-check-input";
+  box.id = `schedRest${Date.now()}`;
+  const label = document.createElement("label");
+  label.className = "form-check-label small";
+  label.htmlFor = box.id;
+  label.textContent = `Do the same for the next ${rest.count}`;
+  wrap.append(box, label);
+  footer.prepend(wrap);
+  return box;
+}
 
 /**
  * Volunteer roster cached after the initial API fetch.
@@ -319,15 +410,42 @@ export async function initDomActions() {
   // Role requirement (3.4.0): after the crew box, a seat whose role needs a
   // permission or position the person lacks opens the role box — Return to
   // Pool, Upgrade (give a position that meets it), or a lower seat.
-  document.addEventListener("scheduler:slotAssigned", async (e) => {
+  document.addEventListener("scheduler:slotAssigned", (e) => {
+    _placeOnSeat(e.detail);
+  });
+  _placeImpl = _placeOnSeat;
+  _unplaceImpl = _unplacePill;
+  _crewAddedImpl = (volIds, crewId) => {
+    for (const id of volIds) {
+      const row = _volunteers.find((x) => x.id === Number(id));
+      if (!row || isOnCrew(row, crewId)) continue;
+      row.crews = [...(row.crews || []), Number(crewId)];
+      _addCrewBadges(Number(id));
+    }
+  };
+
+  /**
+   * Place a pill that is already in a seat: the crew box, role box and
+   * conflict box, then the save (the scheduler:slotAssigned pipeline).
+   * 3.13.0: also called directly for group placement (schedulerSelection.js
+   * via placeOnSeat()), which waits for the result and passes `batch` so
+   * each box can offer "Do the same for the next N" and later people reuse
+   * that answer.
+   *
+   * @param {{ pill: HTMLElement, dz: HTMLElement, record: boolean, note?: string|null,
+   *           fromDz?: HTMLElement|null, batch?: PlacementBatch|null }} detail
+   * @returns {Promise<{ placed: boolean, dz: HTMLElement|null }>}
+   */
+  async function _placeOnSeat(detail) {
     const {
       pill,
       record,
       note: loadedNote,
       fromDz: priorDz = null,
-    } = e.detail;
+      batch = null,
+    } = detail;
     /** The seat being filled; the role box can move it to a lower seat. */
-    let dz = e.detail.dz;
+    let dz = detail.dz;
     const volId = Number(pill.dataset.id);
     const shiftStart = Number(dz.dataset.shiftStartMins);
     const shiftEnd = Number(dz.dataset.shiftEndMins);
@@ -343,7 +461,7 @@ export async function initDomActions() {
     // placed, guaranteeing both sides of any conflict are tracked first.
     if (!record) {
       _updatePoolCount();
-      return;
+      return { placed: true, dz };
     }
     // Clear any stale badges from a previous slot on this clone
     pill.querySelector(".pill-badge-row")?.remove();
@@ -387,10 +505,13 @@ export async function initDomActions() {
     const shiftCrew = crewByKey(dz.closest("[data-department]")?.dataset.department);
     const volRow = _volunteers.find((x) => x.id === volId);
     if (shiftCrew && volRow && !isOnCrew(volRow, shiftCrew.id)) {
-      addToCrew = await _showCrewModal(volName, shiftCrew);
+      const key = `crew:${shiftCrew.id}`;
+      addToCrew = batch?.decisions.has(key)
+        ? batch.decisions.get(key) === true && canAssignCrews()
+        : await _showCrewModal(volName, shiftCrew, _restOption(batch, key));
       if (!addToCrew) {
         cancelDrop();
-        return;
+        return { placed: false, dz: null };
       }
     }
 
@@ -400,7 +521,10 @@ export async function initDomActions() {
     const seatRole = roleOfDz(dz);
     if (seatRole?.requirement && !meetsRequirement(volRow, seatRole.requirement)) {
       const lowerDz = findLowerSeat(dz, volRow);
-      const choice = await _showRoleRequirementModal(volName, seatRole, lowerDz);
+      const key = `role:${seatRole.id}`;
+      const choice = batch?.decisions.has(key)
+        ? batch.decisions.get(key)
+        : await _showRoleRequirementModal(volName, seatRole, lowerDz, _restOption(batch, key));
       if (choice.action === "upgrade") {
         upgradePositionId = choice.positionId;
       } else if (choice.action === "lower" && lowerDz && !lowerDz.querySelector(".name-pill")) {
@@ -413,7 +537,7 @@ export async function initDomActions() {
         if (shiftStart > 0 && shiftEnd > 0) trackAssign(volId, shiftStart, shiftEnd, dz);
       } else {
         cancelDrop();
-        return;
+        return { placed: false, dz: null };
       }
     }
 
@@ -429,16 +553,27 @@ export async function initDomActions() {
     let noteToSave = null;
 
     if (blackoutConflicts.length > 0 || shiftConflicts.length > 0) {
-      const placeAnyway = await _showConflictModal(
-        volName,
-        dz,
-        blackoutConflicts,
-        shiftConflicts,
+      // A group's earlier answer (3.13.0): "return" always applies; "place
+      // anyway" only where this person's overlaps are allowed too.
+      const canPlace = shiftConflicts.every(
+        (c) => !isSameLocation(dz, c.dzEl) && overlapAllowed(dz, c.dzEl),
       );
+      const preset = batch?.decisions.get("conflict");
+      const placeAnyway = preset === false
+        ? false
+        : preset === true && canPlace
+          ? true
+          : await _showConflictModal(
+            volName,
+            dz,
+            blackoutConflicts,
+            shiftConflicts,
+            _restOption(batch, "conflict"),
+          );
 
       if (!placeAnyway) {
         cancelDrop();
-        return;
+        return { placed: false, dz: null };
       }
 
       noteToSave = _generateConflictNote([...blackoutConflicts, ...shiftConflicts]);
@@ -469,7 +604,8 @@ export async function initDomActions() {
         }
       }
       // Back-to-back or a long stretch (3.12.0): a short note, never a block.
-      if (saved.ok) noteDrop(volId, dz, volName);
+      // A group gets one summary instead (3.13.0).
+      if (saved.ok && !batch) noteDrop(volId, dz, volName);
       if (!saved.ok) {
         // The server refused the slot (3.1.0, TODO #11): take the pill back
         // off the grid. For a move the old slot is already cleared, so the
@@ -482,8 +618,35 @@ export async function initDomActions() {
         _updatePoolCount();
         _applyVolunteerFilters();
       }
+      return { placed: saved.ok, dz: saved.ok ? dz : null };
     }
-  });
+    return { placed: true, dz };
+  }
+
+  /**
+   * Take a seated pill off the grid and delete its seat (3.13.0: the
+   * selection's Return all to pool), waiting for the delete so a group
+   * action can be recorded as one undo step.
+   *
+   * @param {HTMLElement} pill  A pill in a seat.
+   * @returns {Promise<boolean>} False when it wasn't in a seat.
+   */
+  async function _unplacePill(pill) {
+    const fromDz = pill.parentElement?.classList.contains("scheduler-dropzone")
+      ? pill.parentElement
+      : null;
+    if (!fromDz) return false;
+    const volId = Number(pill.dataset.id);
+    unbindDraggable(pill);
+    pill.remove();
+    sortDzAreaByName(fromDz);
+    trackUnassign(fromDz);
+    _updatePillBadge(volId);
+    _recheckConflictBadges(volId);
+    _applyVolunteerFilters();
+    await recordUnassign(pill, fromDz);
+    return true;
+  }
 
   // A slot save the server refused (3.1.0, TODO #11) — say why.
   document.addEventListener("scheduler:slotRefused", (e) => {
@@ -677,9 +840,11 @@ export async function initDomActions() {
    *
    * @param {string} volName
    * @param {{ id: number, name: string, color: string|null }} crew
+   * @param {{ count: number, apply: (value: boolean) => void }|null} [rest]
+   *        Group placement (3.13.0): offer "Do the same for the next N".
    * @returns {Promise<boolean>}
    */
-  function _showCrewModal(volName, crew) {
+  function _showCrewModal(volName, crew, rest = null) {
     return new Promise((resolve) => {
       let resolved = false;
 
@@ -755,6 +920,7 @@ export async function initDomActions() {
         bootstrap.Modal.getInstance(modalEl)?.hide();
       });
       footer.append(back);
+      const restBox = _addRestCheckbox(footer, rest);
       if (mayAdd) {
         const add = document.createElement("button");
         add.type = "button";
@@ -774,6 +940,7 @@ export async function initDomActions() {
 
       modalEl.addEventListener("hidden.bs.modal", () => {
         modalEl.remove();
+        if (restBox?.checked) rest.apply(addChosen);
         resolveOnce(addChosen);
       });
       bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -796,9 +963,11 @@ export async function initDomActions() {
    * @param {string} volName - "First Last".
    * @param {import("./schedulerRoles.js").SeatRole} role
    * @param {HTMLElement|null} lowerDz
+   * @param {{ count: number, apply: (value: object) => void }|null} [rest]
+   *        Group placement (3.13.0): offer "Do the same for the next N".
    * @returns {Promise<{ action: "pool"|"upgrade"|"lower", positionId?: number }>}
    */
-  function _showRoleRequirementModal(volName, role, lowerDz) {
+  function _showRoleRequirementModal(volName, role, lowerDz, rest = null) {
     return new Promise((resolve) => {
       const firstName = volName.split(" ")[0] || volName;
       const req = role.requirement;
@@ -922,6 +1091,7 @@ export async function initDomActions() {
         bootstrap.Modal.getInstance(modalEl)?.hide();
       });
       footer.append(back);
+      const restBox = _addRestCheckbox(footer, rest);
 
       if (lowerRole) {
         const lower = document.createElement("button");
@@ -957,6 +1127,7 @@ export async function initDomActions() {
 
       modalEl.addEventListener("hidden.bs.modal", () => {
         modalEl.remove();
+        if (restBox?.checked) rest.apply(choice);
         resolve(choice);
       });
       bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -1042,11 +1213,15 @@ export async function initDomActions() {
    * @param {HTMLElement} targetDz - Drop zone being filled.
    * @param {Array<{ shiftStart: number, shiftEnd: number, reason?: string|null }>} blackouts
    * @param {Array<{ dzEl: HTMLElement, shiftStart: number, shiftEnd: number }>} shifts
+   * @param {{ count: number, apply: (value: boolean) => void }|null} [rest]
+   *        Group placement (3.13.0): offer "Do the same for the next N".
    * @returns {Promise<boolean>}
    */
-  function _showConflictModal(volName, targetDz, blackouts, shifts) {
+  function _showConflictModal(volName, targetDz, blackouts, shifts, rest = null) {
     return new Promise((resolve) => {
       let resolved = false;
+      /** "Do the same for the next N" (3.13.0), set once the footer is built. @type {HTMLInputElement|null} */
+      let restBox = null;
 
       /**
        * @param {boolean} val
@@ -1055,6 +1230,7 @@ export async function initDomActions() {
       function resolveOnce(val) {
         if (resolved) return;
         resolved = true;
+        if (restBox?.checked) rest.apply(val);
         resolve(val);
       }
 
@@ -1173,6 +1349,7 @@ export async function initDomActions() {
         resolveOnce(false);
       });
       footer.appendChild(back);
+      restBox = _addRestCheckbox(footer, rest);
       if (canPlace) {
         const place = el("button", "btn btn-warning", "Place Anyway");
         place.type = "button";

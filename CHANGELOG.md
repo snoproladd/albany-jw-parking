@@ -3,6 +3,39 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.13.0] — 2026-12-03
+
+Scheduler multi-select (TODO #2, was #14): move several people at once.
+No migration, no new routes.
+
+### Added
+- **Picking people** (`public/js/schedulerSelection.js`): Ctrl/Cmd+click
+  toggles a name, Shift+click picks a range (pool: the names shown; grid:
+  the same shift block), and the pool's **Select** button turns on a tick-box
+  mode with **Select all shown** / **Clear**. Pool and placed names are
+  separate selections; Escape or a day change clears.
+- **Group drag**: dragging any picked name moves the group (the dragged name
+  shows "N people"). On a seat they fill that role's empty seats at that
+  location first — a box asks **who takes each lead / assistant seat** when
+  there are more people than seats — then the location's other empty member
+  seats; anyone left over stays put, with a summary note. Placed groups move
+  to the new location or, dropped on the pool, go back to it.
+- The crew, role and conflict boxes offer **Do the same for the next N**
+  during a group placement.
+- **Group menu** (right-click a picked name): Return all to pool, Highlight
+  on Grid, Copy names, Text / Email their schedules, Add to crew
+  (`POST /api/crews/batch/:crewId`), Clear selection.
+- **Undo / redo of a group action in one step** (`schedulerHistory.js`
+  `beginBatch()` / `endBatch()`); a batch that partly fails to undo keeps the
+  rest on the stack.
+- Scheduler tour: a multi-select step.
+
+### Changed
+- `schedulerDomActions.js`: the drop pipeline is an awaitable
+  `placeOnSeat()` (the `scheduler:slotAssigned` event still uses it), plus
+  `unplacePill()` and `noteCrewAdded()`. `schedulerDraggable.js`:
+  `setGroupDragHandlers()`, `putPillInSeat()`.
+
 ## [3.12.3] — 2026-12-02
 
 Photo uploads work again. No migration.

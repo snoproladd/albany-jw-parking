@@ -146,6 +146,17 @@
         </div>
       </div>
 
+      <%#-- Multi-select (3.13.0, /js/schedulerSelection.js): Ctrl/Cmd+click, Shift+click, or Select mode --%>
+      <div class="scheduler-sidebar-section border-top py-1 sched-select-bar" id="schedSelectBar">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="schedSelectToggle" aria-pressed="false"
+                title="Pick several people (or Ctrl/Cmd+click names; Shift+click for a range), then drag one of them to move the group">
+          <i class="fa-regular fa-square-check me-1" aria-hidden="true"></i>Select
+        </button>
+        <span id="schedSelectCount" class="small text-muted" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-sm btn-link d-none p-0" id="schedSelectAll">Select all shown</button>
+        <button type="button" class="btn btn-sm btn-link d-none p-0" id="schedSelectClear">Clear</button>
+      </div>
+
       <%#-- Volunteer pool pills (populated by schedulerDomActions.js) --%>
       <div id="name-pool" class="scheduler-pool">
         <div id="poolLoadingMsg" class="text-center text-muted small py-3">

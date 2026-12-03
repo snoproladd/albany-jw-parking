@@ -1526,6 +1526,34 @@ is suppressed by the green **assigned** indicator when both apply. Only
 volunteers with `active_current_year = 1` and `registration_status ≠ deleted`
 appear in the pool.
 
+### Several people at once *(3.13.0)*
+
+- **Pick people:** **Ctrl+click** (Cmd on a Mac) names to pick several;
+  **Shift+click** picks the range from the last one clicked (in the pool: the
+  names shown; on the grid: the names in the same shift block). Or click
+  **Select** above the pool, then click names; **Select all shown** picks
+  everyone the filters show, **Clear** (or Escape) starts over. Picked names
+  have a blue ring. Pool names and placed names are separate selections.
+- **Drag any picked name** and the whole group goes ("4 people" on the
+  name you're dragging):
+  - They fill the **empty seats of that role** at that location first. When
+    there are more people than empty **lead or assistant** seats (e.g. two
+    Keyman seats for five people), a box asks **who takes each seat**.
+  - Everyone else fills the location's other empty **member** seats; anyone
+    who doesn't fit stays where they were, and a note at the bottom says so.
+  - Placed people dragged as a group **move** (each old seat is freed once the
+    new one saves); dropped on the pool, they **all go back to the pool**.
+  - Each person still gets the usual checks — crew, role, overlap — one at a
+    time. Each box has **Do the same for the next N**, so one answer covers the
+    rest of the group (an overlap answer of Place Anyway applies only where the
+    next person's overlap is allowed too).
+- **Right-click a picked name** for the group's menu: **Return all to pool**
+  (placed names), **Highlight on Grid**, **Copy names**, **Text / Email their
+  schedules…** (one confirm; people without a phone / email are left out),
+  **Add to crew…** (pool names; needs `crews.assign`), **Clear selection**.
+- **Undo** takes back a whole group action in one step, and **Redo** puts it
+  back; several group actions undo one after another.
+
 ### Time-conflict guard
 
 If a volunteer already has an assignment or blackout window that overlaps

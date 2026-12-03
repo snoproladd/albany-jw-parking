@@ -41,7 +41,7 @@ departments share the site, kept apart by SQL Server row-level security.
 
 | Area | Capabilities |
 |---|---|
-| Scheduling | Drag-and-drop grid, auto-routing drops, conflict detection, back-to-back and long-stretch callouts, undo/redo, persisted column layout, PDF publish |
+| Scheduling | Drag-and-drop grid, auto-routing drops, conflict detection, back-to-back and long-stretch callouts, multi-select group moves, undo/redo, persisted column layout, PDF publish |
 | Availability | Interactive SVG blackout timeline with session-boundary snapping |
 | Messaging | Twilio SMS campaigns, T-15 shift alerts (shifts starting close together share one text), end-of-shift hand-off texts, who works with / before / after you on schedules (phone sharing set by each volunteer), customizable message wording per department and crew, inbound reply routing, email via SMTP |
 | Attendance | Check-in kiosk, SMS reply codes, attendance reporting |

@@ -2151,3 +2151,73 @@
     background: var(--bs-info-bg-subtle);
     color: var(--bs-info-text-emphasis);
 }
+
+/* ─────────────────────────────────────────────
+   Multi-select (3.13.0, schedulerSelection.js)
+───────────────────────────────────────────── */
+
+.sched-select-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sched-select-bar .btn-link {
+    font-size: 0.8rem;
+}
+
+/* A selected name: a ring drawn inside the pill (seats clip outlines). */
+.name-pill.pill-selected {
+    box-shadow: inset 0 0 0 2px var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* Select mode: a tick box on each pool name. */
+.sched-select-mode .name-pill.in-pool {
+    position: relative;
+    padding-left: 1.5rem;
+    cursor: pointer;
+}
+
+.sched-select-mode .name-pill.in-pool::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    top: 0.45rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid var(--bs-secondary-color);
+    border-radius: 0.2rem;
+    background: var(--bs-body-bg);
+}
+
+.sched-select-mode .name-pill.in-pool.pill-selected::before {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary);
+    box-shadow: inset 0 0 0 2px var(--bs-body-bg);
+}
+
+/* Dragging a group: the helper says how many. */
+.pill-drag-group {
+    position: relative;
+}
+
+.pill-drag-group::after {
+    content: attr(data-group-count);
+    position: absolute;
+    top: -0.7rem;
+    right: -0.6rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--bs-primary);
+}
+
+/* "Do the same for the next N" in the crew / role / conflict boxes */
+.sched-rest-check {
+    margin-right: auto;
+}

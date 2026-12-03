@@ -52,6 +52,29 @@ const boundDroppables = new WeakSet();
  */
 let volunteers = [];
 
+/**
+ * Group drag (3.13.0, schedulerSelection.js): set with setGroupDragHandlers().
+ * `isGroup(pill)` — the pill is part of a selection of more than one;
+ * `onSeat(pill, dz)` — the group was dropped on a seat;
+ * `onPool(pill)` — the group was dropped on the pool.
+ * @type {{ isGroup: (pill: Element) => boolean, count: () => number,
+ *          onSeat: (pill: Element, dz: Element) => void,
+ *          onPool: (pill: Element) => void }|null}
+ */
+let _group = null;
+
+/**
+ * Let schedulerSelection.js take over drags of a selected group (3.13.0).
+ *
+ * @param {{ isGroup: (pill: Element) => boolean, count: () => number,
+ *           onSeat: (pill: Element, dz: Element) => void,
+ *           onPool: (pill: Element) => void }} handlers
+ * @returns {void}
+ */
+export function setGroupDragHandlers(handlers) {
+  _group = handlers;
+}
+
 // ─────────────────────────────────────────────
 //  Public API
 // ─────────────────────────────────────────────
@@ -194,6 +217,12 @@ export function onDragStart(event) {
   if (helper !== pill) {
     helper.style.width = `${pill.offsetWidth}px`;
     helper.classList.add("pill-drag-helper");
+    helper.classList.remove("pill-selected");
+    // A selected group (3.13.0): the helper says how many are coming.
+    if (_group?.isGroup(pill)) {
+      helper.classList.add("pill-drag-group");
+      helper.dataset.groupCount = `${_group.count()} people`;
+    }
     helper.dataset.initials = _initials(pill);
     helper.dataset.fullName = _fullName(pill);
     _startCompactTracking(helper);
@@ -306,6 +335,15 @@ export function onDragStop(event) {
  */
 export function onDrop(event) {
   const pill = event.draggable.element;
+
+  // A selected group (3.13.0): schedulerSelection.js places everyone.
+  if (_group?.isGroup(pill)) {
+    pill.classList.remove('pill-dragging');
+    _resetPillTransform(pill);
+    _group.onSeat(pill, event.droppable.element);
+    return;
+  }
+
   const dz   = _resolveDropTarget(pill, event.droppable.element);
 
   if (pill.classList.contains('in-pool')) {
@@ -368,6 +406,14 @@ export function onDrop(event) {
 export function onReturnToPool(event) {
   const pill = event.draggable.element;
 
+  // A selected group of seated people (3.13.0): return them all.
+  if (_group?.isGroup(pill) && !pill.classList.contains('in-pool')) {
+    pill.classList.remove('pill-dragging');
+    _resetPillTransform(pill);
+    _group.onPool(pill);
+    return;
+  }
+
   if (pill.classList.contains('in-pool')) {
     // ── Pool pill dropped back on pool — just re-settle it ────────────
     pill.classList.remove('pill-dragging');
@@ -417,6 +463,14 @@ export function onReturnToPool(event) {
  * @returns {boolean}
  */
 function canDrop(pill, dz) {
+  // A selected group (3.13.0) may land on any seat of a location that still
+  // has an empty seat; schedulerSelection.js decides who goes where.
+  if (_group?.isGroup(pill) && dz.classList.contains("scheduler-dropzone")) {
+    const block = dz.closest(".sched-shift-block");
+    return [...(block?.querySelectorAll(".scheduler-dropzone") || [])]
+      .some((d) => !d.querySelector(".name-pill"));
+  }
+
   const targetDz = _resolveDropTarget(pill, dz);
 
   // ── Occupied check — if redirect failed the target is still full ────────
@@ -529,6 +583,8 @@ function _clonePill(poolPill) {
   const clone = poolPill.cloneNode(true);
   clone.classList.remove('in-pool');
   clone.classList.remove('pill-dragging');
+  clone.classList.remove('pill-selected');
+  clone.removeAttribute('aria-selected');
   clone.querySelector('.pill-assign-badge')?.remove();
   _abbreviatePillName(clone);
   return clone;
@@ -557,6 +613,39 @@ export function movePillToSeat(pill, dz) {
   document.dispatchEvent(new CustomEvent('scheduler:slotAssigned', {
     detail: { pill, dz, record: true, fromDz },
   }));
+}
+
+/**
+ * Put a pill in an empty seat for a group placement (3.13.0) and return the
+ * pill now in the seat: a pool pill is cloned (the original stays in the
+ * pool); a seated pill is moved, and its old seat is returned as `fromDz`.
+ * No events are fired — the caller runs the drop pipeline
+ * (schedulerDomActions.js placeOnSeat()).
+ *
+ * @param {HTMLElement} pill
+ * @param {HTMLElement} dz  An empty seat.
+ * @returns {{ pill: HTMLElement, fromDz: HTMLElement|null }}
+ */
+export function putPillInSeat(pill, dz) {
+  const opts = { revert: 'invalid', distance: 5, helper: 'clone', appendTo: 'body', cursorAt: { left: 20, top: 15 } };
+  const handlers = { 'drag:start': onDragStart, 'drag:stop': onDragStop };
+  if (pill.classList.contains('in-pool')) {
+    const clone = _clonePill(pill);
+    dz.appendChild(clone);
+    _resetPillTransform(clone);
+    _sortDzAreaByName(dz);
+    makeDraggable(clone, opts, handlers);
+    return { pill: clone, fromDz: null };
+  }
+  const fromDz = pill.parentElement?.classList.contains('scheduler-dropzone')
+    ? pill.parentElement : null;
+  pill.classList.remove('pill-selected');
+  pill.removeAttribute('aria-selected');
+  dz.appendChild(pill);
+  _resetPillTransform(pill);
+  _sortDzAreaByName(dz);
+  if (fromDz) _sortDzAreaByName(fromDz);
+  return { pill, fromDz };
 }
 
 // Expose so schedulerDomActions can run a post-load sort pass after

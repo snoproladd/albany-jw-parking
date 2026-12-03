@@ -39,6 +39,7 @@ import {
 import { openNotePanel, closeNotePanel } from './schedulerNotePanel.js';
 import { crewByKey } from './schedulerCrews.js';
 import { highlightVolunteer } from './schedulerChains.js';
+import { selectionMenu } from './schedulerSelection.js';
 import { openConstraintPanel, closeConstraintPanel } from './schedulerConstraintPanel.js';
 import BlackoutTimeline from './blackoutTimeline.js';
 import {
@@ -139,6 +140,15 @@ function _onContextMenu(e) {
 
     _lastPos = { x: e.clientX, y: e.clientY };
 
+    // A selected group (3.13.0): the selection's menu instead.
+    const group = selectionMenu(pill);
+    if (group) {
+        _menuEl = _buildSelectionMenu(group);
+        document.body.appendChild(_menuEl);
+        _positionEl(_menuEl, e.clientX, e.clientY);
+        return;
+    }
+
     const inDz    = pill.parentElement?.classList.contains('scheduler-dropzone');
     const volId   = Number(pill.dataset.id);
     // "Last, First" (3.4.0), in full even for a pill in a seat.
@@ -156,6 +166,28 @@ function _onContextMenu(e) {
 // ─────────────────────────────────────────────
 //  Menu builder
 // ─────────────────────────────────────────────
+
+/**
+ * The menu for a selection of people (3.13.0, schedulerSelection.js
+ * selectionMenu()).
+ *
+ * @param {{ title: string, items: Array<{ icon: string, label: string, danger?: boolean,
+ *            action: () => void }> }} group
+ * @returns {HTMLElement}
+ */
+function _buildSelectionMenu(group) {
+    const menu = document.createElement('div');
+    menu.classList.add('sched-ctx-menu');
+    const head = document.createElement('div');
+    head.classList.add('sched-ctx-header');
+    head.textContent = group.title;
+    menu.appendChild(head);
+    menu.appendChild(_divider());
+    for (const item of group.items) {
+        menu.appendChild(_item(item.icon, item.label, item.danger ? ['danger'] : [], item.action));
+    }
+    return menu;
+}
 
 /**
  * @param {number}      volId

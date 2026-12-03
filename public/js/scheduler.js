@@ -22,6 +22,7 @@ import { preloadRendezvousForDay, clearRendezvousCache } from "./rendezvous.js";
 import { initSchedulerState, restoreSchedulerState } from "./schedulerState.js";
 import { startFixLanding } from "./schedulerFix.js";
 import { initSchedulerNav } from "./schedulerNav.js";
+import { initSelection } from "./schedulerSelection.js";
 
 // ─────────────────────────────────────────────
 //  Attendance poller
@@ -139,6 +140,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSchedulerState();
   initSchedulerNav();
   await initDomActions();
+  // Multi-select (3.13.0): after the pool exists.
+  initSelection();
   // Opened from a Schedule Analysis finding (3.5.0): its day wins over the
   // tab's saved day and today's.
   if (startFixLanding()) return;

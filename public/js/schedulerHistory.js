@@ -30,11 +30,22 @@ import { seatName, setPillDuty } from "./schedulerRoles.js";
  * `duty` (3.4.0): the seat's duty, put back when the entry is redone/undone.
  */
 
-/** @type {HistoryCmd[]} */
+/**
+ * A group action (3.13.0, multi-select): its commands in the order they
+ * happened. Undo reverses them last-first, Redo replays them in order — one
+ * step either way.
+ *
+ * @typedef {{ type: 'batch', label: string, cmds: HistoryCmd[] }} HistoryBatch
+ */
+
+/** @type {Array<HistoryCmd|HistoryBatch>} */
 let _undoStack = [];
 
-/** @type {HistoryCmd[]} */
+/** @type {Array<HistoryCmd|HistoryBatch>} */
 let _redoStack = [];
+
+/** The group action being recorded, if any (3.13.0). @type {HistoryBatch|null} */
+let _openBatch = null;
 
 /** @type {HTMLButtonElement|null} */
 let _undoBtn = null;
@@ -85,6 +96,49 @@ export function setCurrentDay(dayId) {
 export function clearHistory() {
   _undoStack = [];
   _redoStack = [];
+  _openBatch = null;
+  _syncButtons();
+}
+
+/**
+ * Start recording a group action (3.13.0): every assign and unassign
+ * recorded until endBatch() becomes one undo step.
+ *
+ * @param {string} label  e.g. "Place 4 people"
+ * @returns {void}
+ */
+export function beginBatch(label) {
+  _openBatch = { type: "batch", label, cmds: [] };
+}
+
+/**
+ * Finish the group action started with beginBatch(): its commands go on the
+ * undo stack as one step (nothing when none were recorded).
+ *
+ * @returns {void}
+ */
+export function endBatch() {
+  const batch = _openBatch;
+  _openBatch = null;
+  if (!batch || batch.cmds.length === 0) return;
+  _redoStack = [];
+  _undoStack.push(batch.cmds.length === 1 ? batch.cmds[0] : batch);
+  _syncButtons();
+}
+
+/**
+ * Record one command: into the open group action, or as its own undo step.
+ *
+ * @param {HistoryCmd} cmd
+ * @returns {void}
+ */
+function _record(cmd) {
+  _redoStack = [];
+  if (_openBatch) {
+    _openBatch.cmds.push(cmd);
+    return;
+  }
+  _undoStack.push(cmd);
   _syncButtons();
 }
 
@@ -142,9 +196,7 @@ export async function recordAssign(pill, dz, note = null, { addToCrew = false, u
     });
     const id = saved.id;
     dz.dataset.slotDbId = String(id);
-    _redoStack = [];
-    _undoStack.push({ type: 'assign', volunteerId, dz, dbId: id, note, duty });
-    _syncButtons();
+    _record({ type: 'assign', volunteerId, dz, dbId: id, note, duty });
     return { ok: true, addedToCrew: saved.addedToCrew };
   } catch (err) {
     console.error('[scheduler] recordAssign error:', err);
@@ -170,15 +222,13 @@ export async function recordUnassign(pill, fromDz) {
 
   try {
     await _apiDelete(dbId);
-    _redoStack = [];
-    _undoStack.push({
+    _record({
       type: "unassign",
       volunteerId: Number(pill.dataset.id),
       dz: fromDz,
       dbId,
       duty: pill.dataset.duty || null,
     });
-    _syncButtons();
   } catch (err) {
     console.error("[scheduler] recordUnassign error:", err);
   }
@@ -205,93 +255,134 @@ export function silentlyPlacePill(pill, dz, dbId, note = null, duty = null) {
 // ─────────────────────────────────────────────
 
 /**
- * Undo the most recent assignment or unassignment.
+ * Undo the most recent assignment, unassignment or group action (3.13.0:
+ * a group is undone last-first in one step; if one of its commands fails,
+ * the ones already undone go to Redo and the rest stay on Undo).
  *
  * @returns {Promise<void>}
  */
 export async function undo() {
-  const cmd = _undoStack.pop();
-  if (!cmd) return;
+  const entry = _undoStack.pop();
+  if (!entry) return;
 
-  if (cmd.type === "assign") {
-    await _apiDelete(cmd.dbId);
-    const pill = cmd.dz.querySelector(".name-pill");
-    if (pill) _movePillToPool(pill);
-    delete cmd.dz.dataset.slotDbId;
-  } else {
-    const pill = document.querySelector(
-      `#name-pool .name-pill[data-id="${cmd.volunteerId}"]`,
-    );
-    if (pill) {
-      try {
-        const { id: newId } = await _apiSave({
-          schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
-          convention_day_id: _currentDayId,
-          volunteer_id: cmd.volunteerId,
-          role_id: Number(cmd.dz.dataset.roleId),
-          slot_index: Number(cmd.dz.dataset.slotIndex),
-          duty: cmd.duty || null,
-        });
-        cmd.dbId = newId;
-        cmd.dz.dataset.slotDbId = String(newId);
-        _movePillToDz(pill, cmd.dz, null, cmd.duty || null);
-      } catch (err) {
-        console.error("[scheduler] undo unassign error:", err);
-        _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
-        _undoStack.push(cmd);
-        _syncButtons();
-        return;
+  if (entry.type === "batch") {
+    const done = [];
+    for (let i = entry.cmds.length - 1; i >= 0; i--) {
+      if (!(await _undoCmd(entry.cmds[i]))) {
+        const left = entry.cmds.slice(0, i + 1);
+        _undoStack.push({ ...entry, cmds: left });
+        break;
       }
+      done.unshift(entry.cmds[i]);
     }
+    if (done.length) _redoStack.push({ ...entry, cmds: done });
+  } else if (await _undoCmd(entry)) {
+    _redoStack.push(entry);
+  } else {
+    _undoStack.push(entry);
   }
-
-  _redoStack.push(cmd);
   _syncButtons();
 }
 
 /**
- * Re-apply the most recently undone command.
+ * Re-apply the most recently undone entry (a group in its original order).
  *
  * @returns {Promise<void>}
  */
 export async function redo() {
-  const cmd = _redoStack.pop();
-  if (!cmd) return;
+  const entry = _redoStack.pop();
+  if (!entry) return;
 
-  if (cmd.type === "assign") {
-    const pill = document.querySelector(
-      `#name-pool .name-pill[data-id="${cmd.volunteerId}"]`,
-    );
-    if (pill) {
-      try {
-        const { id: newId } = await _apiSave({
-          schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
-          convention_day_id: _currentDayId,
-          volunteer_id: cmd.volunteerId,
-          role_id: Number(cmd.dz.dataset.roleId),
-          slot_index: Number(cmd.dz.dataset.slotIndex),
-          duty: cmd.duty || null,
-        });
-        cmd.dbId = newId;
-        cmd.dz.dataset.slotDbId = String(newId);
-        _movePillToDz(pill, cmd.dz, null, cmd.duty || null);
-      } catch (err) {
-        console.error("[scheduler] redo assign error:", err);
-        _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
-        _redoStack.push(cmd);
-        _syncButtons();
-        return;
+  if (entry.type === "batch") {
+    const done = [];
+    for (let i = 0; i < entry.cmds.length; i++) {
+      if (!(await _redoCmd(entry.cmds[i]))) {
+        _redoStack.push({ ...entry, cmds: entry.cmds.slice(i) });
+        break;
       }
+      done.push(entry.cmds[i]);
     }
+    if (done.length) _undoStack.push({ ...entry, cmds: done });
+  } else if (await _redoCmd(entry)) {
+    _undoStack.push(entry);
   } else {
-    await _apiDelete(cmd.dbId);
+    _redoStack.push(entry);
+  }
+  _syncButtons();
+}
+
+/**
+ * Reverse one command on the page and in the database.
+ *
+ * @param {HistoryCmd} cmd
+ * @returns {Promise<boolean>} False when the server refused.
+ */
+async function _undoCmd(cmd) {
+  if (cmd.type === "assign") {
+    try {
+      await _apiDelete(cmd.dbId);
+    } catch (err) {
+      console.error("[scheduler] undo assign error:", err);
+      return false;
+    }
     const pill = cmd.dz.querySelector(".name-pill");
     if (pill) _movePillToPool(pill);
     delete cmd.dz.dataset.slotDbId;
+    return true;
   }
+  return _saveCmdSeat(cmd, "undo unassign");
+}
 
-  _undoStack.push(cmd);
-  _syncButtons();
+/**
+ * Apply one command again on the page and in the database.
+ *
+ * @param {HistoryCmd} cmd
+ * @returns {Promise<boolean>} False when the server refused.
+ */
+async function _redoCmd(cmd) {
+  if (cmd.type === "assign") return _saveCmdSeat(cmd, "redo assign");
+  try {
+    await _apiDelete(cmd.dbId);
+  } catch (err) {
+    console.error("[scheduler] redo unassign error:", err);
+    return false;
+  }
+  const pill = cmd.dz.querySelector(".name-pill");
+  if (pill) _movePillToPool(pill);
+  delete cmd.dz.dataset.slotDbId;
+  return true;
+}
+
+/**
+ * Save the command's person into its seat again and draw them there.
+ *
+ * @param {HistoryCmd} cmd
+ * @param {string} what  For the console message.
+ * @returns {Promise<boolean>} False when the server refused (the reason is announced).
+ */
+async function _saveCmdSeat(cmd, what) {
+  const pill = document.querySelector(
+    `#name-pool .name-pill[data-id="${cmd.volunteerId}"]`,
+  );
+  if (!pill) return true;
+  try {
+    const { id: newId } = await _apiSave({
+      schedule_assignment_id: Number(cmd.dz.dataset.assignmentId),
+      convention_day_id: _currentDayId,
+      volunteer_id: cmd.volunteerId,
+      role_id: Number(cmd.dz.dataset.roleId),
+      slot_index: Number(cmd.dz.dataset.slotIndex),
+      duty: cmd.duty || null,
+    });
+    cmd.dbId = newId;
+    cmd.dz.dataset.slotDbId = String(newId);
+    _movePillToDz(pill, cmd.dz, null, cmd.duty || null);
+    return true;
+  } catch (err) {
+    console.error(`[scheduler] ${what} error:`, err);
+    _announceRefusal(cmd.volunteerId, err instanceof Error ? err.message : String(err));
+    return false;
+  }
 }
 
 // ─────────────────────────────────────────────
@@ -443,6 +534,8 @@ function _resetPillTransform(pill) {
 function _clonePillForDz(poolPill) {
   const clone = poolPill.cloneNode(true);
   clone.classList.remove('in-pool');
+  clone.classList.remove('pill-selected'); // 3.13.0: a selection stays on the pool pill
+  clone.removeAttribute('aria-selected');
   clone.style.display = ''; // Clear any filter-applied display from pool pill
   clone.querySelector('.pill-assign-badge')?.remove();
   // Seat form of the name (3.4.0): "Last, F."
