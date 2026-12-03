@@ -8,8 +8,11 @@
  *     PUT /api/department/scheduling, and the message wording (3.10.0),
  *     mounted with /js/customMessagesEditor.js as one accordion item per
  *     message group.
- * The open tab is kept in the address (#department, #setup, #messaging), so
- * a reload or a link opens the same tab.
+ *   - Roles (3.16.0): who may serve in each role — filled by
+ *     /js/roleStandardsEditor.js (the roles themselves open in the shared
+ *     roles box, /js/crewRoles.js).
+ * The open tab is kept in the address (#department, #setup, #roles,
+ * #messaging), so a reload or a link opens the same tab.
  *
  * The icon picker is /js/iconPicker.js. On a successful save the page's
  * header brand icon and the department switcher's name change at once;
@@ -26,6 +29,7 @@
     const TABS = Object.freeze({
         department: "deptTabDepartment",
         setup: "deptTabSetup",
+        roles: "deptTabRoles",
         messaging: "deptTabMessaging",
     });
 

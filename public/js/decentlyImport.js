@@ -239,6 +239,8 @@ document.addEventListener("DOMContentLoaded", () => {
       phone: r["Phone"] || "",
       congregation: r["Congregation"] || "",
       role: r["Role"] || "",
+      // 3.16.0: read when the file has it (sets standing for Volunteer Services).
+      standing: r["Standing"] || "",
     }));
 
     uploadStatus.innerHTML = `<div class="text-muted small">

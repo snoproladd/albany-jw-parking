@@ -3,6 +3,49 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.0] — 2026-12-03
+
+Role standards: who may serve in each role (TODO #9, last part). Migration:
+`scripts/migrations/role_standards.sql` (run before deploying). Nothing is
+seeded: each department enters its standards on Department Settings → Roles.
+
+### Added
+- **Department Settings → Roles** (`department.manage`): the department's
+  **standards** and each role's. Standards are **ways in**: each way in is a
+  set of conditions that must all hold (brother or sister, minimum and
+  maximum age on the first convention day, any one of the listed
+  assignments, minimum stamina, and a yearly level kept by Volunteer
+  Services), and a person qualifies through any one way in. Every role uses
+  the department's standards unless its **Use department standards** switch
+  is turned off and it is given its own. Roles open in the same roles box as
+  on Crews & Roles (`views/partials/crewRolesModal.ejs`), which links here.
+  Retired roles aren't listed on the tab.
+- **Roles box**: retired roles are hidden behind **Show retired roles**;
+  shown, they can be ticked and removed with **Delete checked** (two clicks).
+  Only retired roles not used in the active year or later can go: one used
+  in past years is kept for them (`crew_roles.deleted_at`) and leaves every
+  list, one never used is removed (`POST /api/crew-roles/delete`,
+  `eventTypes.manage`).
+- **Recruits**: each request is flagged against the role standards — the
+  roles the person fits, or what they miss — with an **Under 18** note.
+  Flags only: the app tells nobody, the department does. Volunteer Services
+  records each person's yearly level (or a Decently file's optional
+  `Standing` column does; a file showing someone not approved clears it), and
+  step 4 gets **Approve all that meet requirements** (people with no level
+  set are left out).
+- **Scheduler**: dropping someone on a seat whose role standards they don't
+  meet opens a box with no Place Anyway — **Put in <role>** (an empty seat
+  here of a role they fit), **Add a role** (Department Settings → Roles) or
+  **Return to Pool**. The server refuses the seat too (`role_standards`).
+  Schedule Analysis reports people already seated in such a role as a
+  **Role Requirement** finding.
+
+### Fixed
+- Recruits: Volunteer Services' lists and the unassigned pool are read
+  across departments, as intended (3.15.0 read them in the department's
+  scope, so Volunteer Services saw only its own requests and other
+  departments' members looked unassigned).
+
 ## [3.15.0] — 2026-12-03
 
 Recruits: yearly requests to serve, department by department (TODO #9,

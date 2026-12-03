@@ -32,6 +32,13 @@ import {
   isRequestChainYear,
   getRequestExportRows,
   applyRequestImport,
+  setVolunteerStanding,
+  clearVolunteerStanding,
+  getDepartmentStandards,
+  getRoleStandards,
+  getSeatStandardsCheck,
+  deleteRetiredCrewRoles,
+  getFirstConventionDate,
   getSentRequestVolunteerIds,
   logDecentlyRun,
   markRequestsSentToCongregation,
@@ -144,6 +151,7 @@ import {
   saveCrewRole,
   setCrewRoleOverride,
   SlotAssignmentError,
+  SLOT_REFUSAL_MESSAGES,
   deleteSlotAssignment,
   getSlotAssignmentsByDay,
   getAttendanceByDay,
@@ -267,6 +275,34 @@ import {
   decentlyDepartmentOptions,
 } from "../middleware/decentlyDepartment.js";
 import multer from "multer";
+import { normalizeWays } from "../public/js/roleStandardsCore.js";
+import { roleFit, personFromProfile } from "../lib/roleStandards.js";
+
+/**
+ * Stored ways in, checked again (bad ones are dropped: anyone). 3.16.0.
+ *
+ * @param {unknown} ways
+ * @returns {object[]}
+ */
+function cleanWays(ways) {
+  const out = normalizeWays(ways);
+  return out.ok ? out.ways : [];
+}
+
+/**
+ * Standing from a Decently file's "Standing" column (3.16.0), when the
+ * file has one: "Exemplary" or "Good standing" (any case); anything else
+ * is ignored.
+ *
+ * @param {unknown} value
+ * @returns {'exemplary'|'good'|null}
+ */
+function standingFromFile(value) {
+  const s = String(value || "").toLowerCase();
+  if (s.includes("exemplary")) return "exemplary";
+  if (s.includes("good")) return "good";
+  return null;
+}
 
 /**
  * Normalise a freeform time string ("7:30 AM", "14:00", "2:00 PM",
@@ -2035,6 +2071,20 @@ export function oversightRouter({
             }));
         }
 
+        // Standing (3.16.0): a "Standing" column in the file sets it for the
+        // year; anyone the file shows as not approved loses theirs.
+        try {
+          const fileRows = snapshot?.fileRows || {};
+          for (const id of approvedIds) {
+            const standing = standingFromFile(fileRows[id]?.standing);
+            if (standing)
+              await setVolunteerStanding({ volunteerId: id, year: importYear, standing, source: "decently", by });
+          }
+          if (notApprovedIds.length) await clearVolunteerStanding(importYear, notApprovedIds);
+        } catch (standingErr) {
+          (logError || console.error)("decently-import/apply standing error:", standingErr);
+        }
+
         // Decently log (3.15.0).
         try {
           /**
@@ -2050,6 +2100,7 @@ export function oversightRouter({
           const people = [
             ...approvedIds.map((id) => {
               const row = fileRows[id] || {};
+              // (standing is never written to the log: it's Volunteer Services' only)
               return { volunteerId: id, ...splitName(row.name), email: row.email || null,
                        phone: row.phone || null, congregation: row.congregation || null,
                        outcome: "approved" };
@@ -2874,6 +2925,37 @@ export function oversightRouter({
       },
     );
   }
+
+  /**
+   * POST /api/crew-roles/delete — delete retired roles (3.16.0, roles box
+   * maintenance). Only retired roles not used in the active year or later
+   * go; one used in past years is kept for them (marked deleted, out of
+   * every list), one never used is removed.
+   * Body: { ids: number[] }
+   * Response: { success, removed, hidden, kept: [{ id, name, reason }] }
+   *
+   * @requires eventTypes.manage permission
+   */
+  router.post(
+    "/api/crew-roles/delete",
+    requireAuth,
+    requirePermission("eventTypes.manage"),
+    csrfProtection,
+    async (req, res) => {
+      const ids = Array.isArray(req.body?.ids)
+        ? req.body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0)
+        : [];
+      if (!ids.length) return res.status(400).json({ success: false, error: "No roles chosen." });
+      try {
+        const by = String(req.session.userEmail || req.session.userName || "").slice(0, 200) || null;
+        const out = await deleteRetiredCrewRoles(ids, by);
+        return res.json({ success: true, ...out });
+      } catch (err) {
+        (logError || console.error)("api/crew-roles/delete error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
 
   /**
    * PUT /api/crew-roles/:id/overrides/:categoryId
@@ -6896,7 +6978,7 @@ export function oversightRouter({
           .sort((a, b) => rankOf(b) - rankOf(a) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
           .map((p) => ({ name: p.name, tier: rankOf(p) }));
 
-        const [crews, gapMinutes, requiresAccount, messageRows] = await Promise.all([
+        const [crews, gapMinutes, requiresAccount, messageRows, departmentWays, roleStandards] = await Promise.all([
           getActiveCrews(),
           getBackToBackGapMinutes(req.departmentId ?? req.session.departmentId),
           getScheduleRequiresAccount(req.departmentId ?? req.session.departmentId),
@@ -6904,7 +6986,21 @@ export function oversightRouter({
             (logError || console.error)("scheduler GET custom messages:", err);
             return [];
           }),
+          getDepartmentStandards(),
+          getRoleStandards(),
         ]);
+        // Role standards (3.16.0): each role's standards in force, by role id
+        // (only roles that have some), and the day ages are counted on.
+        const deptWays = cleanWays(departmentWays);
+        const standards = {
+          firstDay: allDays[0]?.convention_date ? new Date(allDays[0].convention_date).toISOString().slice(0, 10) : null,
+          roles: Object.fromEntries(
+            roleStandards
+              .map((r) => [r.id, r.useDepartmentStandards ? deptWays : cleanWays(r.ways)])
+              .filter(([, ways]) => ways.length > 0),
+          ),
+          canEditStandards: res.locals.can("department.manage"),
+        };
         // Back-to-back callouts (3.12.0): settings and wording for schedulerDomActions.js.
         const backToBack = {
           gapMinutes,
@@ -6928,6 +7024,7 @@ export function oversightRouter({
           crews,
           backToBack,
           accountGate,
+          standards,
           year,
           actorId: req.session.userId || 0,
           canPublish: res.locals.can("scheduler.publish"),
@@ -7103,6 +7200,9 @@ export function oversightRouter({
    *              permissionKey, positionId, positionName, label},
    *              lowerSeat {roleId, roleName, slotIndex}|null and
    *              canAssignPositions (holds positions.assign).
+   *              409 reason 'role_standards' (3.16.0): the person doesn't
+   *              meet the role's standards; carries role {id, name} and
+   *              misses (what they miss of the closest way in).
    *
    * @requires scheduler.use permission
    */
@@ -7175,6 +7275,27 @@ export function oversightRouter({
             return res
               .status(given.status)
               .json({ success: false, error: given.error });
+        }
+        // Role standards (3.16.0): the seat's role may have standards (its
+        // own, or the department's). No Place Anyway: the Scheduler offers a
+        // seat of a role they do fit, or adding a role. Standing isn't
+        // checked here (whoever is scheduled was confirmed already).
+        const seatCheck = await getSeatStandardsCheck(roleId, Number(volunteer_id));
+        if (seatCheck) {
+          const firstDay = await getFirstConventionDate(await getActiveYear());
+          const fit = roleFit(
+            cleanWays(seatCheck.departmentWays),
+            { ...seatCheck.role, ways: cleanWays(seatCheck.role.ways) },
+            personFromProfile(seatCheck.profile, firstDay),
+          );
+          if (!fit.fits)
+            return res.status(409).json({
+              success: false,
+              reason: "role_standards",
+              error: SLOT_REFUSAL_MESSAGES.role_standards,
+              role: { id: seatCheck.role.id, name: seatCheck.role.name },
+              misses: fit.misses,
+            });
         }
         const saved = await saveSlotAssignment({
           schedule_assignment_id: Number(schedule_assignment_id),

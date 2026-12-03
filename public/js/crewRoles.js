@@ -15,7 +15,8 @@
  * Opened by `.crew-roles-btn` (data-id = crew id, empty for the
  * department-wide roles). Reads and saves through /api/crew-roles; reloads
  * the page when the box closes after a change, so the Roles column is
- * current. Built with textContent, so names are never parsed as HTML.
+ * current. Retired roles are hidden unless "Show retired roles" is on
+ * (3.16.0). Built with textContent, so names are never parsed as HTML.
  */
 
 const panel = document.getElementById("crewRolesPanel");
@@ -59,6 +60,63 @@ if (panel) {
     let data = null;
     /** Something was saved; reload the page when the box closes. */
     let changed = false;
+    /** Show retired roles in the list (3.16.0: hidden unless asked; kept while the page is open). */
+    let showRetired = false;
+    /** Retired roles ticked for Delete checked (3.16.0). @type {Set<number>} */
+    const toDelete = new Set();
+    /** The Delete checked button, when shown. @type {HTMLButtonElement|null} */
+    let deleteBtn = null;
+    /** Delete checked asks for a second click. */
+    let deleteArmed = false;
+
+    /**
+     * Keep the Delete checked button's text in step with the ticks (3.16.0).
+     *
+     * @returns {void}
+     */
+    function syncDeleteButton() {
+        if (!deleteBtn) return;
+        deleteArmed = false;
+        deleteBtn.className = "btn btn-outline-danger btn-sm";
+        deleteBtn.textContent = toDelete.size ? `Delete checked (${toDelete.size})` : "Delete checked";
+    }
+
+    /**
+     * Delete the ticked retired roles (3.16.0): asks for a second click, then
+     * POST /api/crew-roles/delete. Roles used in past years are kept for
+     * those years (the server marks them deleted); never-used ones go.
+     *
+     * @returns {Promise<void>}
+     */
+    async function deleteChecked() {
+        if (!toDelete.size) {
+            showStatus("Tick the retired roles to delete first.");
+            return;
+        }
+        if (!deleteArmed) {
+            deleteArmed = true;
+            if (deleteBtn) {
+                deleteBtn.className = "btn btn-danger btn-sm";
+                deleteBtn.textContent = `Delete ${toDelete.size} role${toDelete.size === 1 ? "" : "s"}? Click again`;
+            }
+            return;
+        }
+        try {
+            const out = await api("/api/crew-roles/delete", "POST", { ids: [...toDelete] });
+            toDelete.clear();
+            changed = true;
+            await load();
+            const gone = (out.removed || 0) + (out.hidden || 0);
+            const kept = (out.kept || []).map((k) => k.name).join(", ");
+            showStatus(
+                `Deleted ${gone} role${gone === 1 ? "" : "s"}.` + (kept ? ` Kept (in use this year or active): ${kept}.` : ""),
+                kept ? "danger" : "success",
+            );
+        } catch (err) {
+            showStatus(err instanceof Error ? err.message : String(err));
+            syncDeleteButton();
+        }
+    }
 
     /**
      * Show a message above the list.
@@ -165,12 +223,14 @@ if (panel) {
      * Build a table of roles.
      *
      * @param {any[]} roles
-     * @param {{ editable: boolean, overrideFor?: number|null }} opts
+     * @param {{ editable: boolean, overrideFor?: number|null, selectable?: Set<number>|null }} opts
      *        editable: Edit buttons; overrideFor: a crew id, to show and edit
-     *        its duties text for these department-wide roles.
+     *        its duties text for these department-wide roles; selectable
+     *        (3.16.0): tick boxes on retired roles not used this year, kept
+     *        in this set (Delete checked).
      * @returns {HTMLElement}
      */
-    function rolesTable(roles, { editable, overrideFor = null }) {
+    function rolesTable(roles, { editable, overrideFor = null, selectable = null }) {
         const table = document.createElement("table");
         table.className = "table table-sm align-middle crew-roles-table";
         const head = document.createElement("thead");
@@ -207,9 +267,29 @@ if (panel) {
             cells.forEach((text, i) => {
                 const td = document.createElement("td");
                 if (i === 1) {
+                    // Maintenance (3.16.0): retired roles not used this year can be ticked for Delete checked.
+                    if (selectable && !r.active && !r.inUse) {
+                        const box = document.createElement("input");
+                        box.type = "checkbox";
+                        box.className = "form-check-input me-2";
+                        box.checked = selectable.has(r.id);
+                        box.setAttribute("aria-label", `Choose ${r.name} to delete`);
+                        box.addEventListener("change", () => {
+                            if (box.checked) selectable.add(r.id);
+                            else selectable.delete(r.id);
+                            syncDeleteButton();
+                        });
+                        td.append(box);
+                    }
                     const strong = document.createElement("strong");
                     strong.textContent = r.name;
                     td.append(dot(r.color), strong);
+                    if (selectable && !r.active && r.inUse) {
+                        const note = document.createElement("span");
+                        note.className = "small text-muted ms-1";
+                        note.textContent = "(used this year — can't delete)";
+                        td.append(note);
+                    }
                 } else if (i === 6) {
                     if (overrideFor) {
                         const own = data.overrides.find((o) => o.roleId === r.id && o.categoryId === overrideFor);
@@ -276,10 +356,55 @@ if (panel) {
      */
     function render() {
         const byOrder = (a, b) => (TIER_RANK[a.tier] - TIER_RANK[b.tier]) || (a.sortOrder - b.sortOrder) || a.name.localeCompare(b.name);
-        const own = data.roles.filter((r) => (crew ? r.categoryId === crew.id : r.categoryId === null)).sort(byOrder);
+        const all = data.roles.filter((r) => (crew ? r.categoryId === crew.id : r.categoryId === null)).sort(byOrder);
+        const retired = all.filter((r) => !r.active).length;
+        const own = showRetired ? all : all.filter((r) => r.active);
         listEl.replaceChildren();
+        // Retired roles are hidden unless asked for (3.16.0).
+        if (retired) {
+            const wrap = document.createElement("div");
+            wrap.className = "form-check form-switch mb-2";
+            const sw = document.createElement("input");
+            sw.type = "checkbox";
+            sw.className = "form-check-input";
+            sw.id = "crewRolesShowRetired";
+            sw.setAttribute("role", "switch");
+            sw.checked = showRetired;
+            sw.addEventListener("change", () => {
+                showRetired = sw.checked;
+                if (!showRetired) toDelete.clear();
+                render();
+                document.getElementById("crewRolesShowRetired")?.focus();
+            });
+            const lab = document.createElement("label");
+            lab.className = "form-check-label small";
+            lab.htmlFor = sw.id;
+            lab.textContent = `Show retired roles (${retired})`;
+            wrap.append(sw, lab);
+            listEl.append(wrap);
+        }
+        // Maintenance (3.16.0): with retired roles shown, tick and delete them.
+        deleteBtn = null;
+        if (showRetired && retired) {
+            const bar = document.createElement("div");
+            bar.className = "d-flex align-items-center gap-2 mb-2 flex-wrap";
+            deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.addEventListener("click", deleteChecked);
+            const hint = document.createElement("span");
+            hint.className = "small text-muted";
+            hint.textContent = "Retired roles not used this year can be deleted. Past years keep the ones they used.";
+            bar.append(deleteBtn, hint);
+            listEl.append(bar);
+            syncDeleteButton();
+        }
         if (own.length) {
-            listEl.append(rolesTable(own, { editable: true }));
+            listEl.append(rolesTable(own, { editable: true, selectable: showRetired ? toDelete : null }));
+        } else if (all.length) {
+            const p = document.createElement("p");
+            p.className = "text-muted small";
+            p.textContent = "Only retired roles here.";
+            listEl.append(p);
         } else {
             const p = document.createElement("p");
             p.className = "text-muted small";
@@ -387,6 +512,7 @@ if (panel) {
                 ? `The seats on ${crew.name}'s shifts. Leads run a location and are the contact for the others; members can be split into as many roles as you need (Wand, Radio, Driver…). Each location's numbers per role are set in Timelines.`
                 : "Roles any crew can use, next to its own. A crew can give one of these its own duties text (open that crew's Roles).";
             form.classList.add("d-none");
+            toDelete.clear();
             statusEl.replaceChildren();
             listEl.replaceChildren();
             sharedEl.replaceChildren();

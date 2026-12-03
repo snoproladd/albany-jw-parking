@@ -15,6 +15,12 @@
  *                                     back-to-back gap (3.12.1) and whether
  *                                     scheduling needs a full account
  *                                     (3.14.0) (department.manage)
+ *   PUT /api/department/standards     Save the department's standards (3.16.0,
+ *                                     Roles tab) (department.manage)
+ *   PUT /api/department/roles/:id/standards
+ *                                     Save a role's "Use department standards"
+ *                                     switch and its own standards (3.16.0)
+ *                                     (department.manage)
  *
  * Everything here is the current department's (req.departmentId, set by
  * middleware/resolveDepartment.js). Convention-wide settings (venue, time
@@ -36,10 +42,26 @@ import {
     isValidBackToBackGapMinutes,
     getScheduleRequiresAccount,
     getCustomMessages,
+    getDepartmentStandards,
+    saveDepartmentStandards,
+    getRoleStandards,
+    saveRoleStandards,
     T15_COMBINE_MAX_MINUTES,
     BACK_TO_BACK_MAX_GAP_MINUTES,
 } from "../lib/dbSync.js";
 import { getActiveYear } from "../lib/conventionYear.js";
+import { normalizeWays } from "../public/js/roleStandardsCore.js";
+
+/**
+ * Stored ways in, checked again (bad ones are dropped: anyone).
+ *
+ * @param {unknown} ways
+ * @returns {object[]}
+ */
+function cleanWays(ways) {
+    const out = normalizeWays(ways);
+    return out.ok ? out.ways : [];
+}
 
 /** Longest department name and description the page accepts. */
 const NAME_MAX = 100;
@@ -166,13 +188,16 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
             try {
                 const year = await getActiveYear();
                 const canMessages = sessionCan(req.session, "departments_own.messages.manage");
-                const [display, summary, t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount, messageRows] = await Promise.all([
+                const [display, summary, t15CombineMinutes, backToBackGapMinutes, scheduleRequiresAccount, messageRows,
+                    departmentWays, roleStandards] = await Promise.all([
                     getDepartmentDisplay(req.departmentId),
                     getDepartmentSetupSummary(year),
                     getT15CombineMinutes(req.departmentId),
                     getBackToBackGapMinutes(req.departmentId),
                     getScheduleRequiresAccount(req.departmentId),
                     canMessages ? getCustomMessages() : Promise.resolve([]),
+                    getDepartmentStandards(),
+                    getRoleStandards(),
                 ]);
                 /** @type {(key: string) => boolean} */
                 const can = typeof res.locals.can === "function" ? res.locals.can : () => false;
@@ -215,6 +240,12 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                             bodyMax: MESSAGE_BODY_MAX,
                         }
                         : null,
+                    // Roles tab (3.16.0): the department's standards and each role's.
+                    standardsData: {
+                        ways: cleanWays(departmentWays),
+                        roles: roleStandards.map((r) => ({ ...r, ways: cleanWays(r.ways) })),
+                        canEditRoles: can("eventTypes.manage"),
+                    },
                 });
             } catch (err) {
                 logError("[GET /oversight/tools/department]", err);
@@ -339,6 +370,62 @@ export function departmentSettingsRouter({ csrfProtection, logError }) {
                 });
             } catch (err) {
                 logError("[PUT /api/department/scheduling]", err);
+                return res.status(500).json({ success: false, error: "Server error." });
+            }
+        },
+    );
+
+    /**
+     * PUT /api/department/standards
+     * Save the current department's standards (3.16.0): the ways in every
+     * role uses unless its "Use department standards" switch is off.
+     * Body: { ways: object[] } (see public/js/roleStandardsCore.js); an
+     * empty list = anyone.
+     * Response: { success, ways } or 400 { success: false, error }.
+     */
+    router.put(
+        "/api/department/standards",
+        requirePermission("department.manage"),
+        csrfProtection,
+        async (req, res) => {
+            const checked = normalizeWays(req.body?.ways ?? []);
+            if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
+            try {
+                await saveDepartmentStandards(checked.ways);
+                return res.json({ success: true, ways: checked.ways });
+            } catch (err) {
+                logError("[PUT /api/department/standards]", err);
+                return res.status(500).json({ success: false, error: "Server error." });
+            }
+        },
+    );
+
+    /**
+     * PUT /api/department/roles/:id/standards
+     * Save a role's standards (3.16.0). With useDepartmentStandards on, the
+     * department's apply and the role's own are kept but unused; off, the
+     * role's own apply (deviating is always a choice someone makes here).
+     * Body: { useDepartmentStandards: boolean, ways: object[] }
+     * Response: { success, useDepartmentStandards, ways } or 400 / 404.
+     */
+    router.put(
+        "/api/department/roles/:id/standards",
+        requirePermission("department.manage"),
+        csrfProtection,
+        async (req, res) => {
+            const roleId = Number(req.params.id);
+            if (!Number.isInteger(roleId) || roleId <= 0)
+                return res.status(400).json({ success: false, error: "Invalid role." });
+            if (typeof req.body?.useDepartmentStandards !== "boolean")
+                return res.status(400).json({ success: false, error: "Say whether the role uses the department's standards." });
+            const checked = normalizeWays(req.body?.ways ?? []);
+            if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
+            try {
+                const ok = await saveRoleStandards(roleId, req.body.useDepartmentStandards, checked.ways);
+                if (!ok) return res.status(404).json({ success: false, error: "Role not found." });
+                return res.json({ success: true, useDepartmentStandards: req.body.useDepartmentStandards, ways: checked.ways });
+            } catch (err) {
+                logError("[PUT /api/department/roles/:id/standards]", err);
                 return res.status(500).json({ success: false, error: "Server error." });
             }
         },

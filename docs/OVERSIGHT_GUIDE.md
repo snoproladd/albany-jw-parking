@@ -2564,6 +2564,31 @@ departments, none ticked. The **Unassigned** list shows people who signed up
 with no department (show only). Until the app replaces Decently, the
 Decently files do the same job.
 
+### Role standards *(3.16.0)*
+
+**Path:** Tools → Department Settings → **Roles** (`department.manage`)
+
+Who may serve in each role. Standards are a list of **ways in**: everything
+in a way in must hold, and a person qualifies through any one of them.
+Conditions: brother or sister, minimum and maximum age (on the first
+convention day), any one of the ticked assignments, minimum stamina, and a
+yearly level that only Volunteer Services sees.
+
+- **Department standards** apply to every role whose **Use department
+  standards** switch is on. Turn a role's switch off to give it its own ways
+  in (they start as a copy of the department's); turning it back on saves at
+  once. A local arrangement is best set up as a role of its own.
+- **Edit roles** opens the same roles box as Crews & Roles. Retired roles
+  aren't listed here; in the roles box, **Show retired roles** lists them,
+  and **Delete checked** removes the ticked ones that aren't used this year
+  (past years keep the roles they used).
+- **Recruits** flags each request: **meets requirements** (and which roles)
+  or **fits no role** with what they miss, and **Under 18 — your call**.
+  The app never tells the person; the department does.
+- **Scheduler:** a seat whose role standards someone doesn't meet can't take
+  them — the box offers a seat here of a role they fit, **Add a role**, or
+  Return to Pool. Schedule Analysis lists anyone already seated in such a role.
+
 **Decently history** lists every export and import (who, when, the file and
 the counts). Open one to search it or download it as CSV, or **Compare** an
 export with an import: sent and approved, sent but not returned, returned

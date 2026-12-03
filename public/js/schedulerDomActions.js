@@ -53,6 +53,9 @@ import {
   meetsRequirement,
   findLowerSeat,
   canAssignPositions,
+  fitsRoleStandards,
+  findFitSeats,
+  canEditStandards,
   pillFirstLast,
   lastFirst,
   setPillDuty,
@@ -586,6 +589,38 @@ export async function initDomActions() {
       } else {
         cancelDrop();
         return { placed: false, dz: null };
+      }
+    }
+
+    // Role standards (3.16.0): the seat's role may have standards (its own
+    // or the department's). No Place Anyway: put them in a seat of a role
+    // they do fit at this location, or add a role. The server checks the
+    // same thing. The box is only for the person scheduling; the app tells
+    // the volunteer nothing.
+    const standardsRole = roleOfDz(dz);
+    if (standardsRole) {
+      const fit = fitsRoleStandards(volRow, standardsRole.id);
+      if (!fit.fits) {
+        const seats = findFitSeats(dz, volRow);
+        const key = `standards:${standardsRole.id}`;
+        const choice = batch?.decisions.has(key)
+          ? batch.decisions.get(key)
+          : await _showStandardsModal(volName, standardsRole, fit.misses, seats, _restOption(batch, key));
+        const target = choice.action === "seat"
+          ? seats.find((s) => Number(s.dataset.roleId) === choice.roleId && !s.querySelector(".name-pill")) || null
+          : null;
+        if (target) {
+          trackUnassign(dz);
+          const fromGroup = dz;
+          target.appendChild(pill);
+          sortDzAreaByName(target);
+          sortDzAreaByName(fromGroup);
+          dz = target;
+          if (shiftStart > 0 && shiftEnd > 0) trackAssign(volId, shiftStart, shiftEnd, dz);
+        } else {
+          cancelDrop();
+          return { placed: false, dz: null };
+        }
       }
     }
 
@@ -1167,6 +1202,128 @@ export async function initDomActions() {
         });
         footer.append(upgradeBtn);
       }
+
+      content.append(header, body, footer);
+      dialog.append(content);
+      modalEl.append(dialog);
+      document.body.appendChild(modalEl);
+
+      modalEl.addEventListener("hidden.bs.modal", () => {
+        modalEl.remove();
+        if (restBox?.checked) rest.apply(choice);
+        resolve(choice);
+      });
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+  }
+
+  /**
+   * The standards box (3.16.0): the person doesn't meet the seat's role
+   * standards. There is no Place Anyway. Choices:
+   *   - Return to Pool;
+   *   - Put them in <role> — an empty seat at the same location of a role
+   *     they do fit (one button per role);
+   *   - Add a role — opens Department Settings → Roles in a new tab (people
+   *     who may set standards), and returns them to the pool.
+   * Resolves once the box has finished closing. Built with textContent, so
+   * names are never parsed as HTML.
+   *
+   * @param {string} volName - "First Last".
+   * @param {import("./schedulerRoles.js").SeatRole} role
+   * @param {string[]} misses - What they miss of the closest way in.
+   * @param {HTMLElement[]} seats - Empty seats of roles they fit, one per role.
+   * @param {{ count: number, apply: (value: object) => void }|null} [rest]
+   *        Group placement (3.13.0): offer "Do the same for the next N".
+   * @returns {Promise<{ action: "pool"|"seat", roleId?: number }>}
+   */
+  function _showStandardsModal(volName, role, misses, seats, rest = null) {
+    return new Promise((resolve) => {
+      const firstName = volName.split(" ")[0] || volName;
+      /** @type {{ action: "pool"|"seat", roleId?: number }} */
+      let choice = { action: "pool" };
+
+      const modalEl = document.createElement("div");
+      modalEl.className = "modal fade";
+      modalEl.setAttribute("tabindex", "-1");
+      modalEl.setAttribute("aria-labelledby", "sched-standards-title");
+
+      const dialog = document.createElement("div");
+      dialog.className = "modal-dialog modal-dialog-centered";
+      const content = document.createElement("div");
+      content.className = "modal-content";
+
+      const header = document.createElement("div");
+      header.className = "modal-header";
+      const title = document.createElement("h5");
+      title.className = "modal-title";
+      title.id = "sched-standards-title";
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-user-check text-warning me-2";
+      icon.setAttribute("aria-hidden", "true");
+      title.append(icon, `Doesn't meet the ${role.name} standards`);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "btn-close";
+      close.setAttribute("data-bs-dismiss", "modal");
+      close.setAttribute("aria-label", "Close");
+      header.append(title, close);
+
+      const body = document.createElement("div");
+      body.className = "modal-body";
+      const what = document.createElement("p");
+      what.className = "mb-2";
+      const who = document.createElement("strong");
+      who.textContent = volName;
+      const roleName = document.createElement("strong");
+      roleName.textContent = role.name;
+      what.append(who, " doesn't meet what the ", roleName, ` role needs${misses.length ? `: ${misses.join(", ")}` : ""}.`);
+      const how = document.createElement("p");
+      how.className = "mb-0 small text-muted";
+      how.textContent = seats.length
+        ? `${firstName} fits ${seats.length === 1 ? "another role" : "other roles"} here. Only you see this; the app doesn't tell them.`
+        : "There's no empty seat here of a role they fit. Only you see this; the app doesn't tell them.";
+      body.append(what, how);
+
+      const footer = document.createElement("div");
+      footer.className = "modal-footer";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "btn btn-outline-secondary";
+      back.textContent = "Return to Pool";
+      back.addEventListener("click", () => {
+        choice = { action: "pool" };
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+      });
+      footer.append(back);
+      const restBox = _addRestCheckbox(footer, rest);
+
+      if (canEditStandards()) {
+        const add = document.createElement("a");
+        add.className = "btn btn-outline-primary";
+        add.href = "/oversight/tools/department#roles";
+        add.target = "_blank";
+        add.rel = "noopener";
+        add.textContent = "Add a role";
+        add.addEventListener("click", () => {
+          choice = { action: "pool" };
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        footer.append(add);
+      }
+
+      seats.forEach((seat, i) => {
+        const seatRole = roleOfDz(seat);
+        if (!seatRole) return;
+        const put = document.createElement("button");
+        put.type = "button";
+        put.className = i === 0 ? "btn btn-primary" : "btn btn-outline-primary";
+        put.textContent = `Put in ${seatRole.name}`;
+        put.addEventListener("click", () => {
+          choice = { action: "seat", roleId: seatRole.id };
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        });
+        footer.append(put);
+      });
 
       content.append(header, body, footer);
       dialog.append(content);

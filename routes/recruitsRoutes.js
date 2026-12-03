@@ -20,7 +20,10 @@
  * Department (department.approveVolunteers):
  *   POST /api/recruits/department                  Approve / decline / confirm / send again / re-invite
  * Volunteer Services (departments.approveVolunteers):
- *   POST /api/recruits/convention                  Steps 2–4 for any department
+ *   POST /api/recruits/convention                  Steps 2–4 for any department (3.16.0:
+ *                                                  approve_meeting = step 4's "Approve all
+ *                                                  that meet requirements")
+ *   POST /api/recruits/standing                    Set or clear a person's standing (3.16.0)
  * Decently log (decently.run, departments.runDecentlyForAll):
  *   GET  /api/recruits/decently-runs               The department's runs for a year
  *   GET  /api/recruits/decently-runs/:runId        One run's people
@@ -44,7 +47,14 @@ import {
     getDecentlyRuns,
     getDecentlyRunPeople,
     getActiveDepartments,
+    getDepartmentStandards,
+    getRoleStandards,
+    getAllDepartmentStandards,
+    getFirstConventionDate,
+    getStandingForYear,
+    setVolunteerStanding,
 } from "../lib/dbSync.js";
+import { departmentFit, personFromProfile } from "../lib/roleStandards.js";
 import { getActiveYear } from "../lib/conventionYear.js";
 import { publicSiteBaseUrl } from "../lib/messaging.js";
 
@@ -72,6 +82,33 @@ const CONVENTION_MOVES = Object.freeze({
     approve_final:        { from: ["congregation_ok"], to: "convention_ok" },
     deny_final:           { from: ["congregation_ok"], to: "denied_convention" },
 });
+
+/**
+ * Add each request's fit against its department's role standards (3.16.0)
+ * and drop the raw profile (dates of birth never reach the page).
+ * Departments never see standing: for them a standing condition counts as
+ * met (Volunteer Services checks it). Volunteer Services sees standing; at
+ * step 4 it is checked, before that it is "to confirm".
+ *
+ * @param {any[]} requests
+ * @param {(r: any) => { ways: any[], roles: any[] }} standardsOf
+ * @param {Date|null} firstDay
+ * @param {{ standing?: Map<number, { standing: string }>|null }} [opts]  Volunteer Services only.
+ * @returns {any[]}
+ */
+function withFit(requests, standardsOf, firstDay, opts = {}) {
+    return requests.map(({ profile, ...r }) => {
+        const standing = opts.standing ? opts.standing.get(r.volunteerId)?.standing ?? null : null;
+        const person = personFromProfile(profile, firstDay, /** @type {any} */ (standing));
+        const fit = departmentFit(standardsOf(r), person, {
+            ignoreStanding: !opts.standing || r.status !== "congregation_ok",
+        });
+        const out = { ...r, fit };
+        if (opts.standing) out.standing = standing;
+        else delete out.fit.expectedExemplary;
+        return out;
+    });
+}
 
 /**
  * Clean a list of ids from a request body.
@@ -146,6 +183,21 @@ export function recruitsRouter({ csrfProtection, logError }) {
                     chain && canConvention ? getUnassignedPool(year) : [],
                     getActiveDepartments(),
                 ]);
+                // Role standards (3.16.0): a fit flag on every request.
+                const firstDay = chain ? await getFirstConventionDate(year) : null;
+                let deptRequests = requests;
+                let conventionRequests = convention;
+                if (requests.length) {
+                    const [ways, roles] = await Promise.all([getDepartmentStandards(), getRoleStandards()]);
+                    deptRequests = withFit(requests, () => ({ ways, roles }), firstDay);
+                }
+                if (convention.length) {
+                    const [all, standing] = await Promise.all([
+                        getAllDepartmentStandards(),
+                        getStandingForYear(year, convention.map((r) => r.volunteerId)),
+                    ]);
+                    conventionRequests = withFit(convention, (r) => all.get(r.departmentId) || { ways: [], roles: [] }, firstDay, { standing });
+                }
                 const dept = departments.find((d) => d.id === Number(req.departmentId));
                 const joinLink = dept?.slug ? `${publicSiteBaseUrl()}/join/${encodeURIComponent(dept.slug)}` : null;
 
@@ -160,8 +212,8 @@ export function recruitsRouter({ csrfProtection, logError }) {
                         canDepartment,
                         canConvention,
                         canDecently,
-                        requests,
-                        convention,
+                        requests: deptRequests,
+                        convention: conventionRequests,
                         pool,
                     },
                 });
@@ -229,9 +281,35 @@ export function recruitsRouter({ csrfProtection, logError }) {
         requirePermission("departments.approveVolunteers"),
         csrfProtection,
         async (req, res) => {
-            const m = CONVENTION_MOVES[String(req.body?.action || "")];
+            const action = String(req.body?.action || "");
+            const m = CONVENTION_MOVES[action];
             const ids = idList(req.body?.ids);
             const note = req.body?.note ? String(req.body.note).slice(0, 400) : null;
+            // Step 4's "Approve all that meet requirements" (3.16.0): the server
+            // works out who meets them (standing set and fitting a role).
+            if (action === "approve_meeting") {
+                try {
+                    const year = await getActiveYear();
+                    const step4 = (await getConventionRequests(year)).filter((r) => r.status === "congregation_ok");
+                    if (!step4.length) return res.json({ success: true, moved: 0 });
+                    const firstDay = await getFirstConventionDate(year);
+                    const [all, standing] = await Promise.all([
+                        getAllDepartmentStandards(),
+                        getStandingForYear(year, step4.map((r) => r.volunteerId)),
+                    ]);
+                    const meeting = withFit(step4, (r) => all.get(r.departmentId) || { ways: [], roles: [] }, firstDay, { standing })
+                        .filter((r) => r.standing && r.fit.fits)
+                        .map((r) => r.id);
+                    if (!meeting.length) return res.json({ success: true, moved: 0 });
+                    const moved = await moveVolunteerRequestsAnyDepartment({
+                        ids: meeting, from: ["congregation_ok"], to: "convention_ok", by: actor(req), note,
+                    });
+                    return res.json({ success: true, moved: moved.length });
+                } catch (err) {
+                    logError("[POST /api/recruits/convention approve_meeting]", err);
+                    return res.status(500).json({ success: false, error: "Server error." });
+                }
+            }
             if (!m) return res.status(400).json({ success: false, error: "Unknown action." });
             if (!ids.length) return res.status(400).json({ success: false, error: "Nobody chosen." });
             try {
@@ -239,6 +317,38 @@ export function recruitsRouter({ csrfProtection, logError }) {
                 return res.json({ success: true, moved: moved.length });
             } catch (err) {
                 logError("[POST /api/recruits/convention]", err);
+                return res.status(500).json({ success: false, error: "Server error." });
+            }
+        },
+    );
+
+    /**
+     * POST /api/recruits/standing
+     * Set or clear a person's standing for the active year (3.16.0). Only
+     * Volunteer Services sees or sets it; departments see only whether
+     * someone meets their standards. Nobody is told.
+     * Body: { volunteerId: number, standing: 'good'|'exemplary'|null }
+     * Response: { success }
+     */
+    router.post(
+        "/api/recruits/standing",
+        requireAuth,
+        requirePermission("departments.approveVolunteers"),
+        csrfProtection,
+        async (req, res) => {
+            const volunteerId = Number(req.body?.volunteerId);
+            const raw = req.body?.standing;
+            const standing = raw === "good" || raw === "exemplary" ? raw : null;
+            if (!Number.isInteger(volunteerId) || volunteerId <= 0)
+                return res.status(400).json({ success: false, error: "Invalid person." });
+            if (raw && !standing)
+                return res.status(400).json({ success: false, error: "Standing is good standing or exemplary." });
+            try {
+                const year = await getActiveYear();
+                await setVolunteerStanding({ volunteerId, year, standing, source: "manual", by: actor(req) });
+                return res.json({ success: true });
+            } catch (err) {
+                logError("[POST /api/recruits/standing]", err);
                 return res.status(500).json({ success: false, error: "Server error." });
             }
         },

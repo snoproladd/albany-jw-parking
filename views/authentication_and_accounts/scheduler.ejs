@@ -23,6 +23,8 @@
   <%# Back-to-back callouts (3.12.0): the department's gap and the wording (custom messages), read by /js/schedulerDomActions.js. %>
   <script type="application/json" id="schedulerBackToBackJson"><%- JSON.stringify(typeof backToBack !== 'undefined' ? backToBack : null).replace(/</g, '\\u003c') %></script>
   <%# Full account to schedule (3.14.0): { required, message }, read by /js/schedulerDomActions.js. %>
+  <%# Role standards (3.16.0): each role's standards in force and the day ages are counted on. %>
+  <script type="application/json" id="schedulerStandardsJson"><%- JSON.stringify(typeof standards !== 'undefined' ? standards : null).replace(/</g, '\\u003c') %></script>
   <script type="application/json" id="schedulerAccountJson"><%- JSON.stringify(typeof accountGate !== 'undefined' ? accountGate : null).replace(/</g, '\\u003c') %></script>
 </head>
 

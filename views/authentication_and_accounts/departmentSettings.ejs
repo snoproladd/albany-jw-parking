@@ -79,6 +79,12 @@
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="deptTabRoles" data-bs-toggle="tab" data-bs-target="#deptPaneRoles"
+                                    data-tab="roles" type="button" role="tab" aria-controls="deptPaneRoles" aria-selected="false">
+                                <i class="fa-solid fa-user-check me-1" aria-hidden="true"></i>Roles
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
                             <button class="nav-link" id="deptTabMessaging" data-bs-toggle="tab" data-bs-target="#deptPaneMessaging"
                                     data-tab="messaging" type="button" role="tab" aria-controls="deptPaneMessaging" aria-selected="false">
                                 <i class="fa-solid fa-comment-sms me-1" aria-hidden="true"></i>Messaging
@@ -157,6 +163,43 @@
                                     <% }); %>
                                 </div>
                             <% } %>
+                        </div>
+
+                        <%# ── Roles (3.16.0): who may serve in each role. Filled by /js/roleStandardsEditor.js. %>
+                        <div class="tab-pane fade" id="deptPaneRoles" role="tabpanel" aria-labelledby="deptTabRoles" tabindex="0">
+                            <h2 class="visually-hidden" id="deptRolesHeading">Roles</h2>
+                            <div class="alert alert-info small d-flex gap-2" role="note">
+                                <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Who may serve in each role.</strong>
+                                    A person qualifies through any one <em>way in</em>; everything in a way in must hold.
+                                    Every role uses the department's standards unless you turn its switch off and give it its own.
+                                    The app never tells anyone they don't qualify: they're flagged on Recruits and the Scheduler,
+                                    and the department lets them know.
+                                </div>
+                            </div>
+                            <section class="rs-card mb-4" aria-labelledby="rsDepartmentTitle">
+                                <h3 class="h6 fw-semibold mb-1" id="rsDepartmentTitle">Department standards</h3>
+                                <p class="small text-muted mb-2">Used by every role whose switch is on. No ways in = anyone.</p>
+                                <div id="rsDepartmentWays"></div>
+                                <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="rsDepartmentSave">
+                                        <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save department standards
+                                    </button>
+                                    <span id="rsDepartmentStatus" class="small" role="status" aria-live="polite"></span>
+                                </div>
+                            </section>
+                            <section aria-labelledby="rsRolesTitle">
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+                                    <h3 class="h6 fw-semibold mb-0" id="rsRolesTitle">Roles</h3>
+                                    <% if (standardsData.canEditRoles) { %>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm crew-roles-btn" data-id="" data-name="">
+                                            <i class="fa-solid fa-user-tag me-1" aria-hidden="true"></i>Department-wide roles
+                                        </button>
+                                    <% } %>
+                                </div>
+                                <div id="rsRoles"></div>
+                            </section>
                         </div>
 
                         <%# ── Messaging (3.12.1): Scheduling settings + message groups as accordions %>
@@ -259,6 +302,11 @@
             </section>
         </main>
 
+        <%# The roles editor's box (3.16.0) sits outside the tabs: a hidden tab would hide it. %>
+        <% if (standardsData.canEditRoles) { %>
+            <%- include('../partials/crewRolesModal') %>
+        <% } %>
+
         <%- include('../partials/footer') %>
 
         <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
@@ -270,5 +318,11 @@
             <script src="/js/customMessagesEditor.js" defer></script>
         <% } %>
         <script src="/js/departmentSettings.js" defer></script>
+        <script type="application/json" id="roleStandardsJson"><%- JSON.stringify(standardsData).replace(/</g, '\\u003c') %></script>
+        <script type="module" src="/js/roleStandardsEditor.js"></script>
+        <% if (standardsData.canEditRoles) { %>
+            <script src="/js/crewColors.js" defer></script>
+            <script type="module" src="/js/crewRoles.js"></script>
+        <% } %>
     </body>
 </html>

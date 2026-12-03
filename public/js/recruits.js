@@ -196,18 +196,70 @@
      * @param {any} r  A request (or pool person).
      * @param {string} detail
      * @param {HTMLElement[]} actions
+     * @param {HTMLElement[]} [extras]  Flags shown after the detail (3.16.0).
      * @returns {HTMLElement}
      */
-    function row(r, detail, actions) {
+    function row(r, detail, actions, extras = []) {
         const li = el("li", ["rc-row"]);
         const main = el("div", ["rc-row-main"]);
         main.append(el("span", ["rc-name"], personName(r)));
         if (detail) main.append(el("span", ["rc-detail"], detail));
+        extras.forEach((x) => main.append(x));
         li.append(main);
         const side = el("div", ["rc-row-actions"]);
         actions.forEach((a) => side.append(a));
         li.append(side);
         return li;
+    }
+
+    // ── Role standards flags (3.16.0) ────────────────────────────────────
+
+    /**
+     * A small flag.
+     *
+     * @param {string} text
+     * @param {"ok"|"warn"|"info"} tone
+     * @returns {HTMLElement}
+     */
+    function flag(text, tone) {
+        return el("span", ["rc-flag", `rc-flag--${tone}`], text);
+    }
+
+    /**
+     * Flags for one request's fit against its department's role standards:
+     * the roles they fit or what they miss, and an under-18 note. A flag
+     * only; nobody is told by the app.
+     *
+     * @param {any} r
+     * @param {string} [prefix]  The department name (Volunteer Services view).
+     * @returns {HTMLElement[]}
+     */
+    function fitFlags(r, prefix = "") {
+        const f = r.fit;
+        if (!f) return [];
+        const out = [];
+        const p = prefix ? `${prefix}: ` : "";
+        if (f.hasStandards) {
+            if (f.fits) {
+                const roles = f.roles?.length ? ` (${f.roles.join(", ")})` : "";
+                out.push(flag(`${p}meets requirements${roles}`, "ok"));
+            } else {
+                out.push(flag(`${p}fits no role${f.misses?.length ? ` — ${f.misses.join(", ")}` : ""}`, "warn"));
+            }
+        } else if (prefix) {
+            out.push(flag(`${p}no standards set`, "info"));
+        }
+        return out;
+    }
+
+    /**
+     * The under-18 note (once per person).
+     *
+     * @param {any} r
+     * @returns {HTMLElement[]}
+     */
+    function ageFlags(r) {
+        return r.fit?.under18 ? [flag("Under 18 — your call", "info")] : [];
     }
 
     // ── Department view ──────────────────────────────────────────────────
@@ -250,10 +302,11 @@
                 bulk: step1.length > 1
                     ? twoStepButton("Approve all", `Approve all ${step1.length}?`, () => act("approve", step1.map((r) => r.id)))
                     : null,
-                rows: step1.map((r) => row(r, detail(r), [
+                hint: "Flags compare each person with your role standards (Department Settings → Roles). They are only for you: the app tells nobody.",
+                rows: step1.map((r) => row(r, detail(r, r.fit?.profile || ""), [
                     button("Decline", "outline-secondary", () => act("deny", [r.id])),
                     button("Approve", "primary", () => act("approve", [r.id])),
-                ])),
+                ], [...fitFlags(r), ...ageFlags(r)])),
                 empty: "Nobody waiting.",
             }),
             section({
@@ -276,7 +329,7 @@
                     : [
                         button("Decline", "outline-secondary", () => act("deny_final", [r.id])),
                         button("Confirm", "primary", () => act("confirm", [r.id])),
-                    ])),
+                    ], [...fitFlags(r), ...ageFlags(r)])),
             }),
             section({
                 title: "Not approved",
@@ -406,6 +459,32 @@
     }
 
     /**
+     * Volunteer Services' standing picker for a person (3.16.0): saves at
+     * once and reloads. Departments never see it.
+     *
+     * @param {any} person  A request row (volunteerId, standing).
+     * @param {HTMLElement|null} status
+     * @returns {HTMLElement}
+     */
+    function standingPicker(person, status) {
+        const id = `rc-standing-${person.volunteerId}-${Math.random().toString(36).slice(2, 7)}`;
+        const wrap = el("span", ["rc-standing"]);
+        const lab = /** @type {HTMLLabelElement} */ (el("label", ["visually-hidden"], `Standing of ${personName(person)}`));
+        lab.htmlFor = id;
+        const s = /** @type {HTMLSelectElement} */ (el("select", ["form-select", "form-select-sm"]));
+        s.id = id;
+        for (const [v, t] of [["", "Standing not set"], ["good", "Good standing"], ["exemplary", "Exemplary"]]) {
+            const o = /** @type {HTMLOptionElement} */ (el("option", [], t));
+            o.value = v;
+            s.append(o);
+        }
+        s.value = person.standing || "";
+        s.addEventListener("change", () => post("/api/recruits/standing", { volunteerId: person.volunteerId, standing: s.value || null }, status));
+        wrap.append(lab, s);
+        return wrap;
+    }
+
+    /**
      * Draw Volunteer Services' lists.
      *
      * @returns {void}
@@ -418,40 +497,66 @@
         const all = data.convention || [];
         const act = (action) => (ids) => post("/api/recruits/convention", { action, ids }, status);
         const deptChips = (requests) => requests.map((r) => r.departmentName).join(", ");
+        /**
+         * Profile line for a person (3.16.0).
+         *
+         * @param {any} person
+         * @param {any[]} requests
+         * @returns {string}
+         */
+        const profileDetail = (person, requests) => [person.fit?.profile, deptChips(requests)].filter(Boolean).join(" · ");
+        /**
+         * Standing picker, the "expected exemplary" hint, each department's
+         * flag and the under-18 note (3.16.0). Standing is seen only here.
+         *
+         * @param {any} person
+         * @param {any[]} requests
+         * @returns {HTMLElement[]}
+         */
+        const vsExtras = (person, requests) => [
+            standingPicker(person, status),
+            ...(person.fit?.expectedExemplary && !person.standing ? [flag("Elder or ministerial servant: expected exemplary — confirm", "info")] : []),
+            ...requests.flatMap((r) => fitFlags(r, r.departmentName || "")),
+            ...ageFlags(person),
+        ];
 
         const step2 = byPerson(all.filter((r) => r.status === "department_ok"));
         const step3 = byPerson(all.filter((r) => r.status === "sent_to_congregation"));
         const step4list = all.filter((r) => r.status === "congregation_ok");
+        // 3.16.0: who "Approve all that meet requirements" would move (the server works it out again).
+        const meeting = step4list.filter((r) => r.standing && r.fit?.fits);
         const step4 = byPerson(step4list);
 
         const sections = [
             section({
                 title: "Step 2 · Approved by departments",
                 tone: "warn",
-                rows: step2.map(({ person, requests }) => row(person, deptChips(requests), [
+                rows: step2.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Decline", "outline-secondary", requests, act("deny")),
                     personButton("Approve", "primary", requests, act("approve")),
-                ])),
+                ], vsExtras(person, requests))),
                 empty: "Nobody waiting.",
             }),
             section({
                 title: "Step 3 · With the congregation",
                 hint: "Record the congregation's answer when it comes back.",
-                rows: step3.map(({ person, requests }) => row(person, deptChips(requests), [
+                rows: step3.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Not approved", "outline-secondary", requests, act("congregation_no")),
                     personButton("Approved", "outline-primary", requests, act("congregation_ok")),
-                ])),
+                ], vsExtras(person, requests))),
             }),
             section({
                 title: "Step 4 · Approved by the congregation",
                 tone: "ok",
-                bulk: step4list.length > 1
-                    ? twoStepButton("Approve all", `Approve all ${step4list.length}?`, () => act("approve_final")(step4list.map((r) => r.id)))
+                hint: "Standing is checked against each department's standards here. People with no standing set are left out of Approve all.",
+                bulk: meeting.length
+                    ? twoStepButton("Approve all that meet requirements", `Approve ${meeting.length} that meet requirements?`,
+                        () => post("/api/recruits/convention", { action: "approve_meeting", ids: [] }, status))
                     : null,
-                rows: step4.map(({ person, requests }) => row(person, deptChips(requests), [
+                rows: step4.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Decline", "outline-secondary", requests, act("deny_final")),
                     personButton("Approve", "primary", requests, act("approve_final")),
-                ])),
+                ], vsExtras(person, requests))),
             }),
             section({
                 title: `Unassigned (${(data.pool || []).length})`,

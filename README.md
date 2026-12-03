@@ -50,7 +50,7 @@ departments share the site, kept apart by SQL Server row-level security.
 | Rendezvous | Per-shift meeting points with GPS and photo, appended to shift alert SMS, public HMAC-gated detail pages |
 | Reporting | Conflict grid, slot fill rate, crew attendance, contact directory, garage capacity, lessons-learned PDF workflow |
 | Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views, per-year SharePoint folder |
-| Recruitment | Yearly requests to serve per department with department and convention review, department sign-up links, recruitment campaigns, export/import history |
+| Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history |
 | Accounts | Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
 | Onboarding | Shepherd.js guided tours across 34 pages with per-user dismissal tracking |
 

@@ -176,6 +176,19 @@ Schema highlights:
   year), `answer` (their recruitment answer), `status_at` / `status_by` /
   `note`. Row-level security (`rls_department`). Used from the year in
   convention setting `recruits.first_year`.
+- `departments.standards_json`, `crew_roles.use_department_standards` /
+  `crew_roles.standards_json` *(3.16.0, `role_standards.sql`)* — role
+  standards as a JSON list of ways in (`public/js/roleStandardsCore.js`);
+  a role uses the department's while its switch is on (default). NULL =
+  anyone. `ISJSON` checks.
+- `crew_roles.deleted_at` / `deleted_by` *(3.16.0, `role_standards.sql`)* —
+  set when a retired role used only in past years is deleted from the roles
+  box: it leaves every list but stays for those years. A never-used role is
+  removed outright.
+- `volunteer_standing` *(3.16.0, `role_standards.sql`)* — one row per person
+  and convention year (`standing`, `source` `decently` / `manual`, `set_by`,
+  `set_at`). Convention-wide, no row-level security; read and written only
+  for Volunteer Services. A new year starts empty.
 - `decently_runs` / `decently_run_people` *(3.15.0, `volunteer_requests.sql`)*
   — a permanent log of each Decently export and import: department, year,
   kind, who, file name and counts; and each person (details as sent or as
