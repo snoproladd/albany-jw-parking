@@ -3,6 +3,17 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.18.2] — 2026-12-04
+
+Wording only. No migration.
+
+### Fixed
+- Shift Alerts page and tour pointed to **Crews & Roles** (its old address
+  opens Department Settings, not the Crews tab) and to Department Settings
+  → **Messages**. Both now say and link **Department Settings → Crews** and
+  **Department Settings → Messaging**. Oversight Guide uses the tab's name,
+  **Messaging**.
+
 ## [3.18.1] — 2026-12-04
 
 Clean-up after 3.18.0. No migration.

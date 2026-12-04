@@ -1048,7 +1048,7 @@ alerted for that send gets a second text), **Deactivate** / **Reactivate**,
 and **Delete** (deactivated schedules only; removes their log too).
 
 *(3.10.0)* A **T-15 Rolling** schedule has no message box: the 15-minute
-text's wording is on Department Settings → **Messages** and per crew on
+text's wording is on Department Settings → **Messaging** and per crew on
 [Crew Messages](#crew-messages). End-of-shift reminders, meet-up points and
 neighbouring shifts' contacts in texts are set per crew on
 [Crews](#crews-assistant-admin) → Texts and schedules.
@@ -2797,7 +2797,7 @@ department admin position) *(3.10.0)*.
 Pick a crew, then give it its own wording of the 15-minute and end-of-shift
 texts — e.g. Security's end-of-shift text: "Hand your radio to the next
 volunteer at the meet-up point." Same editor as Department Settings →
-Messages; each box says whether the text in use is **This crew's wording**,
+Messaging; each box says whether the text in use is **This crew's wording**,
 the **Department wording** or **Built-in**, and **Clear** goes back to the
 department's wording (or the built-in). The combined reminder's opening is
 department-wide only. Which texts the crew gets is set on

@@ -23,7 +23,7 @@ const CAT_LABELS = {
   same_day: "Same Day",
   all_upcoming: "All Upcoming",
   t15min: "T\u201115 Rolling",
-  // 3.10.0: end-of-shift texts (Send Log only; set per crew on Crews & Roles)
+  // 3.10.0: end-of-shift texts (Send Log only; set per crew on Department Settings → Crews)
   shift_end: "Shift end",
 };
 
@@ -408,7 +408,7 @@ function openForm(schedule) {
  * Show or hide the fire date/time row based on the selected category.
  * The t15min category fires automatically and requires no scheduled time.
  * 3.10.0: T-15 texts are worded as custom messages (Department Settings →
- * Messages, Crew Messages), so their schedule has no message box — a note
+ * Messaging, Crew Messages), so their schedule has no message box — a note
  * points there instead.
  */
 function syncFireDateVisibility() {
