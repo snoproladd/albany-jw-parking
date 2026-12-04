@@ -175,8 +175,12 @@ administrator.
    sqlcmd -S localhost,1433 -E -C -Q "EXEC sp_configure 'contained database authentication', 1; RECONFIGURE;"
    ```
 
-4. **Export the Azure database** to a `.bacpac`. This only reads from Azure.
-   Keep the file **outside the repo** (it holds real volunteer data). Pass a
+4. **Export the Azure database** to a `.bacpac`. Keep the file **outside the
+   repo** (it holds real volunteer data). Since row-level security is on in
+   production, use `scripts\backupLive.ps1` (see [BACKUP.md](BACKUP.md)): it
+   exports a throwaway copy with row-level security off, because an export of
+   the live database itself misses every department's rows. The command
+   below is what it runs, for a database without row-level security. Pass a
    connection string — `/SourceServerName` with `/UniversalAuthentication`
    fails with "Cannot set the AccessToken property if 'Integrated Security'…":
 
@@ -199,6 +203,8 @@ administrator.
    ```
 
    This brings both the `dbo` and `demo` schemas, with containment `PARTIAL`.
+   A backup from `scripts\backupLive.ps1` arrives with row-level security
+   off: turn it back on with `scripts\migrations\department_rls_enable.sql`.
    Users created `FROM EXTERNAL PROVIDER` (Entra and managed-identity users)
    are imported as users without logins; they can't sign in locally and need
    no cleanup.

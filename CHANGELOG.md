@@ -3,6 +3,25 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.20.1] — 2026-12-04
+
+Backups that include every department. Scripts and docs only; no app change.
+
+### Added
+- `scripts/backupLive.ps1`: a complete `.bacpac` of the live database. It
+  copies the database on Azure, turns row-level security off on the copy
+  only, checks the copy's row counts match with and without it, exports the
+  copy to `C:\SqlBackups\backups`, drops the copy (also after a failed
+  step) and keeps the newest 5 backups. An export of the live database
+  itself misses every department's rows, because row-level security hides
+  them from the export session.
+- `docs/BACKUP.md`: making a backup and restoring one (row-level security
+  back on after an import).
+
+### Changed
+- `docs/DEVELOPMENT.md` (Local SQL Server): the export step points to the
+  backup script; turn row-level security back on after importing one.
+
 ## [3.20.0] — 2026-12-04
 
 Recruitment check in Campaign Center. No migration.
