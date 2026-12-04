@@ -6,9 +6,9 @@
  *   GET  /counts              Phone-first tally page (logParkingCount)
  *   GET  /counts/report       Oversight time-series chart (viewAttendance)
  *
- * API routes (no CSRF — called via fetch, no CSRF token sent by client):
+ * API routes (writes check CSRF since 3.19.0; public/js/csrfFetch.js sends it):
  *   GET  /api/counts/locations    Active locations with capacity for current year
- *   GET  /api/counts/days         All convention days for current year
+ *   GET  /api/counts/days         All convention days for current year (?year= for another, 3.21.1)
  *   GET  /api/counts/today        Auto-detect today's convention day
  *   POST /api/counts/heartbeat    60-second running count update
  *   POST /api/counts/submit       Final count submission (resets client tally)
@@ -122,6 +122,8 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
    * GET /api/counts/days
    * Returns all convention days for the current year, ordered by date.
    * Used for the manual day picker when auto-detect finds no match.
+   * 3.21.1: ?year= gives another year's days (read only; the Reports page's
+   * Garage Capacity tab follows its year picker).
    *
    * @returns {{ days: Array<{ id: number, label: string, convention_date: string }> }}
    */
@@ -130,7 +132,10 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
     requirePermission("counts.log"),
     async (req, res) => {
       try {
-        const year = await getActiveYear();
+        const asked = parseInt(req.query.year, 10);
+        const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2100
+          ? asked
+          : await getActiveYear();
         const days = await getConventionDays(year);
         res.json({ days });
       } catch (err) {

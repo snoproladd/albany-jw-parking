@@ -594,9 +594,15 @@ Surfaces the free-text intake notes volunteers submit during registration and
 provides a structured workflow for acknowledging, actioning, and resolving them.
 Inbound SMS messages from volunteers are also surfaced here.
 
+**Current year only.** The report (and the dashboard's Notes card) shows notes
+written or changed, texts received and actions created since this convention
+year started. Older ones stay saved but drop out of view, so each year starts
+empty. There is no year picker on this page.
+
 **Four tabs:**
 
-**All Notes** — every volunteer with a non-null intake note. Click any row to
+**All** — every volunteer with a non-null intake note, plus texts; the tab
+shows "N notes · M texts". Click any row to
 open the detail modal. Opening a note records your read (per-overseer — each
 overseer's first click is logged independently; re-reading updates the timestamp).
 The modal shows the full note text, a read-by chip list, linked action items, and

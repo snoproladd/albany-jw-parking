@@ -70,14 +70,6 @@ const C = {
 // ── Shared utilities ───────────────────────────────────────────────────────
 
 /**
- * Returns the current four-digit year.
- * @returns {number}
- */
-function currentYear() {
-    return new Date().getFullYear();
-}
-
-/**
  * Fetch a JSON endpoint; throws if the response is not 2xx.
  * @param {string} url
  * @returns {Promise<object>}
@@ -558,23 +550,25 @@ function renderStaffUsageChart(data, canvas) {
  *
  * @type {SlideDefinition[]}
  */
+// 3.21.1: no ?year= — the server uses the active convention year (the
+// computer's calendar year was wrong between the rollover and New Year).
 const SLIDES = [
     {
         title:  "Slot Fill Rate",
         icon:   "fa-bars-progress",
-        url:    `/api/reports/scheduling-coverage?year=${currentYear()}`,
+        url:    "/api/reports/scheduling-coverage",
         render: renderSlotFillChart,
     },
     {
         title:  "Crew Attendance",
         icon:   "fa-user-check",
-        url:    `/api/reports/attendance-overview?year=${currentYear()}`,
+        url:    "/api/reports/attendance-overview",
         render: renderCrewAttendanceChart,
     },
     {
         title:  "Staff Usage",
         icon:   "fa-layer-group",
-        url:    `/api/reports/crew-staffing?year=${currentYear()}`,
+        url:    "/api/reports/crew-staffing",
         render: renderStaffUsageChart,
     },
 ];

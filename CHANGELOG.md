@@ -3,6 +3,24 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.21.1] — 2026-12-04
+
+Current year on the Notes Report and the dashboard. No migration.
+
+### Changed
+- **Notes Report** and the dashboard's Notes card show only this convention
+  year: intake notes written or changed, texts received and actions created
+  since the year started. Older ones stay saved but out of view; each year
+  starts empty. The page has no year (`?year=` is dropped).
+- Notes Report: the first tab reads **All** with "N notes · M texts", as on
+  the dashboard card.
+
+### Fixed
+- Dashboard Reports card used the computer's calendar year (so 2026 between
+  the rollover and New Year); it now uses the active convention year.
+- Reports → Garage Capacity listed the current year's days whatever year was
+  picked; it now follows the year picker (`GET /api/counts/days?year=`).
+
 ## [3.21.0] — 2026-12-04
 
 Tours refreshed site-wide. No migration.

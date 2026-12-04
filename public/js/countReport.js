@@ -649,7 +649,9 @@ async function loadReportData(dayId, silent = false) {
  */
 async function loadDays() {
   try {
-    const res  = await fetch("/api/counts/days");
+    // 3.21.1: on the Reports page, the days of the year picked there.
+    const pageYear = document.getElementById("pageYear")?.dataset.year;
+    const res  = await fetch(pageYear ? `/api/counts/days?year=${encodeURIComponent(pageYear)}` : "/api/counts/days");
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 

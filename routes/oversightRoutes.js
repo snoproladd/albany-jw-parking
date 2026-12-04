@@ -9441,6 +9441,8 @@ export function oversightRouter({
   /**
    * GET /oversight/tools/notes-report
    * Renders the Notes Report page. Requires OVERSEER or above.
+   * 3.21.1: the page has no year — it shows the current convention year
+   * only — so ?year= is dropped (it would only show the past-year banner).
    */
   router.get(
     "/oversight/tools/notes-report",
@@ -9448,6 +9450,9 @@ export function oversightRouter({
     requirePermission("notes.view"),
     async (req, res) => {
       try {
+        if (req.query.year !== undefined) {
+          return res.redirect("/oversight/tools/notes-report");
+        }
         return res.render("notesReport", {
           actorId: req.session.userId,
         });

@@ -235,7 +235,14 @@ function renderAll() {
  * Updates the numeric count badge on each tab button.
  */
 function updateBadges() {
-  setBadge("badge-all-notes", volunteers.length + smsMessages.length);
+  // 3.21.1: notes and texts counted apart, as on the dashboard card.
+  const notes = volunteers.length;
+  const texts = smsMessages.length;
+  setBadge(
+    "badge-all-notes",
+    notes + texts,
+    `${notes} note${notes === 1 ? "" : "s"} \u00b7 ${texts} text${texts === 1 ? "" : "s"}`,
+  );
   setBadge("badge-actionable", actions.length);
   setBadge(
     "badge-solutions",
@@ -246,14 +253,15 @@ function updateBadges() {
 
 /**
  * Sets the text and visibility of a tab count badge.
- * @param {string} id    - Element ID of the badge span.
- * @param {number} count - Count to display; hides the badge when zero.
+ * @param {string} id      - Element ID of the badge span.
+ * @param {number} count   - Count to display; hides the badge when zero.
+ * @param {string} [label] - Text to show instead of the count (3.21.1).
  */
-function setBadge(id, count) {
+function setBadge(id, count, label) {
   const el = document.getElementById(id);
   if (!el) return;
   if (count > 0) {
-    el.textContent = count;
+    el.textContent = label ?? count;
     el.classList.remove("d-none");
   } else {
     el.classList.add("d-none");
