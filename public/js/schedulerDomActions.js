@@ -2779,9 +2779,12 @@ export async function initDomActions() {
 
     historyBtns.appendChild(undoBtn);
     historyBtns.appendChild(redoBtn);
-    actions.appendChild(historyBtns);
 
-    initHistoryButtons(undoBtn, redoBtn);
+    // 3.18.1: no Undo / Redo on a closed year (nothing can change there).
+    if (document.body.dataset.readOnly !== "true") {
+      actions.appendChild(historyBtns);
+      initHistoryButtons(undoBtn, redoBtn);
+    }
 
     // Output group: Report and Publish together (Publish locked without
     // scheduler.publish).

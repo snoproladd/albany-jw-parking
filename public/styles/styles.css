@@ -1994,10 +1994,6 @@ b {
   max-width: none;
 }
 
-.year-picker-select {
-  width: auto;
-}
-
 .badge-xs {
   font-size: 0.65rem;
 }
@@ -2374,11 +2370,6 @@ body.page-fill > main {
 /** Replaces style="max-width:none" on the Locations card in locationsAndTasks.ejs */
 .loc-card-full {
     max-width: none;
-}
-
-/** Replaces style="width:auto" on the year-picker select in locationsAndTasks.ejs */
-.loc-year-picker-select {
-    width: auto;
 }
 
 /** Replaces style="font-size:0.75rem" on the lat/lng label in locationsAndTasks.ejs */

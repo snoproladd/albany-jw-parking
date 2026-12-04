@@ -2864,7 +2864,7 @@ What each page shows for a past year:
 
 - **Scheduler** — that year's days and schedule. The pool lists everyone who
   was active in your department that year, with the crews and positions they
-  had then. Nothing can be dragged or published.
+  had then. Nothing can be dragged or published, and Undo / Redo don't show.
 - **Timelines** — that year's days, shifts and seats; seats of roles that
   were retired since still show the role's name.
 - **Reports** — every chart is for the year picked. A past year counts the

@@ -3,6 +3,18 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.18.1] — 2026-12-04
+
+Clean-up after 3.18.0. No migration.
+
+### Changed
+- Scheduler: a past year's day no longer shows **Undo** / **Redo** (nothing
+  can change there; the server already refused the writes).
+
+### Removed
+- Unused stylesheet rules `.year-picker-select` and `.loc-year-picker-select`
+  (the old year pickers were replaced by the shared picker in 3.18.0).
+
 ## [3.18.0] — 2026-12-04
 
 Past years after the rollover. Migration `volunteer_year_crews` (run before
