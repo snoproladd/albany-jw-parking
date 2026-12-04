@@ -2941,9 +2941,10 @@ export function oversightRouter({
 
   /**
    * PUT /api/crew-roles/:id/overrides/:categoryId
-   * A crew's own duties text for a department-wide role (3.4.0); empty
-   * clears it (the role's own text is used).
-   * Body: { duties: string }
+   * A crew's settings for a department-wide role: its own duties text
+   * (3.4.0; empty clears it, the role's own text is used) and (3.16.2)
+   * whether the crew doesn't need the role. Either field may be left out.
+   * Body: { duties?: string, notNeeded?: boolean }
    *
    * @requires department.manage permission (3.16.1; was eventTypes.manage)
    */
@@ -2955,10 +2956,14 @@ export function oversightRouter({
     async (req, res) => {
       const roleId = Number(req.params.id);
       const categoryId = Number(req.params.categoryId);
-      if (!Number.isInteger(roleId) || !Number.isInteger(categoryId))
+      const body = req.body || {};
+      const change = {};
+      if (body.duties !== undefined) change.duties = body.duties === null ? null : String(body.duties);
+      if (body.notNeeded !== undefined) change.notNeeded = body.notNeeded === true;
+      if (!Number.isInteger(roleId) || !Number.isInteger(categoryId) || !Object.keys(change).length)
         return res.status(400).json({ success: false, error: "Invalid request." });
       try {
-        const ok = await setCrewRoleOverride(roleId, categoryId, req.body?.duties ?? null);
+        const ok = await setCrewRoleOverride(roleId, categoryId, change);
         if (!ok)
           return res.status(400).json({
             success: false,
@@ -3147,6 +3152,7 @@ export function oversightRouter({
             shortLabel: r.shortLabel,
             tier: r.tier,
             defaultCount: r.defaultCount,
+            notNeededFor: r.notNeededFor, // 3.16.2: crews that don't use this department-wide role
           }));
 
         return res.render("authentication_and_accounts/timelines", {

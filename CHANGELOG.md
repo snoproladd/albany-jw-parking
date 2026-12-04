@@ -3,6 +3,40 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.2] — 2026-12-04
+
+Roles before the 2027 rollover. Migration `crew_role_not_needed` (run
+before deploying); one-off scripts `scripts/setRoleDefaultCountOne.sql`,
+`scripts/clearParkingRoles.sql`.
+
+### Changed
+- **The app sets up no roles.** A new crew starts with none (it used to copy
+  the first crew's roles, or get Lead / Assistant / Volunteer); each
+  department adds its own on Department Settings → Roles.
+- **Default count 1.** New roles start at 1 (form and database default);
+  `setRoleDefaultCountOne.sql` set every existing role to 1.
+- **New locations** get seats for the department-wide roles too, not only
+  the crew's own.
+- **Rollover:** a new year's locations copy seats only for roles still in
+  use (retired or deleted roles don't carry over).
+- Roles tab: the role counts on the section headers line up; the roles
+  tables scroll inside their own box, and the Standards column wraps.
+- Roles tab: a crew's section no longer repeats the department-wide roles'
+  table — a closed **Department-wide roles on this crew** list (Role ·
+  Duties · Not needed) keeps their per-crew duties text.
+- Seats stay hand-entered per location in Timelines: nothing fills them in
+  across locations.
+
+### Added
+- **Not needed:** a crew can switch off a department-wide role it doesn't
+  use (`crew_role_overrides.not_needed`; `PUT
+  /api/crew-roles/:id/overrides/:categoryId` takes `notNeeded`). Timelines
+  doesn't offer it for that crew's locations, new locations don't get its
+  seats, and it isn't the crew's default role for its tier. Seats it
+  already has stay until removed in Timelines; the row shows how many.
+- A crew's duties text left blank on a row kept only for "Not needed" uses
+  the role's own duties (Scheduler).
+
 ## [3.16.1] — 2026-12-03
 
 Crews and roles move into Department Settings. No migration.

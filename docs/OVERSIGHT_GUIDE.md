@@ -1858,8 +1858,16 @@ the table for roles every crew shares). Each role has:
 - **Active** — a role that is no longer active shows as *Retired* and is not
   offered for new locations.
 
-Parking starts with Keyman (K, needs *Lead shifts*), Keyman Asst (KA) and
-Volunteer (V) on every crew. The demo uses Lead / Assistant / Volunteer.
+The app sets up no roles: each department adds its own, department-wide or
+for one crew, and a new crew starts with none. (Parking's Keyman, Keyman Asst
+and Volunteer roles came from 3.4.0; the demo uses Lead / Assistant / Volunteer.)
+A new role's default count is 1. Seats are entered for each location in
+Timelines. A department-wide role applies to every crew. In a crew's section,
+**Department-wide roles on this crew** lists them with that crew's own
+duties text and a **Not needed** switch: a role switched off isn't offered
+for the crew's locations in Timelines and new locations don't get its seats.
+Seats it already has stay until you remove them in Timelines (the row says
+how many).
 
 #### Schedule visibility *(Overseer+)*
 

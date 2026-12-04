@@ -1000,14 +1000,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /**
      * Roles the location form offers for a crew: its own, then the
-     * department-wide ones; leads first.
+     * department-wide ones the crew hasn't marked not needed (3.16.2);
+     * leads first.
      *
      * @param {number|null} categoryId
      * @returns {typeof crewRoles}
      */
     function rolesForCrew(categoryId) {
       return crewRoles
-        .filter((r) => r.categoryId === categoryId || r.categoryId === null)
+        .filter((r) => r.categoryId === categoryId
+          || (r.categoryId === null && !(r.notNeededFor || []).includes(categoryId)))
         .sort(
           (a, b) =>
             (a.categoryId === null) - (b.categoryId === null) ||

@@ -252,13 +252,75 @@
     gap: 0.5rem;
 }
 
+/* The title takes the free space, so every count ends at the same place,
+   just before the chevron (the chevron's own auto margin would otherwise
+   split the space and leave the counts at different spots). */
 .rs-acc-title {
+    flex: 1 1 auto;
     font-weight: 600;
 }
 
 .rs-acc-count {
-    margin-left: auto;
+    flex: 0 0 auto;
     margin-right: 0.75rem;
     font-size: 0.8rem;
     color: var(--bs-secondary-color);
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* Roles tab (2026-12-04): the accordion stays the page's width; the roles
+   table scrolls sideways in its own box (.table-responsive in rolesPanel.ejs),
+   so the text and buttons around it stay put. */
+.rs-accordion {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The Standards column (9th) wraps instead of stretching the table. */
+.rs-accordion .crew-roles-table td:nth-child(9) {
+    white-space: normal;
+    min-width: 16rem;
+}
+
+/* The department-wide roles on a crew (public/js/crewRoles.js crewDutiesList):
+   closed by default; Role, Duties box, Save, Not needed (3.16.2) per row. */
+.rs-crew-duties {
+    margin-bottom: 0.75rem;
+}
+
+.rs-crew-duties > summary {
+    cursor: pointer;
+    color: var(--bs-secondary-color);
+}
+
+.rs-duties-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto 6rem;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.rs-duties-head {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.rs-duties-row--off .rs-duties-name {
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+
+.rs-duties-note {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--bs-warning-text-emphasis);
+}
+
+.rs-duties-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

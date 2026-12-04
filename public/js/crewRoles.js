@@ -3,7 +3,9 @@
  * @description Department Settings → Roles (3.16.1; was the Crews page's
  * Roles box, 3.4.0): each crew's roles — the seats on its shifts — and the
  * department-wide roles any crew can use, with a crew's own duties text for
- * those, in one accordion under the department's standards.
+ * those (2026-12-04: a small closed list, not a second table; 3.16.2: with
+ * a "Not needed" switch per crew), in one accordion under the department's
+ * standards.
  *
  * A role has a name and a short label (shown in texts, e.g. "K"), a tier
  * underneath (lead / assistant / member: what the app does with it —
@@ -83,6 +85,8 @@ if (panel) {
     let deleteBtn = null;
     /** Delete checked asks for a second click. */
     let deleteArmed = false;
+    /** The crew's department-wide roles list is open (kept across reloads while the page is open). */
+    let dutiesOpen = false;
 
     /**
      * Keep the Delete checked button's text in step with the ticks (3.16.0).
@@ -238,20 +242,19 @@ if (panel) {
      * Build a table of roles.
      *
      * @param {any[]} roles
-     * @param {{ editable: boolean, overrideFor?: number|null, selectable?: Set<number>|null }} opts
-     *        editable: Edit buttons; overrideFor: a crew id, to show and edit
-     *        its duties text for these department-wide roles; selectable
-     *        (3.16.0): tick boxes on retired roles not used this year, kept
-     *        in this set (Delete checked).
+     * @param {{ editable: boolean, selectable?: Set<number>|null }} opts
+     *        editable: Edit buttons; selectable (3.16.0): tick boxes on
+     *        retired roles not used this year, kept in this set (Delete
+     *        checked).
      * @returns {HTMLElement}
      */
-    function rolesTable(roles, { editable, overrideFor = null, selectable = null }) {
+    function rolesTable(roles, { editable, selectable = null }) {
         const table = document.createElement("table");
         table.className = "table table-sm align-middle crew-roles-table";
         const head = document.createElement("thead");
         head.className = "table-light";
         const hr = document.createElement("tr");
-        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", overrideFor ? "Duties for this crew" : "Duties", "Status", "Standards", ""];
+        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", "Duties", "Status", "Standards", ""];
         for (const c of cols) {
             const th = document.createElement("th");
             th.textContent = c;
@@ -307,39 +310,8 @@ if (panel) {
                         td.append(note);
                     }
                 } else if (i === 6) {
-                    if (overrideFor) {
-                        const own = data.overrides.find((o) => o.roleId === r.id && o.categoryId === overrideFor);
-                        const wrap = document.createElement("div");
-                        wrap.className = "d-flex gap-1";
-                        const input = document.createElement("input");
-                        input.type = "text";
-                        input.className = "form-control form-control-sm";
-                        input.maxLength = 300;
-                        input.value = own?.duties || "";
-                        input.placeholder = r.duties || "Same as the role's";
-                        input.setAttribute("aria-label", `Duties of ${r.name} for ${crew?.name || "this crew"}`);
-                        const save = document.createElement("button");
-                        save.type = "button";
-                        save.className = "btn btn-outline-secondary btn-sm";
-                        save.textContent = "Save";
-                        save.addEventListener("click", async () => {
-                            save.disabled = true;
-                            try {
-                                await api(`/api/crew-roles/${r.id}/overrides/${overrideFor}`, "PUT", { duties: input.value });
-                                changed = true;
-                                await load();
-                                showStatus(`Duties for ${r.name} saved.`, "success");
-                            } catch (err) {
-                                showStatus(err instanceof Error ? err.message : String(err));
-                                save.disabled = false;
-                            }
-                        });
-                        wrap.append(input, save);
-                        td.append(wrap);
-                    } else {
-                        td.className = "small";
-                        td.textContent = r.duties || "—";
-                    }
+                    td.className = "small";
+                    td.textContent = r.duties || "—";
                 } else if (i === 8) {
                     td.className = "small";
                     td.textContent = text ?? "";
@@ -434,16 +406,122 @@ if (panel) {
         sharedEl.replaceChildren();
         if (crew) {
             const shared = data.roles.filter((r) => r.categoryId === null && r.active).sort(byOrder);
-            if (shared.length) {
-                const h = document.createElement("h6");
-                h.className = "fw-semibold mt-2";
-                h.textContent = "Department-wide roles";
-                const p = document.createElement("p");
-                p.className = "small text-muted";
-                p.textContent = `Any crew can use these. Give ${crew.name} its own duties text if it differs; blank uses the role's own.`;
-                sharedEl.append(h, p, rolesTable(shared, { editable: false, overrideFor: crew.id }));
-            }
+            if (shared.length) sharedEl.append(crewDutiesList(shared, crew));
         }
+    }
+
+    /**
+     * The department-wide roles on a crew (2026-12-04): a closed list of
+     * Role · Duties (this crew's own text) · Not needed (3.16.2), instead of
+     * repeating the department-wide roles' whole table in every crew.
+     *
+     * @param {any[]} shared  Active department-wide roles, in order.
+     * @param {{ id: number, name: string }} forCrew
+     * @returns {HTMLDetailsElement}
+     */
+    function crewDutiesList(shared, forCrew) {
+        const box = document.createElement("details");
+        box.className = "rs-crew-duties";
+        box.open = dutiesOpen;
+        box.addEventListener("toggle", () => { dutiesOpen = box.open; });
+        const mine = (r) => data.overrides.find((o) => o.roleId === r.id && o.categoryId === forCrew.id);
+        const used = shared.filter((r) => !mine(r)?.notNeeded).length;
+        const summary = document.createElement("summary");
+        summary.className = "small";
+        summary.textContent = `Department-wide roles on this crew (${used} of ${shared.length})`;
+        const head = document.createElement("div");
+        head.className = "rs-duties-row rs-duties-head";
+        for (const text of ["Role", "Duties", "", "Not needed"]) {
+            const cell = document.createElement("span");
+            cell.textContent = text;
+            head.append(cell);
+        }
+        box.append(summary, head);
+        for (const r of shared) box.append(dutiesRow(r, forCrew));
+        return box;
+    }
+
+    /**
+     * One department-wide role on a crew: the crew's own duties text (blank
+     * uses the role's own, shown as the placeholder) and (3.16.2) a "Not
+     * needed" switch. Seats the role already has on the crew's locations
+     * stay until removed in Timelines; the row says how many.
+     *
+     * @param {any} r  A department-wide role.
+     * @param {{ id: number, name: string }} forCrew
+     * @returns {HTMLElement}
+     */
+    function dutiesRow(r, forCrew) {
+        const own = data.overrides.find((o) => o.roleId === r.id && o.categoryId === forCrew.id);
+        const notNeeded = !!own?.notNeeded;
+        const usedAt = Number(r.crewUse?.[String(forCrew.id)]) || 0;
+        const row = document.createElement("div");
+        row.className = `rs-duties-row${notNeeded ? " rs-duties-row--off" : ""}`;
+        const name = document.createElement("span");
+        name.className = "rs-duties-name";
+        const strong = document.createElement("strong");
+        strong.textContent = r.name;
+        name.append(dot(r.color), strong);
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "form-control form-control-sm";
+        input.maxLength = 300;
+        input.value = own?.duties || "";
+        input.placeholder = r.duties || "Same as the role's";
+        input.setAttribute("aria-label", `Duties of ${r.name} for ${forCrew.name}`);
+        input.disabled = notNeeded;
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "btn btn-outline-secondary btn-sm";
+        save.textContent = "Save";
+        save.addEventListener("click", async () => {
+            save.disabled = true;
+            try {
+                await api(`/api/crew-roles/${r.id}/overrides/${forCrew.id}`, "PUT", { duties: input.value });
+                changed = true;
+                await load();
+                showStatus(`Duties for ${r.name} saved.`, "success");
+            } catch (err) {
+                showStatus(err instanceof Error ? err.message : String(err));
+                save.disabled = false;
+            }
+        });
+        save.disabled = notNeeded;
+
+        // Not needed (3.16.2): the crew doesn't use this role.
+        const swWrap = document.createElement("div");
+        swWrap.className = "form-check form-switch m-0";
+        const sw = document.createElement("input");
+        sw.type = "checkbox";
+        sw.className = "form-check-input";
+        sw.setAttribute("role", "switch");
+        sw.id = `rsNotNeeded-${forCrew.id}-${r.id}`;
+        sw.checked = notNeeded;
+        sw.setAttribute("aria-label", `${r.name} not needed on ${forCrew.name}`);
+        sw.addEventListener("change", async () => {
+            sw.disabled = true;
+            try {
+                await api(`/api/crew-roles/${r.id}/overrides/${forCrew.id}`, "PUT", { notNeeded: sw.checked });
+                changed = true;
+                await load();
+                showStatus(sw.checked
+                    ? `${r.name} is not needed on ${forCrew.name}.${usedAt ? ` It still has seats at ${usedAt} location${usedAt === 1 ? "" : "s"}; remove them in Timelines.` : ""}`
+                    : `${r.name} is used on ${forCrew.name} again.`, "success");
+            } catch (err) {
+                sw.checked = !sw.checked;
+                sw.disabled = false;
+                showStatus(err instanceof Error ? err.message : String(err));
+            }
+        });
+        swWrap.append(sw);
+        if (notNeeded && usedAt) {
+            const note = document.createElement("span");
+            note.className = "rs-duties-note";
+            note.textContent = `seats at ${usedAt} location${usedAt === 1 ? "" : "s"}`;
+            swWrap.append(note);
+        }
+        row.append(name, input, save, swWrap);
+        return row;
     }
 
     /**
@@ -542,7 +620,7 @@ if (panel) {
         f.short.value = role?.shortLabel || "";
         f.tier.value = role?.tier || "member";
         f.sortOrder.value = String(role?.sortOrder ?? 0);
-        f.defaultCount.value = String(role?.defaultCount ?? 0);
+        f.defaultCount.value = String(role?.defaultCount ?? 1);  // new roles start at 1 (2026-12-04)
         f.duties.value = role?.duties || "";
         f.reqKind.value = role?.requiredPermission ? "permission" : role?.requiredPositionId ? "position" : "none";
         if (role?.requiredPermission) f.reqPermission.value = role.requiredPermission;
