@@ -1627,7 +1627,11 @@ export async function initDomActions() {
    */
   async function _loadVolunteers() {
     try {
-      const res = await fetch("/api/scheduler/volunteers");
+      // 3.18.0: a closed year's pool (the page's ?year=, read-only).
+      const year = document.body.dataset.readOnly === "true" ? document.body.dataset.year : "";
+      const res = await fetch(
+        year ? `/api/scheduler/volunteers?year=${encodeURIComponent(year)}` : "/api/scheduler/volunteers",
+      );
       const data = await res.json();
 
       if (!data.success) {
@@ -2796,9 +2800,12 @@ export async function initDomActions() {
     reportLink.appendChild(reportIcon);
     reportLink.appendChild(document.createTextNode("\u00a0Report"));
     outputBtns.appendChild(reportLink);
-    outputBtns.appendChild(
-      createPublishButton({ locked: document.body.dataset.canPublish !== "true" }),
-    );
+    // 3.18.0: no Publish on a closed year.
+    if (document.body.dataset.readOnly !== "true") {
+      outputBtns.appendChild(
+        createPublishButton({ locked: document.body.dataset.canPublish !== "true" }),
+      );
+    }
 
     // Check-ins group
     const checkinBtns = document.createElement("div");

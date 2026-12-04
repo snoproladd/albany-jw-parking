@@ -95,6 +95,17 @@ function buildShiftAlertsTour() {
         buttons: null,
     });
 
+    // 3.18.0: shared year picker (only when there is more than one year).
+    if (document.getElementById("pageYearPicker")) {
+        steps.push({
+            id: "sa-year",
+            title: "Convention year",
+            text: "Pick an earlier convention year to see its alert schedules and send log. Past years are read-only; only years that exist are listed.",
+            attachTo: { element: "#pageYearPicker", on: "bottom" },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: "sa-tabs",
         title: "Schedules and Send Log",

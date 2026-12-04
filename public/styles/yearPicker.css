@@ -1,0 +1,22 @@
+/*
+ * yearPicker.css
+ * Shared convention-year picker (views/partials/yearPicker.ejs,
+ * public/js/yearPicker.js), 3.18.0.
+ */
+
+.page-year-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.page-year-picker-label {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.page-year-picker-select {
+    width: auto;
+    min-width: 6rem;
+}

@@ -1,0 +1,38 @@
+<%#
+  Shared convention-year picker (3.18.0). State from
+  middleware/conventionYearState.js (yearState.years, viewYear, activeYear).
+
+  Lists only convention years that exist (closed years and the active one).
+  Picking a year reloads the same page with ?year= (the active year drops
+  it), keeping the other query parameters except dayId — see
+  public/js/yearPicker.js. A closed year then opens read-only
+  (yearBanner.ejs, pastYearLock.js, closedYearGuard.js).
+
+  The wrapper is always rendered: #pageYear's data-year is the year the
+  page shows, which page scripts read when they need it (Timelines,
+  Locations & Tasks, Reports, Scheduler). The select itself only appears
+  when there is more than one year to choose from.
+
+  Usage: include('../partials/yearPicker') with the unescaped output tag.
+%>
+<%
+  const _yp = typeof yearState !== 'undefined' && yearState ? yearState : null;
+  const _ypYear = (_yp && _yp.viewYear) || (typeof year !== 'undefined' ? Number(year) : 0);
+  const _ypActive = (_yp && _yp.activeYear) || _ypYear;
+  const _ypYears = ((_yp && _yp.years) || []).slice();
+  if (_ypYear && !_ypYears.includes(_ypYear)) _ypYears.push(_ypYear);
+  _ypYears.sort((a, b) => b - a);
+%>
+<link rel="stylesheet" href="/styles/yearPicker.css" />
+<div class="page-year-picker" id="pageYear"
+     data-year="<%= _ypYear %>" data-active-year="<%= _ypActive %>">
+  <% if (_ypYears.length > 1) { %>
+  <label for="pageYearPicker" class="page-year-picker-label">Year</label>
+  <select id="pageYearPicker" class="form-select form-select-sm page-year-picker-select">
+    <% _ypYears.forEach(function (y) { %>
+    <option value="<%= y %>" <%= y === _ypYear ? 'selected' : '' %>><%= y %></option>
+    <% }) %>
+  </select>
+  <% } %>
+</div>
+<script src="/js/yearPicker.js" defer></script>

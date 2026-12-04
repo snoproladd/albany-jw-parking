@@ -3,6 +3,52 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.18.0] — 2026-12-04
+
+Past years after the rollover. Migration `volunteer_year_crews` (run before
+deploying).
+
+### Added
+- **One year picker** on Timelines, Locations & Tasks, Rendezvous Points,
+  Shift Alerts, Reports, Attendance Report, the Scheduler and the Invitation
+  Tracker (`views/partials/yearPicker.ejs`, `public/js/yearPicker.js`). It
+  lists only convention years that exist and appears once there is more than
+  one; picking a year reloads the page with `?year=` (the current year drops
+  it). A closed year opens read-only as before.
+- **Crews per year:** `volunteer_year_crews` (volunteer, year, crew,
+  department; row-level security). The rollover now saves the closing
+  year's crews there (step 1b; the summary says how many). Crews themselves
+  still carry over unchanged.
+- **Scheduler for a closed year:** the day list, grid and pool are that
+  year's. The pool is everyone active in the department that year, with that
+  year's crews and the positions they held then
+  (`getSchedulerVolunteersForYear`, `GET /api/scheduler/volunteers?year=`).
+  No dragging, no Publish, no standards, and the right-click menu leaves out
+  Remove, Move to, duty and blackouts.
+
+### Changed
+- **Reports** charts follow the page's year; they used the computer's
+  calendar year, so between the rollover and New Year they showed the
+  closed year.
+- Demographics: ages are counted as of the year's first convention day (today
+  only if the year has no days yet), so people don't age during years they
+  sat out. A closed year counts the people active that year.
+- Crew staffing for a closed year counts that year's crew members who were
+  active that year; crews that are inactive now still show if they had
+  members or shifts that year.
+- **Invitation Tracker** shows only the year's campaigns, invitations and
+  days (it showed every year's invitations); `getInvitationsForTracker({ year })`.
+- **Timelines** for a closed year: seats of roles that were hidden or
+  retired since show the role's name instead of "Retired role"
+  (`getCrewRoles({ year })`).
+- Attendance Report and Shift Alerts read `?year=`.
+- The Timelines and Locations & Tasks year pickers no longer offer years
+  that don't exist (they listed next year and two years back).
+
+### Fixed
+- Closed years: a seat's duty (`PATCH /api/scheduler/slots/:id/duty`) is now
+  refused on the server like the Scheduler's other writes.
+
 ## [3.17.0] — 2026-12-04
 
 Decently files kept with each run. Migration `decently_run_files` (run

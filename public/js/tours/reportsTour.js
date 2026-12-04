@@ -35,6 +35,17 @@ function buildReportsTour() {
         buttons: null,
     });
 
+    // 3.18.0: shared year picker (only when there is more than one year).
+    if (document.getElementById('pageYearPicker')) {
+        steps.push({
+            id: 'rpt-year',
+            title: 'Convention year',
+            text: 'Charts follow this year. An earlier year counts the people who were active that year, with that year\'s crews; ages are counted as of each year\'s convention.',
+            attachTo: { element: '#pageYearPicker', on: 'bottom' },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: 'rpt-tabs',
         title: 'Report tabs',

@@ -15,10 +15,6 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Submit the year-picker form on change so no inline onchange is needed.
-  const yearPicker = document.getElementById("yearPicker");
-  yearPicker?.addEventListener("change", () => yearPicker.closest("form").submit());
-
   // ── DOM refs ────────────────────────────────────────────────────────
   const csrfToken =
     document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -214,9 +210,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const id = editIdInput.value ? Number(editIdInput.value) : null;
     const isEdit = id !== null;
-    const year = Number(
-      document.getElementById("yearPicker")?.value || new Date().getFullYear(),
-    );
+    // 3.18.0: the year the page shows, from the shared year picker's wrapper.
+    const year =
+      Number(document.getElementById("pageYear")?.dataset.year) || new Date().getFullYear();
 
     const payload = {
       name,

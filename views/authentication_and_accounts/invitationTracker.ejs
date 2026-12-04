@@ -40,7 +40,9 @@
                 <h1 class="h4 mb-0">
                   <i class="fa-solid fa-chart-gantt me-2"></i>Invitation Tracker
                 </h1>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                  <%# 3.18.0: shared year picker; rows, cards and days are that year's %>
+                  <%- include('../partials/yearPicker') %>
                   <a href="/oversight/tools/campaigns" class="btn btn-primary btn-sm">
                     <i class="fa-solid fa-paper-plane me-1"></i>Campaign Center
                   </a>

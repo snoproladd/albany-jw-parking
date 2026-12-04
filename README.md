@@ -49,7 +49,7 @@ departments share the site, kept apart by SQL Server row-level security.
 | Capacity | Phone-first tally UI with heartbeat and offline persistence, edge-triggered threshold alerts, stacked-area capacity charts |
 | Rendezvous | Per-shift meeting points with GPS and photo, appended to shift alert SMS, public HMAC-gated detail pages |
 | Reporting | Conflict grid, slot fill rate, crew attendance, contact directory, garage capacity, lessons-learned PDF workflow |
-| Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views, per-year SharePoint folder |
+| Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views with one year picker (Scheduler, Timelines, reports and more), per-year SharePoint folder |
 | Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history |
 | Accounts | Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
 | Onboarding | Shepherd.js guided tours across 34 pages with per-user dismissal tracking |
@@ -126,7 +126,7 @@ request's `SESSION_CONTEXT`. Convention admins sit above departments.
 **Convention-year rollover in one transaction.** The active year lives in
 `convention_years`. Starting the next year is a single T-SQL batch
 (`XACT_ABORT ON`): it snapshots every volunteer's year into
-`volunteer_year_status`, resets them to inactive, closes the old year, and
+`volunteer_year_status` (and their crews into `volunteer_year_crews`), resets them to inactive, closes the old year, and
 copies locations, sessions, shifts and assignments onto the new dates, using
 `MERGE … OUTPUT` to map old IDs to new ones. Closed years stay viewable but
 read-only: a route-to-record lookup in `closedYearGuard` blocks writes to any

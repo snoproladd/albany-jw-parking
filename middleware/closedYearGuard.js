@@ -130,6 +130,9 @@ const RULES = [
       refs: (req) => [["assignment", b(req, "schedule_assignment_id")], ["day", b(req, "convention_day_id")]] },
     { methods: ["DELETE"], path: /^\/api\/scheduler\/slots\/(\d+)$/,
       refs: (req, m) => [["slot", m[1]]] },
+    // 3.18.0: a seat's duty text (PATCH; TODO #22 called it PUT).
+    { methods: ["PATCH"], path: /^\/api\/scheduler\/slots\/(\d+)\/duty$/,
+      refs: (req, m) => [["slot", m[1]]] },
     { methods: ["POST"], path: /^\/(?:api\/scheduler|edit-volunteer|api\/my-account)\/blackouts$/,
       refs: (req) => [["day", b(req, "conventionDayId")]] },
     { methods: ["DELETE"], path: /^\/(?:api\/scheduler|edit-volunteer|api\/my-account)\/blackouts\/(\d+)$/,

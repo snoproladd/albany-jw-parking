@@ -30,7 +30,12 @@
           </a>
           <h1 class="h3 mb-0">
             <i class="fa-solid fa-chart-bar me-2 text-info"></i>Reports
-          </h1>        </div>
+          </h1>
+          <%# 3.18.0: shared year picker; the charts read #pageYear %>
+          <div class="ms-auto">
+            <%- include('../partials/yearPicker') %>
+          </div>
+        </div>
 
 <!-- Report nav tabs -->
         <ul class="nav nav-tabs mb-0" id="reportTabs" role="tablist">

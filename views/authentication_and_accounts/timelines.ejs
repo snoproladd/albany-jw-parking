@@ -47,14 +47,8 @@
 
               <%# ── Toolbar ── %>
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <form method="GET" action="/oversight/tools/timelines" class="d-flex align-items-center gap-2">
-                  <label for="yearPicker" class="form-label mb-0 small fw-semibold">Year</label>
-                  <select id="yearPicker" name="year" class="form-select form-select-sm year-picker-select">
-                    <% for (let y = currentYear + 1; y >= currentYear - 2; y--) { %>
-                      <option value="<%= y %>" <%= y === year ? 'selected' : '' %>><%= y %></option>
-                    <% } %>
-                  </select>
-                </form>
+                <%# Year picker (3.18.0: shared, only years that exist) %>
+                <%- include('../partials/yearPicker') %>
                 <button type="button" class="btn btn-warning btn-sm<%= can('convention.manageDays') ? '' : ' d-none' %>" id="addDayBtn">
                   <i class="fa-solid fa-plus me-1"></i>Add Convention Day
                 </button>
@@ -307,6 +301,8 @@
 
                 <%# The department's active crew roles (3.4.0), read by /js/timelines.js. "<" escaped so a name can't close the tag. %>
                 <script type="application/json" id="timelinesCrewRolesJson"><%- JSON.stringify(typeof crewRoles !== 'undefined' ? crewRoles : []).replace(/</g, '\\u003c') %></script>
+                <%# 3.18.0: a closed year's roles with seats that year, by id, so its seats show their names. %>
+                <script type="application/json" id="timelinesPastRolesJson"><%- JSON.stringify(typeof pastRoles !== 'undefined' ? pastRoles : []).replace(/</g, '\\u003c') %></script>
 
                 <%# Add / Edit Shift modal %>
                 <div class="modal fade" id="shiftFormPanel" tabindex="-1" aria-labelledby="shiftFormTitle" aria-hidden="true">

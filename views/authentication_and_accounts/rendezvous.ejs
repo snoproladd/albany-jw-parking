@@ -27,7 +27,8 @@
               <h1 class="h5 mb-0">
                 <i class="fa-solid fa-location-dot me-2 text-primary"></i>Rendezvous Points
               </h1>
-              <span class="badge bg-secondary rounded-pill"><%= year %></span>
+              <%# 3.18.0: shared year picker (a closed year opens read-only) %>
+              <%- include('../partials/yearPicker') %>
             </header>
 
             <div class="card-body">

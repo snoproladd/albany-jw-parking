@@ -289,10 +289,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // TIMELINES VIEW
   // ══════════════════════════════════════════════════════════════════════
 
-  const yearPicker = document.getElementById("yearPicker");
-
-  // Submit the year-picker form on change so no inline onchange is needed.
-  yearPicker?.addEventListener("change", () => yearPicker.closest("form").submit());
+  /**
+   * The year this page shows (3.18.0: from the shared year picker's
+   * #pageYear wrapper; the calendar year only if it is missing).
+   *
+   * @returns {number}
+   */
+  const pageYear = () =>
+    Number(document.getElementById("pageYear")?.dataset.year) || new Date().getFullYear();
 
   // ── Convention Days ───────────────────────────────────────────────────
 
@@ -371,7 +375,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
         const id = dayEditId.value ? Number(dayEditId.value) : null;
-        const year = Number(yearPicker?.value || new Date().getFullYear());
+        const year = pageYear();
         if (year < 2000 || year > 2100) {
           showAlert(dayFormStatus, "Please select a valid year (2000–2100).");
           return;
@@ -483,7 +487,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
-        const year = Number(yearPicker?.value || new Date().getFullYear());
+        const year = pageYear();
         if (year < 2000 || year > 2100) {
           showAlert(
             copyDayFormStatus,
@@ -993,6 +997,20 @@ document.addEventListener("DOMContentLoaded", () => {
         return [];
       }
     })();
+
+    /**
+     * 3.18.0: on a closed year, every role with seats that year by id
+     * (hidden ones too), from #timelinesPastRolesJson — empty otherwise.
+     * @type {Map<number, { id: number, name: string, shortLabel: string }>}
+     */
+    const pastRoles = (() => {
+      try {
+        const list = JSON.parse(document.getElementById("timelinesPastRolesJson")?.textContent || "[]");
+        return new Map((Array.isArray(list) ? list : []).map((r) => [r.id, r]));
+      } catch {
+        return new Map();
+      }
+    })();
     const TIER_RANK = { lead: 0, assistant: 1, member: 2 };
 
     /** Crew of the shift the form is open for. @type {number|null} */
@@ -1057,10 +1075,12 @@ document.addEventListener("DOMContentLoaded", () => {
         select.append(opt);
       }
       // A role no longer offered (retired, or another crew's) stays visible.
+      // 3.18.0: on a closed year it shows by name (#timelinesPastRolesJson).
       if (row.role_id && !options.some((r) => r.id === row.role_id)) {
         const opt = document.createElement("option");
         opt.value = String(row.role_id);
-        opt.textContent = "Retired role (remove or change)";
+        const past = pastRoles.get(row.role_id);
+        opt.textContent = past ? `${past.name} (${past.shortLabel})` : "Retired role (remove or change)";
         select.append(opt);
       }
       if (row.role_id) select.value = String(row.role_id);

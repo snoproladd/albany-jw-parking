@@ -29,7 +29,10 @@
                 <h1 class="h4 mb-0">
                   <i class="fa-solid fa-chart-bar me-2"></i>Attendance Report
                 </h1>
-                <div class="d-flex gap-2 flex-wrap">                  <% if (can('attendance.checkIn')) { %>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                  <%# 3.18.0: shared year picker (a closed year opens read-only) %>
+                  <%- include('../partials/yearPicker') %>
+                  <% if (can('attendance.checkIn')) { %>
                     <a href="/oversight/tools/attendance/checkin" class="btn btn-info btn-sm">
                       <i class="fa-solid fa-clipboard-check me-1"></i>Check-In Tool
                     </a>

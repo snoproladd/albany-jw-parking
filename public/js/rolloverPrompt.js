@@ -564,7 +564,7 @@
             const lines = [
                 `${n(s.daysCreated)} convention day(s) created` +
                     (n(s.daysAlreadyExisted) ? `, ${n(s.daysAlreadyExisted)} already existed` : ""),
-                `${n(s.volunteersReset)} volunteer(s) marked inactive; ${n(s.volunteersSnapshotted)} ${activeYear} record(s) saved`,
+                `${n(s.volunteersReset)} volunteer(s) marked inactive; ${n(s.volunteersSnapshotted)} ${activeYear} record(s) and ${n(s.crewsSnapshotted)} crew place(s) saved`,
             ];
             if (s.locationsSkipped) {
                 lines.push(`Locations not copied — ${nextYear} already had locations`);

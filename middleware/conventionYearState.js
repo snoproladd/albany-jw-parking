@@ -20,12 +20,16 @@
  * public/js/pastYearLock.js. The server-side block lives in
  * middleware/closedYearGuard.js.
  *
+ * 3.18.0: `years` lists every convention year that exists, newest first,
+ * for the shared year picker (views/partials/yearPicker.ejs).
+ *
  * Must be mounted after the session middleware and after the middleware
  * that sets `res.locals.nav`.
  */
 
 import {
     getActiveYear,
+    getConventionYears,
     needsRolloverPrompt,
     resolveViewYear,
 } from "../lib/conventionYear.js";
@@ -44,6 +48,7 @@ const SKIP_PREFIXES = ["/api/", "/webhook/", "/internal/", "/js/", "/styles/", "
  * @property {number}  viewYear         - Year the page shows (`?year=` or the active year).
  * @property {boolean} isPastYear       - viewYear is earlier than the active year (read-only).
  * @property {string}  currentYearUrl   - This page without `?year=`, for "Return to <active year>".
+ * @property {number[]} years           - Every convention year that exists, newest first (3.18.0).
  */
 
 /**
@@ -80,6 +85,7 @@ export async function conventionYearStateMiddleware(req, res, next) {
         viewYear: 0,
         isPastYear: false,
         currentYearUrl: "",
+        years: [],
     };
     res.locals.yearState = state;
 
@@ -94,6 +100,7 @@ export async function conventionYearStateMiddleware(req, res, next) {
         const activeYear = await getActiveYear();
         state.activeYear = activeYear;
         state.nextYear = activeYear + 1;
+        state.years = await getConventionYears();
 
         if (req.query?.year !== undefined) {
             state.viewYear = resolveViewYear(req.query.year, activeYear);

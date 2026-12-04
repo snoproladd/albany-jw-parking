@@ -33,6 +33,17 @@ function buildSchedulerTour() {
     buttons: null,
   });
 
+  // 3.18.0: shared year picker (only when there is more than one year).
+  if (document.getElementById("pageYearPicker")) {
+    steps.push({
+      id: "sch-year",
+      title: "Convention year",
+      text: "Pick an earlier convention year to see its schedule as it was. The pool then shows who was active that year, with that year's crews and positions; nothing can be dragged, changed or published.",
+      attachTo: { element: "#pageYearPicker", on: "bottom" },
+      buttons: null,
+    });
+  }
+
   steps.push({
     id: "sc-day",
     title: "Select a convention day",

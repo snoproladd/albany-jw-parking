@@ -41,16 +41,8 @@
               <%# ── Toolbar ── %>
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
-                <%# Year picker %>
-                <form method="GET" action="/oversight/tools/locationsAndTasks"
-                  class="d-flex align-items-center gap-2">
-                  <label for="yearPicker" class="form-label mb-0 small fw-semibold">Year</label>
-                  <select id="yearPicker" name="year" class="form-select form-select-sm loc-year-picker-select">
-                    <% for (let y = currentYear + 1; y >= currentYear - 2; y--) { %>
-                      <option value="<%= y %>" <%= y === year ? 'selected' : '' %>><%= y %></option>
-                    <% } %>
-                  </select>
-                </form>
+                <%# Year picker (3.18.0: shared, only years that exist) %>
+                <%- include('../partials/yearPicker') %>
 
                 <button type="button" class="btn btn-primary btn-sm" id="addBtn">
                   <i class="fa-solid fa-plus me-1"></i>Add New

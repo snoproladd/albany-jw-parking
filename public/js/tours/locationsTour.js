@@ -66,13 +66,16 @@ function buildLocationsTour() {
         buttons: null,
     });
 
-    steps.push({
-        id: 'loc-year',
-        title: 'Convention year',
-        text: 'Locations are year-specific. When a new convention year starts, an admin can bring the previous year\'s locations forward with their sub-locations and capacity alert rules. Earlier years open read-only, for reference.',
-        attachTo: { element: '#yearPicker', on: 'bottom' },
-        buttons: null,
-    });
+    // 3.18.0: the shared year picker only shows once there is more than one year.
+    if (document.getElementById('pageYearPicker')) {
+        steps.push({
+            id: 'loc-year',
+            title: 'Convention year',
+            text: 'Locations are year-specific. When a new convention year starts, an admin can bring the previous year\'s locations forward with their sub-locations and capacity alert rules. Earlier years open read-only, for reference.',
+            attachTo: { element: '#pageYearPicker', on: 'bottom' },
+            buttons: null,
+        });
+    }
 
     steps.push({
         id: 'loc-add',

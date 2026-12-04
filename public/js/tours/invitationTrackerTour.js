@@ -37,6 +37,17 @@ function buildInvitationTrackerTour() {
     buttons: null,
   });
 
+  // 3.18.0: shared year picker (only when there is more than one year).
+  if (document.getElementById("pageYearPicker")) {
+    steps.push({
+      id: "it-year",
+      title: "Convention year",
+      text: "Pick an earlier convention year to see only that year's campaigns and invitations. Past years are read-only; only years that exist are listed.",
+      attachTo: { element: "#pageYearPicker", on: "bottom" },
+      buttons: null,
+    });
+  }
+
   steps.push({
     id: "it-campaign-filter",
     title: "Campaign filter",

@@ -2832,7 +2832,7 @@ year begun?"** when they open a page (`convention.startYear`; grant it with
 Starting a year:
 
 - closes the current year — it becomes read-only;
-- marks every volunteer inactive for the new year (their status and
+- marks every volunteer inactive for the new year (their status, crews and
   recruitment replies for the closed year are kept);
 - creates a convention day for each date, without program times — set those
   in [Timelines](#timelines-overseer), where you can also fix a date;
@@ -2851,12 +2851,28 @@ contact an admin. Neither appears on the demo site.
 
 #### Viewing a past year
 
-Choosing an earlier year (for example in the Timelines or Locations year
-picker) shows a banner — **Viewing <year>** — with a link back to the current
-year. Nothing can be saved while viewing a past year: buttons that would
-change data are blocked, and the server refuses changes to records that
-belong to a closed year. Lessons Learned from closed years are locked the
-same way.
+*(3.18.0)* Timelines, Locations & Tasks, Rendezvous Points, Shift Alerts,
+Reports, Attendance Report, the Scheduler and the Invitation Tracker have a
+**Year** picker. It lists only the convention years that exist and shows up
+once there is more than one. Choosing an earlier year shows a banner —
+**Viewing <year>** — with a link back to the current year. Nothing can be
+saved while viewing a past year: buttons that would change data are blocked,
+and the server refuses changes to records that belong to a closed year.
+Lessons Learned from closed years are locked the same way.
+
+What each page shows for a past year:
+
+- **Scheduler** — that year's days and schedule. The pool lists everyone who
+  was active in your department that year, with the crews and positions they
+  had then. Nothing can be dragged or published.
+- **Timelines** — that year's days, shifts and seats; seats of roles that
+  were retired since still show the role's name.
+- **Reports** — every chart is for the year picked. A past year counts the
+  people active that year and their crews that year. Ages are counted as of
+  each year's first convention day, for the current year too.
+- **Invitation Tracker** — only that year's campaigns and invitations.
+- **Attendance Report, Shift Alerts, Rendezvous Points, Locations & Tasks** —
+  that year's days, schedules, meet-up points and locations.
 
 #### SharePoint folder per year
 

@@ -91,7 +91,18 @@ export function setVolunteers(data) {
 }
 
 /**
- * Bind Draggable behaviour to an element. No-ops if already bound or null.
+ * Whether the Scheduler shows a closed year (3.18.0, body data-read-only):
+ * nothing is draggable and nothing accepts a drop.
+ *
+ * @returns {boolean}
+ */
+function isReadOnly() {
+  return document.body.dataset.readOnly === "true";
+}
+
+/**
+ * Bind Draggable behaviour to an element. No-ops if already bound or null,
+ * or on a closed year (3.18.0).
  *
  * @param {Element} el
  * @param {object} [options]
@@ -103,7 +114,7 @@ export function makeDraggable(
   options = { revert: "invalid", distance: 5 },
   handlers = {},
 ) {
-  if (!el || boundDraggables.has(el)) return;
+  if (!el || boundDraggables.has(el) || isReadOnly()) return;
   boundDraggables.add(el);
   return new Draggable(el, options, handlers);
 }
@@ -119,7 +130,7 @@ export function makeDraggable(
  * @returns {object|undefined}
  */
 export function makeDroppable(el, options = {}, handlers = {}) {
-  if (!el || boundDroppables.has(el)) return;
+  if (!el || boundDroppables.has(el) || isReadOnly()) return;
   boundDroppables.add(el);
 
   const mergedOptions = {

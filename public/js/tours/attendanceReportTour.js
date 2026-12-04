@@ -36,6 +36,17 @@ function buildAttendanceReportTour() {
         buttons: null,
     });
 
+    // 3.18.0: shared year picker (only when there is more than one year).
+    if (document.getElementById('pageYearPicker')) {
+        steps.push({
+            id: 'ar-year',
+            title: 'Convention year',
+            text: 'Pick an earlier convention year to see that year\'s days and who attended. Past years are read-only; only years that exist are listed.',
+            attachTo: { element: '#pageYearPicker', on: 'bottom' },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: 'ar-day',
         title: 'Select a convention day',

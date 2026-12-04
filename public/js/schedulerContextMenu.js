@@ -59,6 +59,17 @@ import {
 /** @type {HTMLElement|null} Active context menu element. */
 let _menuEl = null;
 
+/**
+ * Whether the Scheduler shows a closed year (3.18.0, body data-read-only):
+ * the menu then leaves out the items that change a seat (Remove, Move to,
+ * duty, blackouts). Saves are refused anyway (pastYearLock.js, closedYearGuard.js).
+ *
+ * @returns {boolean}
+ */
+function _isReadOnly() {
+    return document.body.dataset.readOnly === 'true';
+}
+
 /** @type {number|null} Currently selected convention day ID. */
 let _currentDayId = null;
 
@@ -236,7 +247,7 @@ function _buildMenu(volId, volName, pill, inDz) {
     }
 
     // ── Remove from Slot (DZ only) ───────────────────────────────────
-    if (inDz) {
+    if (inDz && !_isReadOnly()) {
         menu.appendChild(_item('fa-solid fa-xmark', 'Remove from Slot', ['danger'], () => {
             _removePillFromSlot(pill);
         }));
@@ -252,6 +263,9 @@ function _buildMenu(volId, volName, pill, inDz) {
             seatId ? [] : ['muted'],
             seatId ? () => { _showDutyModal(pill, seatId); } : null,
         ));
+    }
+
+    if (inDz) {
 
         // ── Conflict list (DZ only) — live conflicts + saved note ─────
         const dzEl    = pill.parentElement;
@@ -417,15 +431,17 @@ function _buildMenu(volId, volName, pill, inDz) {
         navigator.clipboard?.writeText(pillFirstLast(pill)).catch(() => {});
     }));
 
-    menu.appendChild(_divider());
-    const bkItem = _item(
-        'fa-solid fa-clock-rotate-left',
-        'Manage Blackouts',
-        _currentDayId ? [] : ['muted'],
-        _currentDayId ? () => { _showBlackoutsPanel(volId, volName); } : null,
-    );
-    if (!_currentDayId) bkItem.title = 'Select a convention day first';
-    menu.appendChild(bkItem);
+    if (!_isReadOnly()) {
+        menu.appendChild(_divider());
+        const bkItem = _item(
+            'fa-solid fa-clock-rotate-left',
+            'Manage Blackouts',
+            _currentDayId ? [] : ['muted'],
+            _currentDayId ? () => { _showBlackoutsPanel(volId, volName); } : null,
+        );
+        if (!_currentDayId) bkItem.title = 'Select a convention day first';
+        menu.appendChild(bkItem);
+    }
 
     return menu;
 }

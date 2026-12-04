@@ -31,6 +31,8 @@
 <body data-authed="true" class="bg-body-tertiary scheduler-body"
       data-actor-id="<%= actorId %>"
       data-can-publish="<%= canPublish ? 'true' : 'false' %>"
+      data-read-only="<%= typeof readOnly !== 'undefined' && readOnly ? 'true' : 'false' %>"
+      data-year="<%= year %>"
       data-can-assign-crews="<%= canAssignCrews ? 'true' : 'false' %>"
       data-can-assign-positions="<%= typeof canAssignPositions !== 'undefined' && canAssignPositions ? 'true' : 'false' %>">
   <%- include('../partials/header') %>
@@ -71,6 +73,11 @@
           </a>
           <% } %>
         </nav>
+      </div>
+
+      <%#-- Year picker (3.18.0: a closed year opens read-only) --%>
+      <div class="scheduler-sidebar-section">
+        <%- include('../partials/yearPicker') %>
       </div>
 
       <%#-- Day picker --%>

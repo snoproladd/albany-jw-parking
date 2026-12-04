@@ -144,6 +144,7 @@ import {
   getAttendanceDayData,
   getSchedulerData,
   getSchedulerVolunteers,
+  getSchedulerVolunteersForYear,
   saveSlotAssignment,
   setSlotDuty,
   getCrewRoleRequirement,
@@ -220,7 +221,7 @@ import {
   getSchedulerColumnPrefs,
   updateSchedulerColumnPrefs,
 } from "../lib/dbSync.js";
-import { getActiveYear, distributionFolderPath } from "../lib/conventionYear.js";
+import { getActiveYear, distributionFolderPath, resolveViewYear } from "../lib/conventionYear.js";
 import { conventionToday, formatMoment, getConventionTimeZone } from "../lib/conventionTime.js";
 import { fillMergeFields } from "../lib/campaignMerge.js";
 import {
@@ -3194,8 +3195,19 @@ export function oversightRouter({
         }
 
         // Crew roles for the location form (3.4.0): active ones only.
-        const crewRoles = (await getCrewRoles()).roles
-          .filter((r) => r.active)
+        // 3.18.0: a closed year also gets the names of every role with seats
+        // that year (hidden or inactive ones included), so its seats read by
+        // name instead of "Retired role".
+        const activeYear = await getActiveYear();
+        const isPast = year < activeYear;
+        const allRoles = (await getCrewRoles(isPast ? { year } : {})).roles;
+        const pastRoles = isPast
+          ? allRoles
+            .filter((r) => r.seatsInYear > 0)
+            .map((r) => ({ id: r.id, name: r.name, shortLabel: r.shortLabel }))
+          : [];
+        const crewRoles = allRoles
+          .filter((r) => r.active && !r.deleted)
           .map((r) => ({
             id: r.id,
             categoryId: r.categoryId,
@@ -3210,8 +3222,9 @@ export function oversightRouter({
           csrfToken: req.csrfToken(),
           view: "timelines",
           crewRoles,
+          pastRoles,
           year,
-          currentYear: await getActiveYear(),
+          currentYear: activeYear,
           eventTypes: schedulerCategories,
           schedulerCategories,
           conventionDays,
@@ -5977,6 +5990,8 @@ export function oversightRouter({
    *  - batchId        — filter by invitation batch id
    *  - response       — 'all' | 'pending' | 'yes' | 'no' | 'maybe'
    *  - includeRevoked — '1' to include (default), '0' to hide
+   *  - year           — 3.18.0: a closed year (shared year picker); only that
+   *                     year's campaigns, invitations and days are shown
    *
    * @requires accessAdminConsole permission
    */
@@ -5986,7 +6001,7 @@ export function oversightRouter({
     requirePermission("campaigns.send"),
     csrfProtection,
     async (req, res) => {
-      const year = await getActiveYear();
+      const year = res.locals.yearState?.viewYear || await getActiveYear();
       const dayId = req.query.dayId ? Number(req.query.dayId) : null;
       const batchId = req.query.batchId ? Number(req.query.batchId) : null;
       const includeRevoked = req.query.includeRevoked !== "0";
@@ -6003,7 +6018,7 @@ export function oversightRouter({
         // to pre-select the client-side filter dropdowns on initial load.
         const [invitations, conventionDays, batches, sendSummaries] =
           await Promise.all([
-            getInvitationsForTracker({ includeRevoked }),
+            getInvitationsForTracker({ includeRevoked, year }),
             getConventionDays(year),
             getInvitationBatches(year),
             getCampaignSendSummaries().catch((err) => {
@@ -6404,7 +6419,8 @@ export function oversightRouter({
   /**
    * GET /oversight/tools/attendance/report
    * Render the attendance report page. Embeds convention days for the
-   * day picker; shift data loads on demand via AJAX.
+   * day picker; shift data loads on demand via AJAX. 3.18.0: ?year= shows a
+   * closed year's days (shared year picker).
    */
   router.get(
     "/oversight/tools/attendance/report",
@@ -6413,7 +6429,7 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const year = await getActiveYear();
+        const year = res.locals.yearState?.viewYear || await getActiveYear();
         const conventionDays = await getConventionDays(year);
         return res.render("authentication_and_accounts/attendanceReport", {
           csrfToken: req.csrfToken(),
@@ -7000,7 +7016,11 @@ export function oversightRouter({
     csrfProtection,
     async (req, res) => {
       try {
-        const year = await getActiveYear();
+        // 3.18.0: ?year= opens a closed year read-only (shared year picker):
+        // no standards, no publish, no drag; the pool is that year's people.
+        const activeYear = await getActiveYear();
+        const year = res.locals.yearState?.viewYear || activeYear;
+        const readOnly = year < activeYear;
         const allDays = await getConventionDays(year);
         const conventionDays = allDays.filter(
           (d) => d.schedulable !== false && d.schedulable !== 0,
@@ -7031,7 +7051,7 @@ export function oversightRouter({
         // Role standards (3.16.0): each role's standards in force, by role id
         // (only roles that have some), and the day ages are counted on.
         const deptWays = cleanWays(departmentWays);
-        const standards = {
+        const standards = readOnly ? null : {
           firstDay: allDays[0]?.convention_date ? new Date(allDays[0].convention_date).toISOString().slice(0, 10) : null,
           roles: Object.fromEntries(
             roleStandards
@@ -7065,8 +7085,9 @@ export function oversightRouter({
           accountGate,
           standards,
           year,
+          readOnly,
           actorId: req.session.userId || 0,
-          canPublish: res.locals.can("scheduler.publish"),
+          canPublish: !readOnly && res.locals.can("scheduler.publish"),
           canAssignCrews: res.locals.can("crews.assign"),
           canAssignPositions: res.locals.can("positions.assign"),
         });
@@ -7080,7 +7101,9 @@ export function oversightRouter({
   /**
    * GET /api/scheduler/volunteers
    * Return the active registered volunteer pool as JSON for the
-   * scheduler name pool sidebar.
+   * scheduler name pool sidebar. 3.18.0: ?year= for a closed year returns
+   * that year's pool (everyone active then, with that year's crews and
+   * positions — getSchedulerVolunteersForYear()); otherwise the active year.
    * NOTE: must be defined before /api/scheduler/:dayId so Express
    * does not treat "volunteers" as a dayId parameter.
    *
@@ -7094,7 +7117,11 @@ export function oversightRouter({
     requirePermission("scheduler.use"),
     async (req, res) => {
       try {
-        const volunteers = await getSchedulerVolunteers();
+        const activeYear = await getActiveYear();
+        const year = resolveViewYear(req.query.year, activeYear);
+        const volunteers = year < activeYear
+          ? await getSchedulerVolunteersForYear(year)
+          : await getSchedulerVolunteers();
         return res.json({ success: true, volunteers });
       } catch (err) {
         (logError || console.error)("api/scheduler/volunteers GET error:", err);
@@ -8119,7 +8146,8 @@ export function oversightRouter({
   /**
    * GET /oversight/tools/shift-alerts
    * Render the Shift Alert Schedules management page.
-   * Seeds the current year's schedules as JSON for the client.
+   * Seeds the year's schedules as JSON for the client: the active year, or
+   * a closed one with ?year= (3.18.0; read-only, see closedYearGuard.js).
    *
    * @requires accessAdminConsole permission
    */
@@ -8129,7 +8157,7 @@ export function oversightRouter({
     requirePermission("alerts.manageShiftAlerts"),
     csrfProtection,
     async (req, res) => {
-      const year = await getActiveYear();
+      const year = res.locals.yearState?.viewYear || await getActiveYear();
       try {
         const [schedules, crews] = await Promise.all([
           getAlertSchedules(year),

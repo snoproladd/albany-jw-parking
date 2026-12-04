@@ -145,9 +145,16 @@ async function fetchReport(url) {
   return resp.json();
 }
 
-/** @returns {number} Current calendar year. */
+/**
+ * The convention year the page shows (3.18.0): from the shared year
+ * picker's #pageYear wrapper — the active year, or a closed one picked
+ * with ?year=. Before 3.18.0 this was the calendar year, which asked for
+ * the wrong year between the rollover and New Year.
+ *
+ * @returns {number}
+ */
 function year() {
-  return new Date().getFullYear();
+  return Number(document.getElementById("pageYear")?.dataset.year) || new Date().getFullYear();
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
