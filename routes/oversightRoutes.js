@@ -1362,44 +1362,6 @@ export function oversightRouter({
   );
 
   /**
-   * POST /api/admin/check-duplicates
-   * JSON endpoint — called by the frontend before submitting the create form.
-   * Returns potential duplicate volunteers for the given name / email / phone.
-   *
-   * Body: { firstName, lastName, email, phone }
-   * Response: { duplicates: Array<{id, firstName, lastName, suffix, email, phone,
-   *             registration_status, role, matchReason}> }
-   */
-  router.post(
-    "/api/admin/check-duplicates",
-    requireAuth,
-    requirePermission("volunteers.create"),
-    async (req, res) => {
-      const { firstName, lastName, email, phone } = req.body || {};
-
-      if (!firstName?.trim() || !lastName?.trim() || !email?.trim()) {
-        return res
-          .status(400)
-          .json({ error: "firstName, lastName, and email are required." });
-      }
-
-      try {
-        const duplicates = await findPotentialDuplicates({
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email: email.trim(),
-          phone: phone?.trim() || null,
-        });
-
-        return res.json({ duplicates });
-      } catch (err) {
-        (logError || console.error)("api/admin/check-duplicates error:", err);
-        return res.status(500).json({ error: "Server error." });
-      }
-    },
-  );
-
-  /**
    * POST /oversight/tools/create-volunteer
    * Validate inputs, check for duplicates, and insert a new completed volunteer
    * account. Password defaults to `lastName + '1914'` (hashed).
@@ -5718,6 +5680,7 @@ export function oversightRouter({
     "/oversight/tools/campaigns/batches/suggest-name",
     requireAuth,
     requirePermission("campaigns.send"),
+    csrfProtection,
     async (req, res) => {
       const { dayLabel, conventionDate, shiftLabel, eventTypeName } =
         req.body || {};
@@ -6977,6 +6940,7 @@ export function oversightRouter({
     "/api/conflict-grid/assignment",
     requireAuth,
     requirePermission("scheduler.use"),
+    csrfProtection,
     async (req, res) => {
       const volunteerId = parseInt(req.body?.volunteerId, 10);
       const shiftId = parseInt(req.body?.shiftId, 10);
@@ -7166,6 +7130,7 @@ export function oversightRouter({
       "/api/scheduler/column-prefs",
       requireAuth,
       requirePermission("scheduler.use"),
+      csrfProtection,
       async (req, res) => {
           try {
               const prefs = {
@@ -8937,7 +8902,7 @@ export function oversightRouter({
    * Body (JSON): { description: string, steps?: string, pageUrl?: string }
    * Response:    { success: boolean }
    */
-  router.post("/api/bug-report", requireAuth, signedInRoute("report a bug"), async (req, res) => {
+  router.post("/api/bug-report", requireAuth, signedInRoute("report a bug"), csrfProtection, async (req, res) => {
     const { description, steps, pageUrl } = req.body || {};
 
     if (!description?.trim()) {
@@ -9577,6 +9542,7 @@ export function oversightRouter({
     "/api/notes-report/read",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const volunteerId = parseInt(req.body.volunteerId, 10);
@@ -9623,6 +9589,7 @@ export function oversightRouter({
     "/api/notes-report/actions",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const volunteerId = parseInt(req.body.volunteerId, 10);
@@ -9653,6 +9620,7 @@ export function oversightRouter({
     "/api/notes-report/actions/:id/solution",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const actionId = parseInt(req.params.id, 10);
@@ -9689,6 +9657,7 @@ export function oversightRouter({
     "/api/notes-report/actions/:id/complete",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const actionId = parseInt(req.params.id, 10);
@@ -9715,6 +9684,7 @@ export function oversightRouter({
     "/api/notes-report/actions/:id",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const actionId = parseInt(req.params.id, 10);
@@ -9740,6 +9710,7 @@ export function oversightRouter({
     "/api/notes-report/dismiss",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const volunteerId = parseInt(req.body.volunteerId, 10);
@@ -9775,6 +9746,7 @@ export function oversightRouter({
     "/api/notes-report/restore",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const volunteerId = parseInt(req.body.volunteerId, 10);
@@ -9848,6 +9820,7 @@ export function oversightRouter({
     "/api/notes-report/sms-messages/:id/resolve",
     requireAuth,
     requirePermission("notes.act"),
+    csrfProtection,
     async (req, res) => {
       try {
         const id = parseInt(req.params.id, 10);

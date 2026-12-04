@@ -23,7 +23,12 @@
  * Usage (from the repo root):
  *     npm run audit:routes
  *     node scripts/auditRoutes.js --strict    exit 1 unless every route is "new", "public" or "anySignedIn"
- *                                             (the goal at the end of phase 3d)
+ *                                             (the goal at the end of phase 3d) and (3.19.0) every
+ *                                             write route has csrfProtection
+ *
+ * 3.19.0: write routes (POST / PUT / PATCH / DELETE) must carry
+ * csrfProtection. The only exception is a publicRoute() whose reason says
+ * "signature checked" (Twilio webhooks, which can't send a token).
  */
 
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
@@ -129,6 +134,7 @@ function splitArgs(inner) {
  * @property {string} publicReason
  * @property {string} signedInReason
  * @property {string[]} inline      Access checks found inside the handler.
+ * @property {boolean} csrfMissing  Write route without csrfProtection (3.19.0).
  */
 
 /**
@@ -170,6 +176,7 @@ function auditFile(file) {
             publicReason: "",
             signedInReason: "",
             inline: [],
+            csrfMissing: false,
         };
 
         let signedIn = false;
@@ -184,6 +191,11 @@ function auditFile(file) {
             else if (mw === "requireAuth") signedIn = true;
             else if (!PLUMBING.test(mw)) entry.custom.push(mw.replace(/\s+/g, " ").slice(0, 60));
         }
+
+        // 3.19.0: writes need csrfProtection (signature-checked webhooks excepted).
+        const isWrite = ["POST", "PUT", "PATCH", "DELETE"].includes(entry.method);
+        const signatureChecked = /signature checked/i.test(entry.publicReason);
+        entry.csrfMissing = isWrite && !signatureChecked && !middleware.includes("csrfProtection");
 
         for (const re of [/isRoleAtLeast\(/, /roleLevel\(/, /ROLE_HIERARCHY/, /canAssignRole\(/,
             /canManageAllDepartments\(/, /canStartConventionYear\(/, /isConventionAdmin/, /userRole\s*[!=]==/]) {
@@ -232,6 +244,7 @@ function main() {
 
     const order = ["unknown", "none", "signedIn", "custom", "legacy", "public", "anySignedIn", "new"];
     const counts = Object.fromEntries(order.map((g) => [g, routes.filter((r) => r.gate === g).length]));
+    const noCsrf = routes.filter((r) => r.csrfMissing);
     const unknownKeys = [...new Set(routes.filter((r) => r.gate === "unknown")
         .flatMap((r) => r.keys.filter((k) => !isKnownPermission(k) && !LEGACY_KEYS.has(k))))];
 
@@ -254,6 +267,8 @@ function main() {
     };
     for (const g of order) lines.push(`| ${g} | ${counts[g]} | ${meaning[g]} |`);
     lines.push(`| **total** | **${routes.length}** | |`);
+    lines.push("", `**Write routes without csrfProtection:** ${noCsrf.length}` +
+        (noCsrf.length ? ` — ${noCsrf.map((r) => `${r.method} \`${r.path}\``).join(", ")}` : ""));
     if (unknownKeys.length) lines.push("", `**Unknown permission keys:** ${unknownKeys.join(", ")}`);
     lines.push("");
 
@@ -269,6 +284,7 @@ function main() {
                 r.publicReason ? `public: ${r.publicReason}` : "",
                 r.signedInReason ? `any signed-in: ${r.signedInReason}` : "",
                 r.inline.length ? `inline check: ${r.inline.join(", ")}` : "",
+                r.csrfMissing ? "**no CSRF**" : "",
             ].filter(Boolean).join("; ");
             lines.push(`| ${r.line} | ${r.method} | \`${cell(r.path)}\` | ${r.gate} | ${cell(r.keys.join(", "))} | ${cell(notes)} |`);
         }
@@ -281,11 +297,17 @@ function main() {
     console.log(`Route audit: ${routes.length} routes in ${files.length} files`);
     for (const g of order) console.log(`  ${g.padEnd(11)} ${String(counts[g]).padStart(4)}  ${meaning[g]}`);
     if (unknownKeys.length) console.log(`  Unknown keys: ${unknownKeys.join(", ")}`);
+    console.log(`  Write routes without csrfProtection: ${noCsrf.length}`);
+    for (const r of noCsrf) console.log(`    ${r.file}:${r.line} ${r.method} ${r.path}`);
     console.log("Full table: docs/ROUTE_AUDIT.md");
 
     if (unknownKeys.length > 0) return 1;
     if (STRICT && routes.some((r) => !["new", "public", "anySignedIn"].includes(r.gate))) {
         console.log("--strict: some routes are not gated by a catalogue permission or declared public / any signed-in.");
+        return 1;
+    }
+    if (STRICT && noCsrf.length > 0) {
+        console.log("--strict: some write routes have no csrfProtection.");
         return 1;
     }
     return 0;

@@ -122,6 +122,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
     "/api/notes/analyze/batch",
     requireAuth,
     requirePermission("notes.analyzeAll"),
+    csrfProtection,
     async (req, res) => {
       const analyzedBy = req.session.userId;
 
@@ -222,6 +223,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
     "/api/notes/analyze/:volunteerId",
     requireAuth,
     requirePermission("notes.analyze"),
+    csrfProtection,
     async (req, res) => {
       const volunteerId = Number(req.params.volunteerId);
       const analyzedBy = req.session.userId;
@@ -338,6 +340,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
     "/api/notes/analysis/:analysisId/accept-action",
     requireAuth,
     requirePermission("volunteers.edit"),
+    csrfProtection,
     async (req, res) => {
       const analysisId = Number(req.params.analysisId);
       const createdBy = req.session.userId;

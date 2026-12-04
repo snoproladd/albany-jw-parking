@@ -248,11 +248,15 @@ function fmtEastern(date = new Date()) {
  *     pass: string,
  *   },
  *   logError?: (...args: any[]) => void,
+ *   requireSignature?: boolean,  3.19.0: true in production — with no Twilio
+ *                                auth token configured, refuse every webhook
+ *                                instead of skipping the signature check.
  * }} deps
  * @returns {import("express").Router}
  */
 export function smsWebhookRouter({
   twilioAuthToken,
+  requireSignature = false,
   twilioAccountSid,
   twilioMsgSid,
   smtpConfig,
@@ -296,6 +300,12 @@ export function smsWebhookRouter({
         req.headers["x-forwarded-host"] || req.headers["host"] || "",
       );
       const fullUrl = `${proto}://${host}${req.originalUrl}`;
+
+      // 3.19.0: production never skips the check.
+      if (!twilioAuthToken && requireSignature) {
+        log("[smsWebhook] Rejected: no Twilio auth token configured url=%s", fullUrl);
+        return reply();
+      }
 
       if (twilioAuthToken) {
         const valid = await validateTwilioSig(
@@ -840,6 +850,12 @@ export function smsWebhookRouter({
       const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https");
       const host = String(req.headers["x-forwarded-host"] || req.headers["host"] || "");
       const fullUrl = `${proto}://${host}${req.originalUrl}`;
+
+      // 3.19.0: production never skips the check.
+      if (!twilioAuthToken && requireSignature) {
+        log("[smsWebhook] Status callback rejected: no Twilio auth token configured url=%s", fullUrl);
+        return res.status(204).end();
+      }
 
       if (twilioAuthToken) {
         const valid = await validateTwilioSig(twilioAuthToken, twilioSig, fullUrl, req.body || {});

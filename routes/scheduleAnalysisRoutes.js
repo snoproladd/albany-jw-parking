@@ -57,6 +57,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/analyze",
     requireAuth,
     requirePermission("scheduler.analyze"),
+    csrfProtection,
     async (req, res) => {
       try {
         const year = await getActiveYear();
@@ -109,6 +110,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/violations/:id/acknowledge",
     requireAuth,
     requirePermission("scheduler.analyze"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       if (!id) return res.status(400).json({ error: "Invalid ID." });
@@ -135,6 +137,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/violations/:id/response",
     requireAuth,
     requirePermission("scheduler.analyze"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       const response = String(req.body?.response || "").trim();
@@ -169,6 +172,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/violations/reanalyze-by-question",
     requireAuth,
     requirePermission("scheduler.analyze"),
+    csrfProtection,
     async (req, res) => {
       const runId = parseInt(req.body?.runId, 10);
       const aiQuestion = String(req.body?.aiQuestion || "").trim();
@@ -216,6 +220,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/violations/:id/reanalyze",
     requireAuth,
     requirePermission("scheduler.analyze"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       if (!id) return res.status(400).json({ error: "Invalid ID." });
@@ -296,6 +301,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/rules",
     requireAuth,
     requirePermission("scheduler.manageRules"),
+    csrfProtection,
     async (req, res) => {
       const ruleText = String(req.body?.ruleText || "").trim();
       const sortOrder = parseInt(req.body?.sortOrder, 10) || 0;
@@ -321,6 +327,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/rules/:id",
     requireAuth,
     requirePermission("scheduler.manageRules"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       const ruleText =
@@ -356,6 +363,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/rules/:id/toggle",
     requireAuth,
     requirePermission("scheduler.manageRules"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       if (!id) return res.status(400).json({ error: "Invalid ID." });
@@ -378,6 +386,7 @@ export function scheduleAnalysisRouter({ csrfProtection, logError }) {
     "/api/schedule/rules/:id",
     requireAuth,
     requirePermission("scheduler.manageRules"),
+    csrfProtection,
     async (req, res) => {
       const id = parseInt(req.params.id, 10);
       if (!id) return res.status(400).json({ error: "Invalid ID." });

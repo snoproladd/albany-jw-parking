@@ -701,6 +701,27 @@ let mapsSyncHandle = null;
     const csrfProtection = csurf({ cookie: true });
 
     /**
+     * 3.19.0: every page gets a CSRF token (res.locals.csrfToken), which the
+     * shared header hands to public/js/csrfFetch.js so any page's script
+     * sends it with its writes. GET / HEAD only: csurf checks nothing on
+     * those, it only sets its secret cookie and req.csrfToken(). Each write
+     * route still checks the token with csrfProtection.
+     *
+     * @param {import("express").Request}      req
+     * @param {import("express").Response}     res
+     * @param {import("express").NextFunction} next
+     * @returns {void}
+     */
+    app.use((req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        csrfProtection(req, res, (err) => {
+            if (err) return next(err);
+            res.locals.csrfToken = req.csrfToken();
+            next();
+        });
+    });
+
+    /**
      * Prevent browsers from caching authenticated pages.
      * Without this, hitting the back button after logout restores the cached
      * page from bfcache, bypassing session checks entirely.
@@ -984,6 +1005,7 @@ app.use(
     "/webhook/sms",
     smsWebhookRouter({
         twilioAuthToken:  config.TWILIO_AUTH_TOKEN,
+        requireSignature: isProd,
         twilioAccountSid: config.TWILIO_ACCOUNT_SID,
         twilioMsgSid:     config.TWILIO_MSG_SID,
         smtpConfig: {
@@ -1773,7 +1795,7 @@ app.use(
      * Permanently dismisses a tour prompt for the logged-in user.
      * Body: { tourId: string } — the tour key, or '_all' to disable all prompts.
      */
-    app.post("/api/tours/dismiss", signedInRoute("dismiss a tour prompt (checked in handler)"), express.json(), async (req, res) => {
+    app.post("/api/tours/dismiss", signedInRoute("dismiss a tour prompt (checked in handler)"), express.json(), csrfProtection, async (req, res) => {
       if (!req.session?.userId) {
         return res.status(401).json({ error: "Not logged in" });
       }

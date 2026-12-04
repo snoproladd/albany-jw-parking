@@ -543,6 +543,7 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
         '/api/lessons-learned/:id/photos',
         requireAuth,
         requirePermission('lessons.submit'),
+        csrfProtection,
         lessonPhotoUpload.single('photo'),
         // multer loses the request context (department); put it back (3.12.3).
         rebindRequestContext,

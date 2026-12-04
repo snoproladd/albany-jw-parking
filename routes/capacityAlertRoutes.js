@@ -144,6 +144,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
   router.post(
     "/api/capacity-alerts",
     requirePermission("alerts.manageCapacityAlerts"),
+    csrfProtection,
     async (req, res) => {
       try {
         const {
@@ -202,6 +203,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
   router.put(
     "/api/capacity-alerts/bulk-active",
     requirePermission("alerts.manageCapacityAlerts"),
+    csrfProtection,
     async (req, res) => {
       try {
         const { ids, active } = req.body;
@@ -251,6 +253,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
   router.put(
     "/api/capacity-alerts/kill-switch",
     requirePermission("alerts.manageCapacityAlerts"),
+    csrfProtection,
     async (req, res) => {
       try {
         const { enabled } = req.body;
@@ -276,6 +279,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
   router.put(
     "/api/capacity-alerts/:id",
     requirePermission("alerts.manageCapacityAlerts"),
+    csrfProtection,
     async (req, res) => {
       try {
         const id = Number(req.params.id);
@@ -331,6 +335,7 @@ export function capacityAlertRouter({ csrfProtection, logError }) {
   router.delete(
     "/api/capacity-alerts/:id",
     requirePermission("alerts.manageCapacityAlerts"),
+    csrfProtection,
     async (req, res) => {
       try {
         const id = Number(req.params.id);

@@ -979,11 +979,13 @@ volumeCheckContinueBtn?.addEventListener("click", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && state.active) {
     // sendBeacon is guaranteed to deliver even as the page unloads.
+    // 3.19.0: a beacon can't carry headers, so the CSRF token rides in the body.
     const body = JSON.stringify({
       locationTaskId:  state.locationTaskId,
       conventionDayId: state.conventionDayId,
       count:           state.count,
       subLocationId:   state.subLocationId,
+      _csrf:           typeof window.getCsrfToken === "function" ? window.getCsrfToken() : "",
     });
     navigator.sendBeacon(
       "/api/counts/heartbeat",

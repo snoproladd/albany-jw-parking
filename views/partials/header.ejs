@@ -1,6 +1,11 @@
 <header class="py-2 mb-4">
   <%- include('brandData') %>
   <%- include('conventionTimeData') %>
+  <%# 3.19.0: the page's CSRF token for /js/csrfFetch.js (index.js sets it on every GET) %>
+  <% if (locals.csrfToken) { %>
+  <span id="appCsrf" data-csrf-token="<%= locals.csrfToken %>" hidden></span>
+  <% } %>
+  <script src="/js/csrfFetch.js" defer></script>
   <nav class="navbar navbar-expand-lg navbar-light site-navbar shadow-sm">
     <div class="container-fluid">
 
@@ -631,6 +636,9 @@
 
             <li class="nav-item">
               <form action="/logout" method="POST" class="d-inline">
+                <% if (locals.csrfToken) { %>
+                <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                <% } %>
                 <button type="submit" class="nav-link btn btn-link p-0">
                   <i class="fa-solid fa-right-from-bracket"></i>
                   Logout

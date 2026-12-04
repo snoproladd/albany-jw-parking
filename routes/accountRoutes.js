@@ -968,7 +968,7 @@ export function loginRouter({ csrfProtection, logError }) {
   // ===========================
   // Logout route: destroy session and redirect to home
   // ==========================
-  router.post("/logout", publicRoute("sign out"), (req, res) => {
+  router.post("/logout", publicRoute("sign out"), csrfProtection, (req, res) => {
     req.session.destroy(() => {
       res.redirect("/");
     });

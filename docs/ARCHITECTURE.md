@@ -389,6 +389,12 @@ parking/
   `src/config/permissions.js` (`requirePermission()` on routes, the session's permissions in
   views and client JS). A position's `tier` only orders and labels people. Roles were removed
   in 3.0.0/3.0.1; `scripts/auditRoutes.js` flags any return of the old role helpers.
+- **CSRF on every write (3.19.0):** every POST / PUT / PATCH / DELETE route carries
+  `csrfProtection` (signature-checked Twilio webhooks excepted; `auditRoutes.js --strict`
+  enforces it). Every GET gets a token (`res.locals.csrfToken`); the shared header puts it
+  on `#appCsrf`, and `public/js/csrfFetch.js` adds `X-CSRF-Token` to same-origin writes
+  made with `fetch`. Plain form posts need a hidden `_csrf` field; `sendBeacon` sends
+  `_csrf` in the body (`window.getCsrfToken()`).
 - **No inline scripts or styles** — all JS in `public/js/`, all CSS in `public/styles/`
 - **No EJS logic** — formatting and data shaping done in routes before render
 - **CSP compliant** — `style-src` carries `'unsafe-inline'` (required for Google Maps

@@ -155,6 +155,7 @@ export function constraintRouter({ csrfProtection, logError }) {
         "/api/constraints/:volunteerId/suggestions/:id",
         requireAuth,
         requirePermission("constraints.review"),
+        csrfProtection,
         async (req, res) => {
             const id = parseInt(req.params.id, 10);
             if (!id) return res.status(400).json({ error: "Invalid suggestion ID." });

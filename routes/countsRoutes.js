@@ -178,6 +178,7 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
   router.post(
     "/api/counts/heartbeat",
     requirePermission("counts.log"),
+    csrfProtection,
     async (req, res) => {
       try {
         const { locationTaskId, conventionDayId, count, subLocationId } = req.body;
@@ -227,6 +228,7 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
   router.post(
     "/api/counts/submit",
     requirePermission("counts.log"),
+    csrfProtection,
     async (req, res) => {
       try {
         const { locationTaskId, conventionDayId, count, subLocationId } = req.body;
@@ -275,6 +277,7 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
   router.post(
     "/api/counts/manual-submit",
     requirePermission("counts.log"),
+    csrfProtection,
     async (req, res) => {
       try {
         const { locationTaskId, conventionDayId, count } = req.body;
@@ -361,6 +364,7 @@ export function countsRouter({ csrfProtection, logError, twilioAccountSid, twili
   router.delete(
     "/api/counts/location/:locationTaskId",
     requirePermission("counts.manageLocations"),
+    csrfProtection,
     async (req, res) => {
       try {
         const locationTaskId  = Number(req.params.locationTaskId);

@@ -3,6 +3,35 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.19.0] — 2026-12-04
+
+CSRF protection on every write. No migration.
+
+### Added
+- **CSRF token on every page:** `index.js` gives each GET a token
+  (`res.locals.csrfToken`); the shared header passes it to the new
+  `public/js/csrfFetch.js`, which adds `X-CSRF-Token` to the page's own
+  POST / PUT / PATCH / DELETE requests that don't send one already.
+- `scripts/auditRoutes.js --strict` also fails on a write route without
+  `csrfProtection` (signature-checked Twilio webhooks excepted);
+  `docs/ROUTE_AUDIT.md` lists them.
+
+### Changed
+- `csrfProtection` added to the 37 write routes that lacked it: capacity
+  alerts, constraint suggestion delete, counts (heartbeat, submit, manual
+  submit, location delete), lesson photo upload, note analysis, notes report
+  actions, schedule analysis and rules, conflict-grid delete, scheduler
+  column preferences, campaign name suggestion, bug report, tour dismissal
+  and sign-out. The counts heartbeat sent while leaving the page carries the
+  token in its body.
+- Twilio webhooks `/webhook/sms/incoming` and `/webhook/sms/status` refuse
+  every request in production when no Twilio auth token is configured
+  (they skipped the signature check).
+
+### Removed
+- `POST /api/admin/check-duplicates` (nothing called it; the create flow
+  checks duplicates itself).
+
 ## [3.18.2] — 2026-12-04
 
 Wording only. No migration.
