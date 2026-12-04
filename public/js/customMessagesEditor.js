@@ -68,6 +68,8 @@
             name: "Ann Lee",
             departmentName: "Parking",
             link: "https://example.org/my-account",
+            // Campaign Center (3.20.0)
+            year: "2027",
         };
     }
 

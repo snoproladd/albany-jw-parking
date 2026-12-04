@@ -3,6 +3,21 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.20.0] — 2026-12-04
+
+Recruitment check in Campaign Center. No migration.
+
+### Added
+- Campaign Center: while the year has no recruitment campaign, **Send** on a
+  new invitation that asks for a reply, with **Recruitment campaign**
+  unticked, asks "Is this your <year> recruitment?" — **Yes** ticks the box
+  and sends, **No** sends as a regular invitation (not asked again until the
+  page is reloaded), **Cancel** sends nothing. The checkbox itself is
+  unchanged.
+- Custom message `campaigns.recruitment_check` (Department Settings →
+  Messaging, group "Campaign Center") with `{year}`.
+- Campaign Center tour and Oversight Guide mention the check.
+
 ## [3.19.0] — 2026-12-04
 
 CSRF protection on every write. No migration.

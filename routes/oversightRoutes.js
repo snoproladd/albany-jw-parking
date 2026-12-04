@@ -4572,7 +4572,7 @@ export function oversightRouter({
           getPreviousConventionYear(year),
           getConventionYearsUpTo(year),
         ]);
-        const [volunteers, templates, conventionDays, batches, draftSource] =
+        const [volunteers, templates, conventionDays, batches, draftSource, messageRows] =
           await Promise.all([
             getVolunteersForMessaging(lastYear),
             getMessageTemplates(),
@@ -4580,6 +4580,11 @@ export function oversightRouter({
             getInvitationBatches(year),
             // Row-level security keeps this to the current department's campaigns.
             draftFromId ? getInvitationBatch(draftFromId) : null,
+            // 3.20.0: wording of the "Is this your recruitment?" check.
+            getCustomMessages().catch((err) => {
+              (logError || console.error)("campaigns GET custom messages:", err);
+              return [];
+            }),
           ]);
         const draftFrom = draftSource ? draftFromCampaign(draftSource, year) : null;
 
@@ -4656,6 +4661,7 @@ export function oversightRouter({
           year,
           lastYear,
           pastYears,
+          recruitmentCheck: resolveTemplate(messageRows, "campaigns.recruitment_check").body,
           draftFrom,
           draftFromMissing: !!draftFromId && !draftFrom,
           success: req.query.success

@@ -755,7 +755,7 @@
         <%- jsonForScript(draftFrom || null) %>
     </script>
     <script id="mc-year" type="application/json" nonce="<%= nonce %>">
-        <%- jsonForScript({ year, lastYear: lastYear || null }) %>
+        <%- jsonForScript({ year, lastYear: lastYear || null, recruitmentCheck: recruitmentCheck || "" }) %>
     </script>
 
     <%# ── Type / behavior confirmation modal ───────────────────────────────── %>
@@ -770,6 +770,26 @@
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-secondary btn-sm" id="mcConfirmCancelBtn" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-primary btn-sm" id="mcConfirmOkBtn">Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%# ── "Is this your recruitment?" (3.20.0) — asked on Send while the year has
+         no recruitment campaign; the text comes from the custom message
+         campaigns.recruitment_check ── %>
+    <div class="modal fade" id="mcRecruitCheckModal" tabindex="-1" aria-hidden="true" aria-labelledby="mcRecruitCheckTitle">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h2 class="modal-title h6" id="mcRecruitCheckTitle">Recruitment campaign?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body small" id="mcRecruitCheckBody"></div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="mcRecruitCheckNoBtn">No, a regular invitation</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="mcRecruitCheckYesBtn">Yes, mark as recruitment</button>
                 </div>
             </div>
         </div>

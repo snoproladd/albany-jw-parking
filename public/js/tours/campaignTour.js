@@ -68,7 +68,7 @@ function buildCampaignTour() {
         steps.push({
             id: 'mc-recruitment',
             title: 'Recruitment campaign',
-            text: 'Check this when the campaign asks volunteers whether they\'ll serve this year. Yes and Maybe replies put the volunteer on this year\'s Decently export; Maybes stay off scheduling lists until they reply Yes.',
+            text: 'Check this when the campaign asks volunteers whether they\'ll serve this year. Yes and Maybe replies put the volunteer on this year\'s Decently export; Maybes stay off scheduling lists until they reply Yes. Until the year has a recruitment campaign, sending a new invitation without this box asks whether it is the year\'s recruitment.',
             attachTo: { element: '#mcIsRecruitment', on: 'right' },
             buttons: null,
         });

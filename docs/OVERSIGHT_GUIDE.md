@@ -911,6 +911,13 @@ Check **Recruitment campaign** (under **Response needed**) when the campaign
 asks volunteers whether they'll serve this year. The box is only available
 when **Response needed** is on.
 
+*(3.20.0)* Until the year has a recruitment campaign, pressing **Send** on a
+new invitation that asks for a reply without this box ticked asks **Is this
+your <year> recruitment?** — **Yes, mark as recruitment** ticks the box and
+sends, **No, a regular invitation** sends it as it is (and doesn't ask again
+until the page is reloaded), **Cancel** sends nothing. The wording is the
+**Is this your recruitment?** message on Department Settings → Messaging.
+
 - A **Yes** or **Maybe** reply puts the volunteer on this year's
   [Decently export](#8-decently-sync). A **No** keeps them off it.
 - A **Maybe** is not activated after Decently approves them — they stay off

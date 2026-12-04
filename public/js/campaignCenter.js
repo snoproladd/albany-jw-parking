@@ -153,6 +153,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const allVolunteers = parseJson("mc-volunteer-data") || [];
+  /** @type {{ year?: number, lastYear?: number|null, recruitmentCheck?: string }} */
+  const yearInfo = parseJson("mc-year") || {};
   const conventionDaysData = parseJson("mc-convention-days-data") || [];
   const preselectedBatch = parseJson("mc-preselected-batch");
   const pendingVolIds = parseJson("mc-pending-volunteer-ids");
@@ -558,6 +560,62 @@ function updateChipAreaVisibility() {
 
       okBtn?.addEventListener("click", onOk);
       modalEl.addEventListener("hide.bs.modal", onHide, { once: true });
+      modal.show();
+    });
+  }
+
+  /**
+   * "No" to the recruitment check (3.20.0) — not asked again until the page
+   * is reloaded.
+   * @type {boolean}
+   */
+  let recruitCheckDeclined = false;
+
+  /**
+   * Whether this year already has a recruitment campaign in this department
+   * (batchesData holds only this year's, and row-level security only this
+   * department's).
+   * @returns {boolean}
+   */
+  function yearHasRecruitment() {
+    return batchesData.some((b) => !!b.is_recruitment);
+  }
+
+  /**
+   * Ask "Is this your <year> recruitment?" (3.20.0). The wording is the
+   * custom message campaigns.recruitment_check, with {year} filled in.
+   *
+   * @returns {Promise<'yes'|'no'|null>} null when cancelled.
+   */
+  function askRecruitmentCheck() {
+    return new Promise((resolve) => {
+      const modalEl = document.getElementById("mcRecruitCheckModal");
+      const bodyEl = document.getElementById("mcRecruitCheckBody");
+      const yesBtn = document.getElementById("mcRecruitCheckYesBtn");
+      const noBtn = document.getElementById("mcRecruitCheckNoBtn");
+      if (!modalEl || !yesBtn || !noBtn) { resolve("no"); return; }
+
+      const year = String(yearInfo.year ?? "");
+      if (bodyEl) bodyEl.textContent = (yearInfo.recruitmentCheck || "").replaceAll("{year}", year);
+
+      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      /** @type {'yes'|'no'|null} */
+      let answer = null;
+
+      /** @returns {void} */
+      function onYes() { answer = "yes"; modal.hide(); }
+      /** @returns {void} */
+      function onNo() { answer = "no"; modal.hide(); }
+      /** @returns {void} */
+      function onHidden() {
+        yesBtn.removeEventListener("click", onYes);
+        noBtn.removeEventListener("click", onNo);
+        resolve(answer);
+      }
+
+      yesBtn.addEventListener("click", onYes);
+      noBtn.addEventListener("click", onNo);
+      modalEl.addEventListener("hidden.bs.modal", onHidden, { once: true });
       modal.show();
     });
   }
@@ -1447,8 +1505,18 @@ function updateChipAreaVisibility() {
     const sendSms = !!sendSmsChk?.checked;
     const { conventionDayId, sessionId, shiftId } = getSelectedEvent();
     const responseNeeded = cfg.response ? (responseNeededChk?.checked ?? true) : cfg.responseDefault;
-    const isRecruitment = cfg.response && responseNeeded && !!recruitmentChk?.checked;
     const batchId = contextBatchId();
+
+    // 3.20.0: a new invitation while the year has no recruitment campaign —
+    // ask whether this is the year's recruitment (Yes ticks the box).
+    if (purpose === "invite" && responseNeeded && recruitmentChk && !recruitmentChk.disabled &&
+        !recruitmentChk.checked && !recruitCheckDeclined && !yearHasRecruitment()) {
+      const answer = await askRecruitmentCheck();
+      if (answer === null) return;
+      if (answer === "yes") recruitmentChk.checked = true;
+      else recruitCheckDeclined = true;
+    }
+    const isRecruitment = cfg.response && responseNeeded && !!recruitmentChk?.checked;
 
     // 3.15.0: only recruitment campaigns, or "Include inactive volunteers",
     // reach people who aren't active this year.
