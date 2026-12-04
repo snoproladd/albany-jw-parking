@@ -8,10 +8,18 @@
  *  - Submit the chosen answer when an answer button is pressed, and stop a
  *    second press while it saves.
  *  - "Other": show the text box, and require text before submitting.
+ *  - Reload when the page comes back from the browser's back/forward cache
+ *    (3.16.4), so it never shows an old answer or buttons stuck on "Saving…".
  *
  * Text consent for invitations sent by text is recorded by the server when
  * the answer is saved (index.js, POST /invite/respond/:token).
  */
+
+// 3.16.4: a page restored by Back / Forward shows what was true when it was
+// left (an older answer, buttons stuck on "Saving…"); load it fresh instead.
+window.addEventListener("pageshow", (ev) => {
+    if (ev.persisted) window.location.reload();
+});
 
 document.addEventListener("DOMContentLoaded", () => {
     // Dot colors (CSP-safe)

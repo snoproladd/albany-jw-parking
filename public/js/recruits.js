@@ -103,6 +103,24 @@
         manual: "added",
     });
 
+    /** Answer words for the detail line and flags (3.16.4). */
+    const ANSWER_LABELS = Object.freeze({ yes: "Yes", maybe: "Maybe", no: "No" });
+
+    /**
+     * How a request started, for the detail line. An invitation answer
+     * shows the person's answer now, not the one that opened the request
+     * (3.16.4).
+     *
+     * @param {any} r
+     * @returns {string}
+     */
+    function sourceLabel(r) {
+        if ((r.source === "invite_yes" || r.source === "invite_maybe") && ANSWER_LABELS[r.answer]) {
+            return `answered ${ANSWER_LABELS[r.answer]}`;
+        }
+        return SOURCE_LABELS[r.source] || r.source;
+    }
+
     /**
      * Post an action and reload on success; show the error otherwise.
      *
@@ -135,24 +153,26 @@
     }
 
     /**
-     * A button that asks for a second click before it acts (bulk actions).
+     * A button that asks for a second click before it acts (bulk actions,
+     * and 3.16.4's Remove for the year).
      *
      * @param {string} label
      * @param {string} confirmLabel
      * @param {() => void} onConfirm
+     * @param {string} [tone="primary"]  Bootstrap colour: outline until armed, solid when armed.
      * @returns {HTMLButtonElement}
      */
-    function twoStepButton(label, confirmLabel, onConfirm) {
+    function twoStepButton(label, confirmLabel, onConfirm, tone = "primary") {
         let armed = false;
-        const b = button(label, "outline-primary", () => {
+        const b = button(label, `outline-${tone}`, () => {
             if (!armed) {
                 armed = true;
                 b.textContent = confirmLabel;
-                b.classList.replace("btn-outline-primary", "btn-primary");
+                b.classList.replace(`btn-outline-${tone}`, `btn-${tone}`);
                 setTimeout(() => {
                     armed = false;
                     b.textContent = label;
-                    b.classList.replace("btn-primary", "btn-outline-primary");
+                    b.classList.replace(`btn-${tone}`, `btn-outline-${tone}`);
                 }, 4000);
                 return;
             }
@@ -283,7 +303,7 @@
         const act = (action, ids) => post("/api/recruits/department", { action, ids }, status);
         const detail = (r, extra = "") => [
             r.returning ? "returning" : "new",
-            SOURCE_LABELS[r.source] || r.source,
+            sourceLabel(r),
             shortDate(r.createdAt),
             extra,
         ].filter(Boolean).join(" · ");
@@ -354,7 +374,14 @@
             section({
                 title: `Confirmed (${by("confirmed").length})`,
                 tone: "done",
-                rows: by("confirmed").map((r) => row(r, detail(r, `confirmed ${shortDate(r.statusAt)}`), [])),
+                hint: "Remove for the year takes someone off this year's roster (inactive); they move to Declined, where Re-invite brings them back. Shifts they already hold stay until you change them in the Scheduler.",
+                // 3.16.4: an answer changed after confirming is flagged, and
+                // anyone confirmed can be removed for the year.
+                rows: by("confirmed").map((r) => row(r, detail(r, `confirmed ${shortDate(r.statusAt)}`), [
+                    twoStepButton("Remove for the year", `Remove for ${data.year}?`, () => act("deny_final", [r.id]), "secondary"),
+                ], r.answer === "no" || r.answer === "maybe"
+                    ? [flag(`Now says ${ANSWER_LABELS[r.answer]}`, "warn")]
+                    : [])),
             }),
         ].filter(Boolean);
         host.replaceChildren(...sections);

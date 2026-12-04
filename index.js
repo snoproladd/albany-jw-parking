@@ -31,7 +31,7 @@ import {
     isOfferedAnswer,
     recordAnswer,
 } from "./lib/rsvp.js";
-import { sendPhoneConsentMessage, createFinishAccountPath } from "./lib/accountMessages.js";
+import { sendPhoneConsentMessage, createFinishAccountPath, departmentMessageText } from "./lib/accountMessages.js";
 import { demoContextMiddleware } from "./middleware/demoContext.js";
 import { resolveDepartmentMiddleware } from "./middleware/resolveDepartment.js";
 import { permissionStampMiddleware } from "./middleware/permissionStamp.js";
@@ -1305,6 +1305,12 @@ app.use(
         }
         const window = answerWindow(invitation);
         const wantsChange = req.query.change === "1" && window.canChange;
+        // 3.16.4: the answer was changed from another window meanwhile.
+        const staleText = req.query.error === "stale"
+          ? await departmentMessageText(invitation.department_id ?? null, "invite.answer_changed", {
+              answer: answerLabel(invitation.response, invitation.response_other) || "no answer",
+            })
+          : null;
         return res.render("authentication_and_accounts/inviteRespond", {
           csrfToken: req.csrfToken(),
           invitation,
@@ -1320,6 +1326,7 @@ app.use(
           responded: req.query.responded === "1",
           changed: req.query.changed === "1",
           error: req.query.error || null,
+          staleText,
           // 3.14.0: Standard account + Yes/Maybe while basic accounts are off.
           account: { needsUpgrade: await needsAccountUpgrade(invitation) },
         });
@@ -1352,6 +1359,15 @@ app.use(
 
         const window = answerWindow(invitation);
         if (!window.canAnswer && !window.canChange) return back("?error=closed");
+
+        // 3.16.4: the form carries the answer it was drawn with. If the
+        // answer changed since (another tab or device), don't overwrite it:
+        // show the answer as it is now. Older pages without the field pass.
+        const seen = req.body?.seen_response;
+        if (typeof seen === "string"
+            && seen.trim().toLowerCase() !== String(invitation.response || "").trim().toLowerCase()) {
+          return back(window.canChange ? "?change=1&error=stale" : "?error=stale");
+        }
 
         const config = parseAnswerConfig(invitation.response_config);
         if (!isOfferedAnswer(config, response, other)) {

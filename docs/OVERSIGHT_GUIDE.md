@@ -986,6 +986,12 @@ How volunteers' answers are taken (3.0):
   answered it yet. If it's already answered, the reply says so and gives the
   link; answers are only changed with the link. If another invitation is
   still waiting, it is sent again so the next number answers it.
+- *(3.16.4)* **One answer page at a time.** If the answer was changed
+  somewhere else (another tab, window or device) after a page was opened,
+  answering from the older page doesn't overwrite it: the page shows the
+  answer as it is now with a note (custom message **Answer changed in
+  another window**, group *Invitation page*), and they can choose again.
+  Going **Back** to an answer page loads it fresh.
 - STOP, START, UNSTOP and HELP are handled by the site.
 - Any change of answer alerts the department's incoming-text recipients by
   text and email.
@@ -2567,8 +2573,19 @@ email and password), ask to join while signed in, or you re-invite them.
   takes them off for the year, and they can't ask again until you
   **Re-invite** them.
 - **Not approved** — **Send again** when Volunteer Services declined.
+- **Confirmed** *(3.16.4)* — **Remove for the year** (click twice) takes
+  someone off this year's roster: they become inactive and move to
+  **Declined**, where **Re-invite** brings them back. Shifts they already
+  hold stay until you change them in the Scheduler. A confirmed person who
+  later changes their answer to No or Maybe is flagged **Now says No** /
+  **Now says Maybe**; nothing changes until you act.
+- The detail line shows each person's answer **now** *(3.16.4)*, not the
+  answer that opened the request.
 - **Copy sign-up link** — your `/join/<department>` link.
 - Anyone declined for the year is on no schedule and no email or text list.
+  Changing their answer on an old invitation doesn't bring them back
+  *(3.16.4)*; only **Re-invite** does. (Someone who only said **No** is not
+  declined: a later Yes or Maybe opens their request again.)
 
 **Volunteer Services** (`departments.approveVolunteers`) sees every
 department's requests waiting on the convention, one row per person. With

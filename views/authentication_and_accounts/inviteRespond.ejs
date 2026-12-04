@@ -254,6 +254,11 @@
                                     Please choose an answer before submitting.
                                 </div>
                             <% } %>
+                            <% if (error === 'stale' && staleText) { %>
+                                <div class="alert alert-warning py-2 small" role="alert">
+                                    <%= staleText %>
+                                </div>
+                            <% } %>
 
                             <hr class="my-3" />
 
@@ -269,6 +274,7 @@
                                 aria-labelledby="rsvpQuestion">
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                                 <input type="hidden" id="rsvpResponse" name="response" value="" />
+                                <input type="hidden" name="seen_response" value="<%= invitation.response || '' %>" />
 
                                 <div class="d-grid gap-2">
                                     <% cfg.options.forEach(function(opt) {

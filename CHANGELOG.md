@@ -3,6 +3,33 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.4] — 2026-12-04
+
+Recruits and invitation-answer fixes found in rehearsal. No migration.
+
+### Fixed
+- Recruits: Approve, Deny, Confirm and the other request buttons failed
+  with "invalid or expired" — the page was missing its security token
+  (`<meta name="csrf-token">`), so every action was refused since 3.15.0.
+- Recruits: the detail line showed the answer that opened a request
+  ("answered Maybe") even after the person changed it; it now shows the
+  answer as it is.
+- Changing an answer on an invitation no longer reopens a request the
+  department declined at the last step; only **Re-invite** does (someone
+  who only said No still reopens with a Yes or Maybe).
+- Invitation answer page: an answer sent from a page opened before the
+  answer changed elsewhere (another tab or device) no longer overwrites the
+  newer answer — the page shows the current answer with a note instead
+  (`seen_response`). Going Back to the page loads it fresh instead of
+  showing buttons stuck on "Saving…".
+
+### Added
+- Recruits → Confirmed: **Remove for the year** (two clicks) — inactive for
+  the year, moved to Declined (Re-invite brings them back); and a **Now
+  says No / Maybe** flag when a confirmed person changes their answer.
+- Custom message **Answer changed in another window**
+  (`invite.answer_changed`, group *Invitation page*).
+
 ## [3.16.3] — 2026-12-04
 
 Roles are put in order by dragging. No migration.
