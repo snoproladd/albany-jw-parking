@@ -193,7 +193,11 @@ Schema highlights:
   — a permanent log of each Decently export and import: department, year,
   kind, who, file name and counts; and each person (details as sent or as
   read from the file) with `outcome` `sent` / `approved` / `not_approved` /
-  `not_in_app`. Row-level security.
+  `not_in_app`. Row-level security. *(3.17.0, `decently_run_files.sql`)*
+  `decently_runs.blob_name` / `file_bytes` point at the run's own file in the
+  private blob container `decently-files`; when a rollover closes a year its
+  files are deleted (`file_removed_at` set, `blob_name` cleared) and its
+  `decently_run_people` rows removed — the runs and counts stay.
 - `custom_messages` *(3.10.0, `crew_shift_texts.sql`; TODO #29)* — the
   department's and crews' own wording of the app's messages (the keys,
   built-in texts and placeholders are in `lib/customMessages.js`):

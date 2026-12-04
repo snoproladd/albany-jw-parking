@@ -3,6 +3,31 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.17.0] — 2026-12-04
+
+Decently files kept with each run. Migration `decently_run_files` (run
+before deploying); new private blob container `decently-files` (create it
+before deploying).
+
+### Added
+- Every Decently **export** keeps the exact CSV that was downloaded, and
+  every **import** keeps the file as uploaded, in Azure Blob Storage
+  (private container `decently-files`, `[demo/]<department>/<year>/<run
+  id>-<export|import>.csv`; outside production the name starts with `dev/`,
+  so local and rehearsal runs never overwrite live files). Recruits → Decently history → a run → **Download
+  original** (`GET /api/recruits/decently-runs/:runId/file`, `decently.run`,
+  the department's own runs only; streamed through the app, never a public
+  link). Download CSV (rebuilt from the log) stays.
+- `decently_runs.blob_name`, `file_bytes`, `file_removed_at`.
+
+### Changed
+- **Retention:** when a rollover closes a year, that year's Decently files
+  are deleted and the people in its runs (`decently_run_people`) removed;
+  the runs and their counts stay (history says the names were removed).
+  Runs after the rollover transaction and never blocks it.
+- The import page now sends the file itself with its rows; that request may
+  be up to 2 MB (was the 100 KB default).
+
 ## [3.16.5] — 2026-12-04
 
 Recruits page layout and the last approval check. No migration.

@@ -270,6 +270,7 @@ import {
 } from "../lib/blobStorage.js";
 
 import { isProfileComplete } from "../lib/volunteerStatus.js";
+import { saveDecentlyRunFile } from "../lib/decentlyFiles.js";
 import {
   decentlyDepartmentContext,
   decentlyDepartmentIfImport,
@@ -1798,16 +1799,25 @@ export function oversightRouter({
         // Non-fatal — still send the file, log the failure
       }
 
-      // Decently log (3.15.0): every export, every year.
+      // Decently log (3.15.0): every export, every year. 3.17.0: the file
+      // itself is kept too (exactly what is sent below).
       try {
-        await logDecentlyRun({
-          year: cached.year ?? (await getActiveYear()),
+        const runYear = cached.year ?? (await getActiveYear());
+        const runId = await logDecentlyRun({
+          year: runYear,
           kind: "export",
           runBy: by,
           fileName: filename,
           people: Array.isArray(cached.people)
             ? cached.people
             : ids.map((id) => ({ volunteerId: id, outcome: "sent" })),
+        });
+        await saveDecentlyRunFile({
+          runId,
+          kind: "export",
+          year: runYear,
+          departmentId: cached.departmentId,
+          text: csv,
         });
       } catch (err) {
         (logError || console.error)("decently-export log error:", err);
@@ -1863,7 +1873,7 @@ export function oversightRouter({
     csrfProtection,
     decentlyDepartmentContext,
     async (req, res) => {
-      const { rows, fileName } = req.body || {};
+      const { rows, fileName, fileText } = req.body || {};
 
       if (!Array.isArray(rows) || rows.length === 0) {
         return res
@@ -1994,6 +2004,8 @@ export function oversightRouter({
           year: importYear,
           chain,
           fileName: typeof fileName === "string" ? fileName.slice(0, 260) : null,
+          // 3.17.0: the file as uploaded, stored with the run on apply.
+          fileText: typeof fileText === "string" && fileText.length <= 2_000_000 ? fileText : null,
           fileRows: Object.fromEntries(
             matched.map((m) => [m.dbMatch.id, m.csvRow]),
           ),
@@ -2113,12 +2125,20 @@ export function oversightRouter({
               outcome: "not_in_app",
             })),
           ];
-          await logDecentlyRun({
+          const runId = await logDecentlyRun({
             year: importYear,
             kind: "import",
             runBy: by,
             fileName: snapshot?.fileName || null,
             people,
+          });
+          // 3.17.0: keep the imported file with the run.
+          await saveDecentlyRunFile({
+            runId,
+            kind: "import",
+            year: importYear,
+            departmentId: res.locals.decently.departmentId,
+            text: snapshot?.fileText || null,
           });
         } catch (err) {
           (logError || console.error)("decently-import log error:", err);

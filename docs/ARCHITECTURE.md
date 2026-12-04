@@ -22,9 +22,10 @@ parking/
 │   ├── roleStandards.js       # Role standards on the server: which roles a person fits (3.16.0)
 │   ├── alertScheduler.js      # Shift-alert scheduling engine (cron-like timer)
 │   ├── capacityAlerter.js     # Event-driven capacity threshold engine (edge-triggered SMS alerts)
-│   ├── blobStorage.js         # Azure Blob Storage helpers (sign photos, lesson photos, maps-files sync, published file streaming)
+│   ├── blobStorage.js         # Azure Blob Storage helpers (sign photos, lesson photos, maps-files sync, published file streaming, decently-files 3.17.0)
 │   ├── crewRoleText.js        # How a seat's crew role and duty read in texts/emails (3.4.0)
 │   ├── dbSync.js              # All database query functions
+│   ├── decentlyFiles.js       # Decently run files: save with each export/import, purge a closed year (3.17.0)
 │   ├── graphClient.js         # Microsoft Graph API client (OneDrive listing, download, upload)
 │   ├── mapsSync.js            # Background + on-demand sync: SharePoint "Maps" folder -> maps-files blob container
 │   ├── messaging.js           # Email + SMS delivery helpers (suppressed in demo context)

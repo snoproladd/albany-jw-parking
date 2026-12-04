@@ -254,8 +254,9 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
           "X-CSRF-Token": csrfToken,
         },
-        // The file name goes to the Decently log (3.15.0).
-        body: JSON.stringify({ rows: normalised, fileName: csvFileInput.files?.[0]?.name || null }),
+        // The file name goes to the Decently log (3.15.0); 3.17.0: the file
+        // itself too, kept with the run when the import is applied.
+        body: JSON.stringify({ rows: normalised, fileName: csvFileInput.files?.[0]?.name || null, fileText: text }),
       });
       const data = await resp.json().catch(() => ({}));
 

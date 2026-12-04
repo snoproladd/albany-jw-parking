@@ -31,6 +31,7 @@ import { withScope } from "../lib/sql.js";
 import { canStartConventionYear } from "../lib/departmentAccess.js";
 import { requirePermission } from "../middleware/requirePermission.js";
 import { getRolloverAccessCandidates } from "../lib/positions.js";
+import { purgeDecentlyYear } from "../lib/decentlyFiles.js";
 
 /** Most convention days that can be created in one rollover. */
 const MAX_ROLLOVER_DATES = 14;
@@ -272,6 +273,12 @@ export function conventionYearRouter({ csrfProtection, logError }) {
                 invalidateYearCache();
                 await getActiveYear(); // re-prime so SharePoint paths switch immediately
                 delete req.session.rolloverSnoozedFor;
+
+                // 3.17.0: the closed year's Decently files and the people in
+                // its runs go (counts stay). After the transaction, never
+                // blocking it; failures are logged by lib/decentlyFiles.js.
+                purgeDecentlyYear(fromYear).catch((err) =>
+                    (logError || console.error)("start-year Decently purge error:", err));
 
                 return res.json({ success: true, fromYear, toYear, summary });
             } catch (err) {

@@ -386,6 +386,8 @@ function stopDbUpdate() {
 // Images, PDFs and other already-compressed types are skipped by the default filter.
 app.use(compression());
 app.use(cookieParser());
+// 3.17.0: a Decently import sends the file's rows and the file itself.
+app.use("/oversight/tools/decently-import/process", express.json({ limit: "2mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // Self-hosted fonts never change in place (rename a file if it is replaced),

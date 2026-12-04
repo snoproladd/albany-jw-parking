@@ -27,6 +27,7 @@
  * Decently log (decently.run, departments.runDecentlyForAll):
  *   GET  /api/recruits/decently-runs               The department's runs for a year
  *   GET  /api/recruits/decently-runs/:runId        One run's people
+ *   GET  /api/recruits/decently-runs/:runId/file   The run's own file (3.17.0)
  * Badge:
  *   GET  /api/recruits/waiting                     How many wait on the person asking
  */
@@ -47,6 +48,7 @@ import {
     countRequestsWaiting,
     getDecentlyRuns,
     getDecentlyRunPeople,
+    getDecentlyRunFile,
     getActiveDepartments,
     getDepartmentStandards,
     getRoleStandards,
@@ -58,6 +60,7 @@ import {
 import { departmentFit, personFromProfile } from "../lib/roleStandards.js";
 import { getActiveYear } from "../lib/conventionYear.js";
 import { publicSiteBaseUrl } from "../lib/messaging.js";
+import { streamDecentlyFileToResponse } from "../lib/blobStorage.js";
 
 /**
  * What the department's buttons do: the statuses a request may be in, and
@@ -397,6 +400,32 @@ export function recruitsRouter({ csrfProtection, logError }) {
             } catch (err) {
                 logError("[GET /api/recruits/decently-runs/:runId]", err);
                 return res.status(500).json({ success: false, error: "Server error." });
+            }
+        },
+    );
+
+    /**
+     * GET /api/recruits/decently-runs/:runId/file
+     * The run's own CSV as exported or imported (3.17.0), streamed from
+     * Blob Storage as a download. Only the department's own runs.
+     */
+    router.get(
+        "/api/recruits/decently-runs/:runId/file",
+        requireAuth,
+        requirePermission("decently.run", "departments.runDecentlyForAll"),
+        async (req, res) => {
+            const runId = Number(req.params.runId);
+            if (!Number.isInteger(runId) || runId <= 0)
+                return res.status(400).json({ success: false, error: "Invalid run." });
+            try {
+                const file = await getDecentlyRunFile(runId);
+                if (!file) return res.status(404).json({ success: false, error: "This run has no file." });
+                const name = file.fileName || `decently-${file.kind}-${file.year}-${file.id}.csv`;
+                await streamDecentlyFileToResponse(file.blobName, res, name);
+            } catch (err) {
+                logError("[GET /api/recruits/decently-runs/:runId/file]", err);
+                if (!res.headersSent) return res.status(500).json({ success: false, error: "Could not get the file." });
+                res.end();
             }
         },
     );

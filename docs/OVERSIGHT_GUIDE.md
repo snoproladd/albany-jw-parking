@@ -2641,7 +2641,10 @@ yearly level that only Volunteer Services sees.
 **Decently history** lists every export and import (who, when, the file and
 the counts). Open one to search it or download it as CSV, or **Compare** an
 export with an import: sent and approved, sent but not returned, returned
-but never sent, and not in the app.
+but never sent, and not in the app. *(3.17.0)* **Download original** gives
+the file exactly as it was exported or imported; the app keeps it in its own
+private storage. When the next year is started, the closed year's files and
+the names in its runs are removed; the runs and their counts stay.
 
 Every volunteer — new or returning — must be sent to Decently and approved
 there each convention year before they can be scheduled. When a new year

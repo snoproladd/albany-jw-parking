@@ -16,8 +16,8 @@
  * 3.16.5: every list is an accordion item with a count; lists that need
  * action start open, and what is open is kept for this browser tab
  * (sessionStorage) so the reload after each action keeps it.
- * Decently history: runs, one run's people (with CSV download), and a
- * comparison of an export with an import.
+ * Decently history: runs, one run's people (with CSV download, and from
+ * 3.17.0 the original file), and a comparison of an export with an import.
  *
  * Names and details are data: everything is built with DOM nodes.
  */
@@ -964,6 +964,13 @@
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             });
             tools.append(search, download);
+            // 3.17.0: the file exactly as exported or imported.
+            if (run.hasFile) {
+                const original = /** @type {HTMLAnchorElement} */ (el("a", ["btn", "btn-sm", "btn-outline-primary"], "Download original"));
+                original.href = `/api/recruits/decently-runs/${encodeURIComponent(run.id)}/file`;
+                original.title = "The file exactly as it was exported or imported";
+                tools.append(original);
+            }
             head.append(tools);
             const tableHost = el("div");
             const draw = () => {
@@ -977,6 +984,11 @@
             search.addEventListener("input", draw);
             draw();
             host.replaceChildren(head, tableHost);
+            // 3.17.0: a closed year's file and names are removed at the rollover.
+            if (run.fileRemovedAt) {
+                host.append(el("p", ["small", "text-muted", "mt-2", "mb-0"],
+                    `The file and the names were removed when ${run.year} closed; the counts stay.`));
+            }
         } catch (err) {
             host.replaceChildren(el("p", ["small", "text-danger"], err instanceof Error ? err.message : "Could not load."));
         }
