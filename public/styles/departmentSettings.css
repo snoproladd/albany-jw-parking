@@ -277,6 +277,39 @@
     max-width: 100%;
 }
 
+/* Drag handle (3.16.3, public/js/crewRoles.js dragHandle): first column. */
+.rs-move-cell {
+    width: 2rem;
+    text-align: center;
+}
+
+.rs-drag-handle {
+    border: 0;
+    background: none;
+    padding: 0.1rem 0.35rem;
+    color: var(--bs-secondary-color);
+    cursor: grab;
+    touch-action: none;
+}
+
+.rs-drag-handle:hover,
+.rs-drag-handle:focus-visible {
+    color: var(--bs-body-color);
+}
+
+.rs-drag-handle:active {
+    cursor: grabbing;
+}
+
+.crew-roles-table tr.rs-dragging {
+    opacity: 0.5;
+}
+
+/* While dragging: roles of other tiers, where the role can't go. */
+.crew-roles-table tr.rs-other-tier {
+    opacity: 0.3;
+}
+
 /* The Standards column (9th) wraps instead of stretching the table. */
 .rs-accordion .crew-roles-table td:nth-child(9) {
     white-space: normal;

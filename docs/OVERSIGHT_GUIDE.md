@@ -1854,7 +1854,11 @@ the table for roles every crew shares). Each role has:
   in the role; the Scheduler offers alternatives instead (below).
 - **Duties** — what the role does; a crew can write its own duties for a
   department role.
-- **Default count**, **colour** (blank = the crew's colour) and **order**.
+- **Default count** and **colour** (blank = the crew's colour).
+- **Order** — drag a role by its handle (or use the arrow keys on the
+  handle) to move it among the roles of its tier; leads always come first,
+  then assistants, then members. A new role goes after the others of its
+  tier.
 - **Active** — a role that is no longer active shows as *Retired* and is not
   offered for new locations.
 

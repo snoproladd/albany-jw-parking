@@ -150,6 +150,7 @@ import {
   getCrewRoles,
   saveCrewRole,
   setCrewRoleOverride,
+  setCrewRoleOrder,
   SlotAssignmentError,
   SLOT_REFUSAL_MESSAGES,
   deleteSlotAssignment,
@@ -2907,6 +2908,36 @@ export function oversightRouter({
       },
     );
   }
+
+  /**
+   * POST /api/crew-roles/order — put roles in order (3.16.3): one crew's
+   * roles (or the department-wide ones) of one tier, dragged on Department
+   * Settings → Roles.
+   * Body: { ids: number[] }  in their new order.
+   * Response: { success } or 400 { success: false, error }.
+   *
+   * @requires department.manage permission
+   */
+  router.post(
+    "/api/crew-roles/order",
+    requireAuth,
+    requirePermission("department.manage"),
+    csrfProtection,
+    async (req, res) => {
+      const raw = Array.isArray(req.body?.ids) ? req.body.ids : [];
+      const ids = raw.map(Number);
+      if (!ids.length || ids.length > 200 || ids.some((n) => !Number.isInteger(n) || n <= 0) || new Set(ids).size !== ids.length)
+        return res.status(400).json({ success: false, error: "Invalid request." });
+      try {
+        const out = await setCrewRoleOrder(ids);
+        if (!out.ok) return res.status(400).json({ success: false, error: out.error });
+        return res.json({ success: true });
+      } catch (err) {
+        (logError || console.error)("api/crew-roles/order error:", err);
+        return res.status(500).json({ success: false, error: "Server error." });
+      }
+    },
+  );
 
   /**
    * POST /api/crew-roles/delete — delete retired roles (3.16.0, roles box

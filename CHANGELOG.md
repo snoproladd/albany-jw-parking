@@ -3,6 +3,18 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.3] — 2026-12-04
+
+Roles are put in order by dragging. No migration.
+
+### Changed
+- Department Settings → Roles: the **Order** column and the Order box in
+  the Add / Edit Role form are gone. Drag a role by its handle (or focus
+  the handle and use the up and down arrow keys) to move it among the roles
+  of its own tier; the order saves at once (`POST /api/crew-roles/order`,
+  `department.manage`). A new role, or one moved to another tier, goes
+  after the others of its tier.
+
 ## [3.16.2] — 2026-12-04
 
 Roles before the 2027 rollover. Migration `crew_role_not_needed` (run

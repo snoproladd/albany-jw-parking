@@ -5,7 +5,8 @@
  * department-wide roles any crew can use, with a crew's own duties text for
  * those (2026-12-04: a small closed list, not a second table; 3.16.2: with
  * a "Not needed" switch per crew), in one accordion under the department's
- * standards.
+ * standards. 3.16.3: roles are put in order by dragging their handle (or
+ * its arrow keys) within their tier; there is no Order box any more.
  *
  * A role has a name and a short label (shown in texts, e.g. "K"), a tier
  * underneath (lead / assistant / member: what the app does with it —
@@ -44,7 +45,6 @@ if (panel) {
         name: /** @type {HTMLInputElement} */ (document.getElementById("crName")),
         short: /** @type {HTMLInputElement} */ (document.getElementById("crShort")),
         tier: /** @type {HTMLSelectElement} */ (document.getElementById("crTier")),
-        sortOrder: /** @type {HTMLInputElement} */ (document.getElementById("crSortOrder")),
         defaultCount: /** @type {HTMLInputElement} */ (document.getElementById("crDefaultCount")),
         duties: /** @type {HTMLTextAreaElement} */ (document.getElementById("crDuties")),
         reqKind: /** @type {HTMLSelectElement} */ (document.getElementById("crReqKind")),
@@ -254,25 +254,28 @@ if (panel) {
         const head = document.createElement("thead");
         head.className = "table-light";
         const hr = document.createElement("tr");
-        const cols = ["Order", "Role", "Short", "Tier", "Needs", "Default", "Duties", "Status", "Standards", ""];
-        for (const c of cols) {
+        // 3.16.3: the first column is the drag handle (was "Order").
+        const cols = ["", "Role", "Short", "Tier", "Needs", "Default", "Duties", "Status", "Standards", ""];
+        cols.forEach((c, i) => {
             const th = document.createElement("th");
             th.textContent = c;
             if (c === "") {
                 const span = document.createElement("span");
                 span.className = "visually-hidden";
-                span.textContent = "Actions";
+                span.textContent = i === 0 ? "Move" : "Actions";
                 th.append(span);
             }
             hr.append(th);
-        }
+        });
         head.append(hr);
         const body = document.createElement("tbody");
         for (const r of roles) {
             const tr = document.createElement("tr");
             if (!r.active) tr.className = "table-secondary text-muted";
+            tr.dataset.roleId = String(r.id);
+            tr.dataset.tier = r.tier;
             const cells = [
-                String(r.sortOrder),
+                null,
                 null,
                 r.shortLabel,
                 TIER_LABEL[r.tier] || r.tier,
@@ -285,7 +288,10 @@ if (panel) {
             ];
             cells.forEach((text, i) => {
                 const td = document.createElement("td");
-                if (i === 1) {
+                if (i === 0) {
+                    td.className = "rs-move-cell";
+                    if (editable) td.append(dragHandle(tr, r));
+                } else if (i === 1) {
                     // Maintenance (3.16.0): retired roles not used this year can be ticked for Delete checked.
                     if (selectable && !r.active && !r.inUse) {
                         const box = document.createElement("input");
@@ -330,14 +336,144 @@ if (panel) {
                     }
                 } else {
                     td.textContent = text ?? "";
-                    if (i === 0 || i === 5) td.className = "text-center small text-muted";
+                    if (i === 5) td.className = "text-center small text-muted";
                 }
                 tr.append(td);
             });
             body.append(tr);
         }
+        if (editable) wireDrag(body);
         table.append(head, body);
         return table;
+    }
+
+    /** The row being dragged (3.16.3). @type {HTMLTableRowElement|null} */
+    let dragRow = null;
+    /** The table's role order when the drag began, to skip saving an unchanged order. */
+    let dragStartOrder = "";
+
+    /**
+     * A role's drag handle (3.16.3). Dragging it moves the row among the
+     * roles of the same tier; Up / Down arrows do the same from the
+     * keyboard. The new order is saved at once.
+     *
+     * @param {HTMLTableRowElement} tr
+     * @param {any} r
+     * @returns {HTMLButtonElement}
+     */
+    function dragHandle(tr, r) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rs-drag-handle";
+        btn.dataset.roleId = String(r.id);
+        btn.setAttribute("aria-label", `Move ${r.name} (drag, or use the up and down arrow keys)`);
+        const icon = document.createElement("i");
+        icon.className = "fa-solid fa-grip-vertical";
+        icon.setAttribute("aria-hidden", "true");
+        btn.append(icon);
+        // The row is draggable only while the handle is held, so text in it stays selectable.
+        btn.addEventListener("pointerdown", () => { tr.draggable = true; });
+        btn.addEventListener("pointerup", () => { tr.draggable = false; });
+        btn.addEventListener("keydown", (e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            const sibling = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling;
+            if (!sibling || sibling.dataset.tier !== tr.dataset.tier) return;
+            if (e.key === "ArrowUp") sibling.before(tr);
+            else sibling.after(tr);
+            btn.focus();
+            saveOrder(tr);
+        });
+        return btn;
+    }
+
+    /**
+     * Drag and drop for one roles table body (3.16.3): a row only lands
+     * among rows of its own tier.
+     *
+     * @param {HTMLTableSectionElement} body
+     * @returns {void}
+     */
+    function wireDrag(body) {
+        body.addEventListener("dragstart", (e) => {
+            const tr = /** @type {HTMLElement} */ (e.target).closest?.("tr");
+            if (!tr || !tr.draggable) return;
+            dragRow = /** @type {HTMLTableRowElement} */ (tr);
+            dragStartOrder = [...body.querySelectorAll("tr")].map((row) => row.dataset.roleId).join(",");
+            tr.classList.add("rs-dragging");
+            // Roles of other tiers are dimmed: the role can't go among them.
+            for (const row of body.querySelectorAll("tr")) {
+                if (row.dataset.tier !== tr.dataset.tier) row.classList.add("rs-other-tier");
+            }
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", tr.dataset.roleId || "");
+            }
+        });
+        body.addEventListener("dragover", (e) => {
+            if (!dragRow) return;
+            const over = /** @type {HTMLElement} */ (e.target).closest?.("tr");
+            // Another tier's row (or another table) refuses the drop: the browser shows "not allowed".
+            if (!over || over.parentElement !== body || over.dataset.tier !== dragRow.dataset.tier) return;
+            // The dragged row itself, and rows of its tier, accept it (the row
+            // moves under the pointer, so the pointer is often over itself).
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            if (over === dragRow) return;
+            const box = over.getBoundingClientRect();
+            if (e.clientY < box.top + box.height / 2) over.before(dragRow);
+            else over.after(dragRow);
+        });
+        body.addEventListener("drop", (e) => {
+            if (dragRow) e.preventDefault();
+        });
+        body.addEventListener("dragend", () => {
+            if (!dragRow) return;
+            const moved = dragRow;
+            dragRow = null;
+            moved.classList.remove("rs-dragging");
+            for (const row of body.querySelectorAll("tr.rs-other-tier")) row.classList.remove("rs-other-tier");
+            moved.draggable = false;
+            const order = [...body.querySelectorAll("tr")].map((row) => row.dataset.roleId).join(",");
+            if (order !== dragStartOrder) saveOrder(moved);
+        });
+    }
+
+    /**
+     * Save the order of the moved row's tier, as the table now shows it
+     * (3.16.3), then reload and keep the focus on its handle.
+     *
+     * @param {HTMLTableRowElement} moved
+     * @returns {Promise<void>}
+     */
+    async function saveOrder(moved) {
+        const body = moved.parentElement;
+        if (!body) return;
+        const ids = [...body.querySelectorAll("tr")]
+            .filter((row) => row.dataset.tier === moved.dataset.tier)
+            .map((row) => Number(row.dataset.roleId));
+        const roleId = moved.dataset.roleId;
+        try {
+            await api("/api/crew-roles/order", "POST", { ids });
+            changed = true;
+            await load();
+            listEl.querySelector(`.rs-drag-handle[data-role-id="${roleId}"]`)?.focus();
+        } catch (err) {
+            showStatus(err instanceof Error ? err.message : String(err));
+            await load();
+        }
+    }
+
+    /**
+     * Where a role goes in its tier when added, or moved to another tier
+     * (3.16.3): after the others of that tier in the same list.
+     *
+     * @param {string} tier
+     * @returns {number}
+     */
+    function nextSortOrder(tier) {
+        const group = data.roles.filter((r) => (crew ? r.categoryId === crew.id : r.categoryId === null) && r.tier === tier);
+        return group.reduce((max, r) => Math.max(max, r.sortOrder), -1) + 1;
     }
 
     /**
@@ -619,7 +755,6 @@ if (panel) {
         f.name.value = role?.name || "";
         f.short.value = role?.shortLabel || "";
         f.tier.value = role?.tier || "member";
-        f.sortOrder.value = String(role?.sortOrder ?? 0);
         f.defaultCount.value = String(role?.defaultCount ?? 1);  // new roles start at 1 (2026-12-04)
         f.duties.value = role?.duties || "";
         f.reqKind.value = role?.requiredPermission ? "permission" : role?.requiredPositionId ? "position" : "none";
@@ -662,7 +797,9 @@ if (panel) {
             requiredPositionId: f.reqKind.value === "position" ? Number(f.reqPosition.value) : null,
             defaultCount: Number(f.defaultCount.value) || 0,
             color: f.crewColor.checked ? null : f.color.value,
-            sortOrder: Number(f.sortOrder.value) || 0,
+            // 3.16.3: order comes from dragging; a new role, or one moved to
+            // another tier, goes after the others of its tier.
+            sortOrder: formRole && formRole.tier === f.tier.value ? formRole.sortOrder : nextSortOrder(f.tier.value),
             active: f.active.checked,
         };
         // Standards (3.16.1): checked before anything is saved.
