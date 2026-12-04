@@ -1579,17 +1579,20 @@ export function oversightRouter({
     requirePermission("decently.run"),
     csrfProtection,
     decentlyDepartmentContext,
-    (req, res) => {
+    async (req, res) => {
       // A file generated for another department is not offered here.
       const cached =
         req.session.decentlyCache?.departmentId === res.locals.decently.departmentId
           ? req.session.decentlyCache
           : null;
+      // 3.21.0: request years (Recruits) get their own wording.
+      const requestYear = await isRequestChainYear(await getActiveYear()).catch(() => false);
 
       return res.render("authentication_and_accounts/oversightDecentlyExport", {
         csrfToken: req.csrfToken(),
         rowCount: cached ? cached.ids.length : null,
         hasCache: !!cached,
+        requestYear,
         success: req.query.success
           ? decodeURIComponent(req.query.success)
           : null,
@@ -1808,10 +1811,13 @@ export function oversightRouter({
     requirePermission("decently.run"),
     csrfProtection,
     decentlyDepartmentContext,
-    (req, res) => {
+    async (req, res) => {
+      // 3.21.0: request years (Recruits) get their own wording.
+      const requestYear = await isRequestChainYear(await getActiveYear()).catch(() => false);
       return res.render("authentication_and_accounts/decentlyImport", {
         csrfToken: req.csrfToken(),
         error: req.query.error ? String(req.query.error) : null,
+        requestYear,
       });
     },
   );

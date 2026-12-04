@@ -2695,6 +2695,10 @@ A **No**, or [Not approved for parking](#volunteer-account-oversight-assistant-a
 leaves them out. If nobody qualifies, the page says why — for example, that
 no campaign this year is flagged as recruitment.
 
+*(3.15.0; page and tour wording 3.21.0)* In years with **Recruits**, the
+export holds the requests you approved there that haven't been sent yet, and
+downloading moves them to step 3 (waiting on the congregation).
+
 ### Import from Decently *(Admin)*
 
 **Path:** Tools → Import from Decently
@@ -2715,6 +2719,11 @@ by name, email and phone, and nothing changes until you click
   approved and active straight away, and you can send each one a welcome
   link to finish their profile.
 
+*(3.15.0; page and tour wording 3.21.0)* In years with **Recruits**, the
+import answers the requests instead: people in the file move to step 5,
+people you sent who aren't in it are marked not approved by the congregation,
+and nobody is made active — you confirm people on Recruits.
+
 ---
 
 ## 9. Administration
@@ -2725,9 +2734,9 @@ by name, email and phone, and nothing changes until you click
 (`/oversight/tools/department`) · needs `department.manage` *(3.8.0;
 given to every position that could manage crews)*.
 
-The page has three tabs *(3.12.1)*; the open one is in the address
-(`#department`, `#setup`, `#messaging`), so a reload or a link opens the
-same tab.
+The page has five tabs *(3.12.1; Crews and Roles 3.16.1)*; the open one is
+in the address (`#department`, `#setup`, `#crews`, `#roles`, `#messaging`),
+so a reload or a link opens the same tab.
 
 **Department**
 

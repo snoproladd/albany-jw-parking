@@ -24,7 +24,7 @@ function buildSignsMapTour() {
   const tour = createTour();
 
   const canManage = !!document.getElementById("addLocationBtn");
-  const hasLocations = !!document.querySelector(".signs-sidebar-location-row");
+  const hasLocations = !!document.querySelector(".signs-location-row");
   const hasLayers = !!document.getElementById("layerTrafficArrows");
   const hasLegend = !!document.getElementById("mapLegendTab");
   const hasGeofence = !!document.getElementById("signsGeofenceFab");

@@ -20,7 +20,8 @@
       <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-6">
 
-          <section class="card shadow-lg admin-console-card">
+          <%# 3.21.0: data-request-year tells the tour which wording applies. %>
+          <section class="card shadow-lg admin-console-card" id="decentlyExportCard" data-request-year="<%= requestYear ? 1 : 0 %>">
             <header class="card-header">
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <h1 class="h4 mb-0">
@@ -31,10 +32,16 @@
                 </a>
               </div>
               <p class="mb-0 mt-1 text-muted small">
-                Generate a CSV of volunteers not yet sent to Decently this year: those who
-                answered <strong>Yes</strong> or <strong>Maybe</strong> to this year's
-                recruitment campaigns, plus anyone who registered or was entered since this
-                year started. Download marks them as exported.
+                <% if (requestYear) { %>
+                  Generate a CSV of the requests you approved on
+                  <a href="/oversight/tools/recruits">Recruits</a> that haven't been sent yet.
+                  Downloading sends them on: they move to step 3, waiting on the congregation.
+                <% } else { %>
+                  Generate a CSV of volunteers not yet sent to Decently this year: those who
+                  answered <strong>Yes</strong> or <strong>Maybe</strong> to this year's
+                  recruitment campaigns, plus anyone who registered or was entered since this
+                  year started. Download marks them as exported.
+                <% } %>
               </p>
             </header>
 
@@ -89,9 +96,15 @@
               <% } else { %>
                 <!-- Nothing generated yet -->
                 <p class="text-muted mb-4">
-                  Click Generate to query all volunteers who have not yet been
-                  exported to Decently. You will get a chance to review the count
-                  before downloading.
+                  <% if (requestYear) { %>
+                    Click Generate to collect the requests you approved that haven't been
+                    sent to Decently yet. You will get a chance to review the count
+                    before downloading.
+                  <% } else { %>
+                    Click Generate to query all volunteers who have not yet been
+                    exported to Decently. You will get a chance to review the count
+                    before downloading.
+                  <% } %>
                 </p>
 
                 <form action="/oversight/tools/decently-export" method="POST">

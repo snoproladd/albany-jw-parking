@@ -3,7 +3,8 @@
  * Shepherd.js mini-tour for Department Settings (3.16.1): the tabs, then
  * the Crews tab (moved from the Crews page's tour in timelinesTour.js) and
  * the Roles tab. Tabs and boxes are opened during the tour so every field
- * can be seen.
+ * can be seen. 3.21.0: the Department, Setup and Messaging tabs, Not
+ * needed and drag ordering of roles, and how a role's own standards work.
  *
  * @module departmentSettingsTour
  */
@@ -85,6 +86,24 @@ function buildDepartmentSettingsTour() {
     });
 
     tour.addStep({
+        id: "ds-department",
+        title: "Department",
+        text: "Your department's <strong>name</strong>, <strong>icon</strong> (shown in the site header for everyone in the department) and <strong>description</strong>. <strong>Save department</strong> keeps them.",
+        attachTo: { element: "#deptBasicsForm", on: "top" },
+        beforeShowPromise() { return showTab("deptTabDepartment"); },
+        buttons: navButtons(tour),
+    });
+
+    tour.addStep({
+        id: "ds-setup",
+        title: "Setup",
+        text: "Your department's setup at a glance: a card for each setup page you can open, with how much is in it — a quick way to see what still needs doing.",
+        attachTo: { element: "#deptPaneSetup", on: "top" },
+        beforeShowPromise() { return showTab("deptTabSetup"); },
+        buttons: navButtons(tour),
+    });
+
+    tour.addStep({
         id: "ds-crews-add",
         title: "Crews — the first step",
         text: "Crews are what every shift belongs to — each one is a column in the Scheduler, and people are put on crews on Crew Assignments. Their colour shows on every shift, badge and chip. <strong>Add Crew</strong> opens the form; click <strong>Next</strong> and the tour opens it for you.",
@@ -117,7 +136,7 @@ function buildDepartmentSettingsTour() {
     tour.addStep({
         id: "ds-roles-standards",
         title: "Department standards",
-        text: "Who may serve in your department's roles, as <strong>ways in</strong>: everything in a way in must hold (brother or sister, age, assignments, stamina, standing), and a person qualifies through any one of them. Every role uses these unless its switch is off.",
+        text: "Who may serve in your department's roles, as <strong>ways in</strong>: everything in a way in must hold (brother or sister, age, assignments, stamina, standing), and a person qualifies through any one of them. A way in that sets no standing doesn't ask for one. Every role uses these unless its switch is off. <strong>Save department standards</strong> keeps them; each role's own standards have their own Save.",
         attachTo: { element: "#rsStandardsBody", on: "top" },
         beforeShowPromise() { return showTab("deptTabRoles"); },
         buttons: navButtons(tour),
@@ -126,9 +145,27 @@ function buildDepartmentSettingsTour() {
     tour.addStep({
         id: "ds-roles-crews",
         title: "Roles, crew by crew",
-        text: "Open a crew to see its roles — the seats on its shifts: a name and short label, a tier (<strong>lead</strong>, <strong>assistant</strong>, <strong>member</strong>), duties, and optionally what it <strong>needs</strong> (a permission or a position). <strong>Edit</strong> a role to change it and its standards; turn <strong>Use department standards</strong> off to give it its own. <strong>Show retired roles</strong> lists old ones, and <strong>Delete checked</strong> removes those not used this year. Nobody is ever told by the app that they don't qualify.",
+        text: "Open a crew to see its roles — the seats on its shifts: a name and short label, a tier (<strong>lead</strong>, <strong>assistant</strong>, <strong>member</strong>), duties, and optionally what it <strong>needs</strong> (a permission or a position). <strong>Edit</strong> a role to change it and its standards; turn <strong>Use department standards</strong> off to give it its own — its own ways in then <strong>replace</strong> the department's for that role, they don't add to them. <strong>Show retired roles</strong> lists old ones, and <strong>Delete checked</strong> removes those not used this year. Nobody is ever told by the app that they don't qualify.",
         attachTo: { element: "#rolesAccordion", on: "top" },
         beforeShowPromise() { return showTab("deptTabRoles"); },
+        buttons: navButtons(tour),
+    });
+
+    tour.addStep({
+        id: "ds-roles-order",
+        title: "Order and Not needed",
+        text: "Drag a role by its <strong>grip</strong> (or use the arrow keys on it) to change its order; roles move within their own tier, so leads always come before assistants and members. <strong>Department-wide roles</strong> show on every crew; switch one to <strong>Not needed</strong> on a crew that doesn't use it, and Timelines stops offering it there.",
+        attachTo: { element: "#rolesAccordion", on: "top" },
+        beforeShowPromise() { return showTab("deptTabRoles"); },
+        buttons: navButtons(tour),
+    });
+
+    tour.addStep({
+        id: "ds-messaging",
+        title: "Messaging",
+        text: "The wording of your department's texts and page notes — the 15-minute and end-of-shift reminders, the Scheduler's callouts, the recruitment check in Campaign Center and more. Each shows the text in use with a preview; <strong>Reset</strong> goes back to the built-in wording. A crew can have its own wording on <strong>Crew Messages</strong>. <strong>Scheduling</strong> holds the back-to-back gap and whether the Scheduler needs an Enhanced account.",
+        attachTo: { element: "#deptPaneMessaging", on: "top" },
+        beforeShowPromise() { return showTab("deptTabMessaging"); },
         buttons: finishButtons(tour),
     });
 

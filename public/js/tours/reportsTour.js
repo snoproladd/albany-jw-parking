@@ -49,7 +49,7 @@ function buildReportsTour() {
     steps.push({
         id: 'rpt-tabs',
         title: 'Report tabs',
-        text: 'Each tab is a different report. Currently the <strong>Application Status</strong> report is available. Future reports will appear here as additional tabs.',
+        text: 'Each tab is a different report. <strong>Volunteers</strong>: Application Status, Demographics and Target Levels. <strong>Crews</strong>: Staff Usage. <strong>Event Day</strong>: Crew Attendance, Day Staffing and Garage Capacity. The steps below are about Application Status.',
         attachTo: { element: '#reportTabs', on: 'bottom' },
         buttons: null,
     });

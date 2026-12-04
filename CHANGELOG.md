@@ -3,6 +3,32 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.21.0] — 2026-12-04
+
+Tours refreshed site-wide. No migration.
+
+### Added
+- **Recruits tour** (`public/js/tours/recruitsTour.js`): the steps and step
+  bar, step 1 review, step 5 confirm, Confirmed (Remove for the year),
+  Declined by you (Re-invite), the sign-up link, the Decently buttons,
+  Volunteer Services' card and the Decently history. Steps appear only for
+  the parts on the page; first-visit prompt as on other pages.
+- Department Settings tour: the Department, Setup and Messaging tabs; role
+  order (drag within a tier) and Not needed; a role's own standards replace
+  the department's; a way in with no standing asks for none.
+
+### Changed
+- Decently Export and Import pages and tours: in years with Recruits they
+  describe what happens then — the export holds the requests you approved
+  and moves them to step 3; the import moves people to step 5 or marks them
+  not approved, and makes nobody active. Earlier years keep the old wording.
+- Reports tour names all seven reports; Volunteer Account Oversight tour
+  says confirming on Recruits makes people active.
+
+### Fixed
+- Sign Map tour: the location list step never showed (it looked for an old
+  class name).
+
 ## [3.20.1] — 2026-12-04
 
 Backups that include every department. Scripts and docs only; no app change.
