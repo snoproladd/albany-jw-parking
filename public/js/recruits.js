@@ -6,12 +6,16 @@
  * /api/recruits/department and /api/recruits/convention. After a change
  * the page reloads, so the lists always match the database.
  *
- * Department view: step 1 (asked to serve), with Volunteer Services / the
- * congregation (read only), step 5 (approved — confirm), not approved,
- * declined (re-invite), said No, and confirmed.
+ * Department view: steps 1–5 in order (2–4 read only), confirmed, not
+ * approved by the congregation, not approved by Volunteer Services (send
+ * again), declined by you (re-invite) and said No.
  * Volunteer Services view: one row per person; Approve / Decline open a
  * menu of the departments that asked for them (none ticked) when there is
- * more than one.
+ * more than one. At step 4, approving someone who doesn't meet the
+ * requirements (or has no standing) takes a second click (3.16.5).
+ * 3.16.5: every list is an accordion item with a count; lists that need
+ * action start open, and what is open is kept for this browser tab
+ * (sessionStorage) so the reload after each action keeps it.
  * Decently history: runs, one run's people (with CSV download), and a
  * comparison of an export with an import.
  *
@@ -181,33 +185,176 @@
         return b;
     }
 
+    /** sessionStorage key prefix for open accordion items (3.16.5). */
+    const OPEN_KEY = "recruits.open.";
+
     /**
-     * One section: heading, optional bulk button, and rows.
+     * Whether an accordion item was left open in this tab, or its default.
      *
-     * @param {{ title: string, hint?: string, tone?: string, rows: HTMLElement[],
-     *           bulk?: HTMLElement|null, empty?: string|null }} s
+     * @param {string} key
+     * @param {boolean} fallback
+     * @returns {boolean}
+     */
+    function wasOpen(key, fallback) {
+        try {
+            const v = window.sessionStorage.getItem(OPEN_KEY + key);
+            return v === null ? fallback : v === "1";
+        } catch {
+            return fallback;
+        }
+    }
+
+    /**
+     * Remember an accordion item's state for this tab.
+     *
+     * @param {string} key
+     * @param {boolean} open
+     * @returns {void}
+     */
+    function rememberOpen(key, open) {
+        try {
+            window.sessionStorage.setItem(OPEN_KEY + key, open ? "1" : "0");
+        } catch {
+            /* storage unavailable: the defaults apply next time */
+        }
+    }
+
+    /**
+     * One section as an accordion item (3.16.5): heading with a count,
+     * then the optional bulk button, hint and rows. Items that need action
+     * start open (`open`); the state is kept for this tab.
+     *
+     * @param {{ key: string, title: string, hint?: string, tone?: string, rows: HTMLElement[],
+     *           bulk?: HTMLElement|null, empty?: string|null, open?: boolean }} s
      * @returns {HTMLElement|null}  null when empty and no empty text.
      */
     function section(s) {
         if (!s.rows.length && !s.empty) return null;
-        const wrap = el("section", ["rc-step"]);
-        const head = el("div", ["rc-step-head"]);
-        const title = el("h3", ["h6", "mb-0"]);
-        if (s.tone) title.append(el("span", ["rc-pill", `rc-pill--${s.tone}`], s.tone === "done" ? "Done" : ""));
-        title.append(document.createTextNode(` ${s.title}`));
-        title.querySelector(".rc-pill:empty")?.remove();
-        head.append(title);
-        if (s.bulk) head.append(s.bulk);
-        wrap.append(head);
-        if (s.hint) wrap.append(el("p", ["small", "text-muted", "mb-1"], s.hint));
+        const id = `rc-acc-${s.key}`;
+        const open = wasOpen(s.key, !!s.open);
+        const item = el("div", ["accordion-item", "rc-step"]);
+
+        const header = el("h3", ["accordion-header"]);
+        const toggle = /** @type {HTMLButtonElement} */ (el("button", ["accordion-button", "rc-step-toggle"]));
+        toggle.type = "button";
+        toggle.setAttribute("data-bs-toggle", "collapse");
+        toggle.setAttribute("data-bs-target", `#${id}`);
+        toggle.setAttribute("aria-controls", id);
+        toggle.setAttribute("aria-expanded", String(open));
+        if (!open) toggle.classList.add("collapsed");
+        if (s.tone === "done") toggle.append(el("span", ["rc-pill", "rc-pill--done"], "Done"));
+        toggle.append(el("span", ["rc-step-title"], s.title));
+        toggle.append(el("span", ["badge", "rounded-pill", "rc-count", s.rows.length ? `rc-count--${s.tone || "plain"}` : "rc-count--plain"], String(s.rows.length)));
+        header.append(toggle);
+        item.append(header);
+
+        const collapse = el("div", ["accordion-collapse", "collapse"]);
+        collapse.id = id;
+        if (open) collapse.classList.add("show");
+        collapse.addEventListener("shown.bs.collapse", () => rememberOpen(s.key, true));
+        collapse.addEventListener("hidden.bs.collapse", () => rememberOpen(s.key, false));
+        const body = el("div", ["accordion-body", "rc-step-body"]);
+        if (s.bulk || s.hint) {
+            const head = el("div", ["rc-step-head"]);
+            head.append(el("p", ["small", "text-muted", "mb-0"], s.hint || ""));
+            if (s.bulk) head.append(s.bulk);
+            body.append(head);
+        }
         if (!s.rows.length) {
-            wrap.append(el("p", ["small", "text-muted", "mb-0"], s.empty || ""));
+            body.append(el("p", ["small", "text-muted", "mb-0"], s.empty || ""));
         } else {
             const list = el("ul", ["list-unstyled", "mb-0", "rc-list"]);
             s.rows.forEach((r) => list.append(r));
-            wrap.append(list);
+            body.append(list);
         }
-        return wrap;
+        collapse.append(body);
+        item.append(collapse);
+        return item;
+    }
+
+    /**
+     * Open an accordion item and bring it into view (step bar, 3.16.5).
+     *
+     * @param {string} key  The section's key.
+     * @returns {void}
+     */
+    function openSection(key) {
+        const target = document.getElementById(`rc-acc-${key}`);
+        if (!target) return;
+        const bs = /** @type {any} */ (window).bootstrap;
+        if (bs?.Collapse) bs.Collapse.getOrCreateInstance(target, { toggle: false }).show();
+        else {
+            target.classList.add("show");
+            rememberOpen(key, true);
+        }
+        target.closest(".accordion-item")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /**
+     * The step bar above a card's lists (3.16.5): one chip per step with
+     * its count, highlighted where people wait on this viewer; a second
+     * line for side lists that have someone. A chip opens its section.
+     * A locked chip (someone else's step) shows a lock and says whose step
+     * it is on hover; with no key it opens nothing.
+     *
+     * @param {string} label  aria-label for the bar.
+     * @param {Array<{ key: string|null, n?: string, short: string, full: string, count: number,
+     *                 yours?: boolean, locked?: string }>} steps  locked: whose step, for the hover.
+     * @param {Array<{ key: string, short: string, full: string, count: number }>} [side]
+     * @returns {HTMLElement}
+     */
+    function stepBar(label, steps, side = []) {
+        const nav = el("nav", ["rc-steps", "mb-3"]);
+        nav.setAttribute("aria-label", label);
+        /**
+         * One chip.
+         *
+         * @param {{ key: string, n?: string, short: string, full: string, count: number, yours?: boolean }} st
+         * @param {string} tone
+         * @returns {HTMLElement}
+         */
+        const chip = (st, tone) => {
+            const li = el("li", ["rc-steps-item"]);
+            const b = /** @type {HTMLButtonElement} */ (el("button", ["rc-step-chip", `rc-step-chip--${tone}`]));
+            b.type = "button";
+            const full = st.locked ? `${st.full} — ${st.locked}` : st.full;
+            b.title = full;
+            b.setAttribute("aria-label", `${full}: ${st.count}`);
+            if (st.locked) {
+                const lock = el("i", ["fa-solid", "fa-lock", "rc-step-chip-lock"]);
+                lock.setAttribute("aria-hidden", "true");
+                b.append(lock);
+            }
+            if (st.n) b.append(el("span", ["rc-step-chip-n"], st.n));
+            b.append(el("span", ["rc-step-chip-label"], st.short));
+            b.append(el("span", ["rc-step-chip-count"], String(st.count)));
+            if (st.key) b.addEventListener("click", () => openSection(st.key));
+            else b.disabled = true;
+            li.append(b);
+            return li;
+        };
+        const main = el("ol", ["rc-steps-main", "list-unstyled", "mb-0"]);
+        steps.forEach((st) => main.append(chip(st, st.locked ? "locked" : st.yours && st.count ? "yours" : st.count ? "some" : "none")));
+        nav.append(main);
+        const shown = side.filter((st) => st.count > 0);
+        if (shown.length) {
+            const extra = el("ul", ["rc-steps-side", "list-unstyled", "mb-0"]);
+            shown.forEach((st) => extra.append(chip(st, "side")));
+            nav.append(extra);
+        }
+        return nav;
+    }
+
+    /**
+     * Put a step bar before a card's accordion, replacing an earlier one.
+     *
+     * @param {HTMLElement} host  The accordion.
+     * @param {HTMLElement} bar
+     * @returns {void}
+     */
+    function placeStepBar(host, bar) {
+        host.previousElementSibling?.classList.contains("rc-steps") && host.previousElementSibling.remove();
+        host.before(bar);
     }
 
     /**
@@ -317,8 +464,10 @@
 
         const sections = [
             section({
+                key: "d-step1",
                 title: "Step 1 · Asked to serve — your review",
                 tone: "warn",
+                open: true,
                 bulk: step1.length > 1
                     ? twoStepButton("Approve all", `Approve all ${step1.length}?`, () => act("approve", step1.map((r) => r.id)))
                     : null,
@@ -330,17 +479,31 @@
                 empty: "Nobody waiting.",
             }),
             section({
-                title: "With Volunteer Services",
+                key: "d-step2",
+                title: "Step 2 · With Volunteer Services",
                 hint: "Approved by you. Sent with your next Decently export.",
                 rows: by("department_ok").map((r) => row(r, detail(r), [])),
+                empty: "Nobody here.",
             }),
             section({
-                title: "With the congregation",
-                rows: [...by("sent_to_congregation"), ...by("congregation_ok")].map((r) => row(r, detail(r, `since ${shortDate(r.statusAt)}`), [])),
+                key: "d-step3",
+                title: "Step 3 · Waiting on the congregation",
+                hint: "Waiting for the volunteer's congregation to answer through the Decently app.",
+                rows: by("sent_to_congregation").map((r) => row(r, detail(r, `since ${shortDate(r.statusAt)}`), [])),
+                empty: "Nobody here.",
             }),
             section({
-                title: "Step 5 · Approved — confirm",
+                key: "d-step4",
+                title: "Step 4 · Approved by the volunteer's congregation (through the Decently app)",
+                hint: "With Volunteer Services for the final check.",
+                rows: by("congregation_ok").map((r) => row(r, detail(r, `since ${shortDate(r.statusAt)}`), [])),
+                empty: "Nobody here.",
+            }),
+            section({
+                key: "d-step5",
+                title: "Step 5 · Ready to confirm",
                 tone: "ok",
+                open: true,
                 bulk: confirmable.length > 1
                     ? twoStepButton("Confirm all", `Confirm all ${confirmable.length}?`, () => act("confirm", confirmable.map((r) => r.id)))
                     : null,
@@ -350,31 +513,13 @@
                         button("Decline", "outline-secondary", () => act("deny_final", [r.id])),
                         button("Confirm", "primary", () => act("confirm", [r.id])),
                     ], [...fitFlags(r), ...ageFlags(r)])),
+                empty: "Nobody waiting.",
             }),
             section({
-                title: "Not approved",
-                rows: [
-                    ...by("denied_convention").map((r) => row(r, detail(r, "not approved by Volunteer Services"), [
-                        button("Send again", "outline-secondary", () => act("send_again", [r.id])),
-                    ])),
-                    ...by("denied_congregation").map((r) => row(r, detail(r, "not approved"), [])),
-                ],
-            }),
-            section({
-                title: "Declined",
-                hint: "They can't ask again until you re-invite them.",
-                rows: declined.map((r) => row(r, detail(r, `declined ${shortDate(r.statusAt)}`), [
-                    button("Re-invite", "outline-secondary", () => act("reinvite", [r.id])),
-                ])),
-            }),
-            section({
-                title: "Said No",
-                rows: saidNo.map((r) => row(r, detail(r), [])),
-            }),
-            section({
-                title: `Confirmed (${by("confirmed").length})`,
+                key: "d-confirmed",
+                title: "Confirmed",
                 tone: "done",
-                hint: "Remove for the year takes someone off this year's roster (inactive); they move to Declined, where Re-invite brings them back. Shifts they already hold stay until you change them in the Scheduler.",
+                hint: "Remove for the year takes someone off this year's roster (inactive); they move to Declined by you, where Re-invite brings them back. Shifts they already hold stay until you change them in the Scheduler.",
                 // 3.16.4: an answer changed after confirming is flagged, and
                 // anyone confirmed can be removed for the year.
                 rows: by("confirmed").map((r) => row(r, detail(r, `confirmed ${shortDate(r.statusAt)}`), [
@@ -382,9 +527,63 @@
                 ], r.answer === "no" || r.answer === "maybe"
                     ? [flag(`Now says ${ANSWER_LABELS[r.answer]}`, "warn")]
                     : [])),
+                empty: "Nobody yet.",
+            }),
+            section({
+                key: "d-no-congregation",
+                title: "Not approved by the congregation",
+                rows: by("denied_congregation").map((r) => row(r, detail(r, `not approved ${shortDate(r.statusAt)}`), [])),
+            }),
+            section({
+                key: "d-no-vs",
+                title: "Not approved by Volunteer Services",
+                rows: by("denied_convention").map((r) => row(r, detail(r, `not approved ${shortDate(r.statusAt)}`), [
+                    button("Send again", "outline-secondary", () => act("send_again", [r.id])),
+                ])),
+            }),
+            section({
+                key: "d-declined",
+                title: "Declined by you",
+                hint: "They can't ask again until you re-invite them.",
+                rows: declined.map((r) => row(r, detail(r, `declined ${shortDate(r.statusAt)}`), [
+                    button("Re-invite", "outline-secondary", () => act("reinvite", [r.id])),
+                ])),
+            }),
+            section({
+                key: "d-said-no",
+                title: "Said No",
+                rows: saidNo.map((r) => row(r, detail(r), [])),
             }),
         ].filter(Boolean);
         host.replaceChildren(...sections);
+        // 3.16.5: the whole chain at a glance; yours = waiting on the
+        // department. Steps 2–4 are Volunteer Services' and the
+        // congregation's: locked (their lists are view only), unless this
+        // person is Volunteer Services too — then they open its lists below.
+        const vs = !!data.canConvention;
+        /**
+         * A step that isn't the department's.
+         *
+         * @param {string} n
+         * @param {string} own  The department's (view-only) list.
+         * @param {string} theirs  Volunteer Services' list.
+         * @param {string} whose  Hover note when locked.
+         * @returns {{ key: string, n: string, locked?: string, yours?: boolean }}
+         */
+        const other = (n, own, theirs, whose) => (vs ? { key: theirs, n, yours: true } : { key: own, n, locked: whose });
+        placeStepBar(host, stepBar("Request steps", [
+            { key: "d-step1", n: "1", short: "Asked to serve", full: "Step 1 · Asked to serve — your review", count: step1.length, yours: true },
+            { ...other("2", "d-step2", "c-step2", "done by Volunteer Services"), short: "Volunteer Services", full: "Step 2 · With Volunteer Services", count: by("department_ok").length },
+            { ...other("3", "d-step3", "c-step3", "answered through the Decently app"), short: "Waiting on congregation", full: "Step 3 · Waiting on the congregation", count: by("sent_to_congregation").length },
+            { ...other("4", "d-step4", "c-step4", "final check by Volunteer Services"), short: "Congregation approved", full: "Step 4 · Approved by the volunteer's congregation (through the Decently app)", count: by("congregation_ok").length },
+            { key: "d-step5", n: "5", short: "Ready to confirm", full: "Step 5 · Ready to confirm", count: step5.length, yours: true },
+            { key: "d-confirmed", n: "✓", short: "Confirmed", full: "Confirmed", count: by("confirmed").length },
+        ], [
+            { key: "d-no-congregation", short: "Not approved by the congregation", full: "Not approved by the congregation", count: by("denied_congregation").length },
+            { key: "d-no-vs", short: "Not approved by Volunteer Services", full: "Not approved by Volunteer Services", count: by("denied_convention").length },
+            { key: "d-declined", short: "Declined by you", full: "Declined by you", count: declined.length },
+            { key: "d-said-no", short: "Said No", full: "Said No", count: saidNo.length },
+        ]));
     }
 
     // ── Volunteer Services view ──────────────────────────────────────────
@@ -469,20 +668,51 @@
 
     /**
      * A per-person button: with one department it acts at once; with more
-     * it opens the department menu.
+     * it opens the department menu. With a warning (3.16.5) the first click
+     * only shows it ("… — approve anyway?") and a second click within 4
+     * seconds goes ahead.
      *
      * @param {string} verb
      * @param {string} style
      * @param {any[]} requests
      * @param {(ids: number[]) => void} act
+     * @param {string|null} [warning]  Shown on the first click, e.g. "Doesn't meet requirements".
      * @returns {HTMLButtonElement}
      */
-    function personButton(verb, style, requests, act) {
-        const b = button(requests.length > 1 ? `${verb} ▾` : verb, style, () => {
+    function personButton(verb, style, requests, act, warning = null) {
+        const label = requests.length > 1 ? `${verb} ▾` : verb;
+        let armed = false;
+        const b = button(label, style, () => {
+            if (warning && !armed) {
+                armed = true;
+                b.textContent = `${warning} — ${verb.toLowerCase()} anyway?`;
+                b.classList.replace(`btn-${style}`, "btn-warning");
+                setTimeout(() => {
+                    armed = false;
+                    b.textContent = label;
+                    b.classList.replace("btn-warning", `btn-${style}`);
+                }, 4000);
+                return;
+            }
             if (requests.length === 1) act([requests[0].id]);
             else openMenu(b, requests, verb, act);
         });
         return b;
+    }
+
+    /**
+     * Why approving a person at step 4 needs a second click (3.16.5), or
+     * null when they meet every department's requirements and have a
+     * standing.
+     *
+     * @param {any} person
+     * @param {any[]} requests
+     * @returns {string|null}
+     */
+    function approveWarning(person, requests) {
+        if (!person.standing) return "No standing set";
+        if (requests.some((r) => r.fit?.hasStandards && !r.fit.fits)) return "Doesn't meet requirements";
+        return null;
     }
 
     /**
@@ -556,8 +786,10 @@
 
         const sections = [
             section({
+                key: "c-step2",
                 title: "Step 2 · Approved by departments",
                 tone: "warn",
+                open: true,
                 rows: step2.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Decline", "outline-secondary", requests, act("deny")),
                     personButton("Approve", "primary", requests, act("approve")),
@@ -565,7 +797,10 @@
                 empty: "Nobody waiting.",
             }),
             section({
-                title: "Step 3 · With the congregation",
+                key: "c-step3",
+                title: "Step 3 · Waiting on the congregation",
+                open: true,
+                empty: "Nobody here.",
                 hint: "Record the congregation's answer when it comes back.",
                 rows: step3.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Not approved", "outline-secondary", requests, act("congregation_no")),
@@ -573,8 +808,11 @@
                 ], vsExtras(person, requests))),
             }),
             section({
-                title: "Step 4 · Approved by the congregation",
+                key: "c-step4",
+                title: "Step 4 · Approved by the volunteer's congregation (through the Decently app)",
                 tone: "ok",
+                open: true,
+                empty: "Nobody here.",
                 hint: "Standing is checked against each department's standards here. People with no standing set are left out of Approve all.",
                 bulk: meeting.length
                     ? twoStepButton("Approve all that meet requirements", `Approve ${meeting.length} that meet requirements?`,
@@ -582,16 +820,33 @@
                     : null,
                 rows: step4.map(({ person, requests }) => row(person, profileDetail(person, requests), [
                     personButton("Decline", "outline-secondary", requests, act("deny_final")),
-                    personButton("Approve", "primary", requests, act("approve_final")),
+                    // 3.16.5: someone who doesn't meet the requirements (or
+                    // has no standing) takes a second click to approve.
+                    personButton("Approve", "primary", requests, act("approve_final"), approveWarning(person, requests)),
                 ], vsExtras(person, requests))),
             }),
             section({
-                title: `Unassigned (${(data.pool || []).length})`,
+                key: "c-unassigned",
+                title: "Unassigned",
                 hint: "Signed up with no department and no request this year.",
                 rows: (data.pool || []).map((p) => row(p, [p.email, p.phone].filter(Boolean).join(" · "), [])),
             }),
         ].filter(Boolean);
         host.replaceChildren(...sections);
+        // 3.16.5: the whole chain; steps 1, 5 and Confirmed are the
+        // departments' (locked, every department's totals, no list here).
+        /** @type {Record<string, number>} */
+        const totals = data.statusCounts || {};
+        placeStepBar(host, stepBar("Volunteer Services steps", [
+            { key: null, n: "1", short: "Asked to serve", full: "Step 1 · Asked to serve (all departments)", count: totals.requested || 0, locked: "done by each department" },
+            { key: "c-step2", n: "2", short: "Approved by departments", full: "Step 2 · Approved by departments", count: step2.length, yours: true },
+            { key: "c-step3", n: "3", short: "Waiting on congregation", full: "Step 3 · Waiting on the congregation", count: step3.length, yours: true },
+            { key: "c-step4", n: "4", short: "Congregation approved", full: "Step 4 · Approved by the volunteer's congregation (through the Decently app)", count: step4.length, yours: true },
+            { key: null, n: "5", short: "Ready to confirm", full: "Step 5 · Ready to confirm (all departments)", count: totals.convention_ok || 0, locked: "done by each department" },
+            { key: null, n: "✓", short: "Confirmed", full: "Confirmed (all departments)", count: totals.confirmed || 0, locked: "done by each department" },
+        ], [
+            { key: "c-unassigned", short: "Unassigned", full: "Unassigned — signed up with no department", count: (data.pool || []).length },
+        ]));
     }
 
     // ── Decently history ─────────────────────────────────────────────────

@@ -2563,19 +2563,31 @@ recruitment campaign, sign up with your department's link or choose your
 department on the sign-up page ("Which department invited you?", after
 email and password), ask to join while signed in, or you re-invite them.
 
+*(3.16.5)* Each list is a collapsible section with a count. Lists that need
+you start open; what you open or close stays that way while you work.
+The **step bar** at the top shows every step with its count (hover for the
+full name; highlighted where people wait on you); click a step to open its
+list. Steps 1–5 always show; the other lists only when someone is in them.
+Steps that aren't yours show a 🔒 and say whose they are when you hover:
+for a department, steps 2–4 (their lists are view only); for Volunteer
+Services, steps 1, 5 and Confirmed, counted across every department.
+
 **Your department** (`department.approveVolunteers`):
 - **Step 1 · Asked to serve** — **Approve** or **Decline** (or **Approve
   all**). Approved requests go out on your next **Export for Decently**.
-- **With Volunteer Services** and the list after it — waiting; nothing to do.
-- **Step 5 · Approved — confirm** — after the Decently file comes back
+- **Step 2 · With Volunteer Services**, **Step 3 · Waiting on the
+  congregation** and **Step 4 · Approved by the volunteer's congregation
+  (through the Decently app)** — waiting; nothing to do.
+- **Step 5 · Ready to confirm** — after the Decently file comes back
   (**Import Decently file**), **Confirm** makes them active this year
   (**Confirm all** skips anyone whose answer is still Maybe). **Decline**
   takes them off for the year, and they can't ask again until you
   **Re-invite** them.
-- **Not approved** — **Send again** when Volunteer Services declined.
+- **Not approved by the congregation** — shown only; nothing to do.
+- **Not approved by Volunteer Services** — **Send again** to ask again.
 - **Confirmed** *(3.16.4)* — **Remove for the year** (click twice) takes
   someone off this year's roster: they become inactive and move to
-  **Declined**, where **Re-invite** brings them back. Shifts they already
+  **Declined by you**, where **Re-invite** brings them back. Shifts they already
   hold stay until you change them in the Scheduler. A confirmed person who
   later changes their answer to No or Maybe is flagged **Now says No** /
   **Now says Maybe**; nothing changes until you act.
@@ -2590,7 +2602,9 @@ email and password), ask to join while signed in, or you re-invite them.
 **Volunteer Services** (`departments.approveVolunteers`) sees every
 department's requests waiting on the convention, one row per person. With
 several departments, **Approve** and **Decline** open a list of those
-departments, none ticked. The **Unassigned** list shows people who signed up
+departments, none ticked. *(3.16.5)* At step 4, **Approve** on someone who
+doesn't meet the requirements or has no standing set needs a second click
+("… — approve anyway?"). The **Unassigned** list shows people who signed up
 with no department (show only). Until the app replaces Decently, the
 Decently files do the same job.
 

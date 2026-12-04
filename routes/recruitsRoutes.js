@@ -38,6 +38,7 @@ import {
     getRecruitsFirstYear,
     getDepartmentRequests,
     getConventionRequests,
+    getRequestStatusCounts,
     getUnassignedPool,
     moveVolunteerRequests,
     moveVolunteerRequestsAnyDepartment,
@@ -161,8 +162,8 @@ export function recruitsRouter({ csrfProtection, logError }) {
      * GET /oversight/tools/recruits
      * The Recruits page: the department view (steps 1 and 5, declined,
      * Decently export / import / history, the /join link) and, for Volunteer
-     * Services, every department's requests waiting on the convention and
-     * the unassigned pool.
+     * Services, every department's requests waiting on the convention, the
+     * unassigned pool and (3.16.5) every department's totals per step.
      */
     router.get(
         "/oversight/tools/recruits",
@@ -177,11 +178,13 @@ export function recruitsRouter({ csrfProtection, logError }) {
                 const canConvention = sessionCan(req.session, "departments.approveVolunteers");
                 const canDecently = sessionCan(req.session, "decently.run");
 
-                const [requests, convention, pool, departments] = await Promise.all([
+                const [requests, convention, pool, departments, statusCounts] = await Promise.all([
                     chain && canDepartment ? getDepartmentRequests(year) : [],
                     chain && canConvention ? getConventionRequests(year) : [],
                     chain && canConvention ? getUnassignedPool(year) : [],
                     getActiveDepartments(),
+                    // 3.16.5: every department's totals per step, for Volunteer Services' step bar.
+                    chain && canConvention ? getRequestStatusCounts(year) : {},
                 ]);
                 // Role standards (3.16.0): a fit flag on every request.
                 const firstDay = chain ? await getFirstConventionDate(year) : null;
@@ -215,6 +218,7 @@ export function recruitsRouter({ csrfProtection, logError }) {
                         requests: deptRequests,
                         convention: conventionRequests,
                         pool,
+                        statusCounts,
                     },
                 });
             } catch (err) {

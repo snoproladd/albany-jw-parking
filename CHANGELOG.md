@@ -3,6 +3,39 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.16.5] — 2026-12-04
+
+Recruits page layout and the last approval check. No migration.
+
+### Changed
+- Recruits: every list is an accordion item with a count; lists that need
+  action (step 1 and step 5 for the department, steps 2–4 for Volunteer
+  Services) start open, and what you open or close stays that way while
+  you work (this browser tab).
+- Department lists in step order: Step 2 · With Volunteer Services, Step 3 ·
+  Waiting on the congregation, Step 4 · Approved by the volunteer's
+  congregation (through the Decently app), Step 5 · Ready to confirm, then
+  Confirmed, **Not approved by the congregation**, **Not approved by
+  Volunteer Services** (Send again), **Declined by you** (Re-invite) and Said
+  No. Steps 3 and 4 used to share one list, and both kinds of "not
+  approved" another.
+- A **step bar** at the top of each card: one chip per step with its count
+  (short names, full name on hover), highlighted where people wait on you;
+  click a chip to open that list. Steps 1–5 always show, even when empty;
+  the side lists show only when someone is in them. Steps that aren't
+  yours show a lock and say whose they are on hover: for a department,
+  steps 2–4 (view only; open to someone who is also Volunteer Services);
+  for Volunteer Services, steps 1, 5 and Confirmed, with every
+  department's totals (`getRequestStatusCounts`).
+- Wording: the Volunteer Services note now reads "Approve here, or let the
+  volunteer's congregation approve through the Decently app — either way
+  the request moves the same."
+
+### Added
+- Volunteer Services, step 4: **Approve** on someone who doesn't meet the
+  requirements, or has no standing set, takes a second click ("… — approve
+  anyway?"). Approve all that meet requirements is unchanged.
+
 ## [3.16.4] — 2026-12-04
 
 Recruits and invitation-answer fixes found in rehearsal. No migration.

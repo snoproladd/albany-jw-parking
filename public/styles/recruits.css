@@ -1,7 +1,40 @@
 /* Recruits (3.15.0, views/authentication_and_accounts/recruits.ejs). */
 
-.rc-step + .rc-step {
-    margin-top: 1.25rem;
+/* 3.16.5: each list is an accordion item (public/js/recruits.js section()). */
+.rc-step-toggle {
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0.6rem 0.9rem;
+}
+
+.rc-step-title {
+    flex: 1 1 auto;
+}
+
+.rc-count {
+    margin-right: 0.5rem;
+    font-weight: 600;
+}
+
+.rc-count--plain {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.rc-count--warn {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.rc-count--ok,
+.rc-count--done {
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.rc-step-body {
+    padding: 0.5rem 0.9rem 0.75rem;
 }
 
 .rc-step-head {
@@ -113,4 +146,88 @@
 .rc-standing .form-select {
     width: auto;
     display: inline-block;
+}
+
+/* Step bar above each card's lists (3.16.5, recruits.js stepBar()). */
+.rc-steps-main,
+.rc-steps-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rc-steps-side {
+    margin-top: 0.4rem;
+}
+
+.rc-steps-main .rc-steps-item + .rc-steps-item::before {
+    content: "›";
+    color: var(--bs-secondary-color);
+    margin-right: 0.35rem;
+}
+
+.rc-step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+.rc-step-chip:hover,
+.rc-step-chip:focus-visible {
+    border-color: var(--bs-primary);
+}
+
+.rc-step-chip-n {
+    font-weight: 700;
+}
+
+.rc-step-chip-count {
+    font-weight: 700;
+    min-width: 1.2rem;
+    text-align: center;
+    border-radius: 0.6rem;
+    padding: 0 0.3rem;
+    background: var(--bs-secondary-bg);
+}
+
+.rc-step-chip--none {
+    color: var(--bs-secondary-color);
+}
+
+.rc-step-chip--yours {
+    border-color: var(--bs-warning-border-subtle);
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.rc-step-chip--yours .rc-step-chip-count {
+    background: var(--bs-warning);
+    color: var(--bs-dark);
+}
+
+.rc-step-chip--side {
+    font-size: 0.75rem;
+}
+
+/* Someone else's step (3.16.5): muted, with a lock. */
+.rc-step-chip--locked {
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+    border-style: dashed;
+}
+
+.rc-step-chip:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+.rc-step-chip-lock {
+    font-size: 0.7rem;
 }
