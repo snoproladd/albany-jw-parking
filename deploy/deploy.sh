@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/deploy.sh — deploy one image tag on the self-hosted server.
+# deploy/deploy.sh - deploy one image tag on the self-hosted server.
 #
 # Install: copy to /opt/albanyjwparking/deploy.sh (chmod 755). compose.yaml
 # must use `image: ${APP_IMAGE}` for the app service; APP_IMAGE lives in
@@ -53,9 +53,15 @@ healthy() {
   return 1
 }
 
+# up <image> [nopull] - pull first (so a failed pull changes nothing), then
+# point .env at the image and recreate only the app. Rollback passes nopull:
+# the previous image is already on this machine, and its registry may need a
+# login the server no longer has.
 up() {
+  if [[ "${2:-}" != nopull ]]; then
+    docker pull "$1"
+  fi
   set_image "$1"
-  docker compose pull app
   docker compose up -d --no-deps app
 }
 
@@ -79,7 +85,7 @@ echo "$(date -Is) FAILED   $NEW" >> "$LOG"
 
 if [[ -n "$PREV" && "$PREV" != "$NEW" ]]; then
   echo "Rolling back to $PREV" >&2
-  up "$PREV"
+  up "$PREV" nopull
   if healthy; then
     echo "$(date -Is) ROLLBACK $PREV" >> "$LOG"
     echo "Rolled back; previous version is healthy." >&2
