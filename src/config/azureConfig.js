@@ -4,6 +4,7 @@
 //
 // Purpose:
 //   - Load secrets from Azure Key Vault in production using DefaultAzureCredential
+//     (only when AZURE_KEY_VAULT_URL is set; otherwise environment only)
 //   - Fall back to local .env values during development
 //   - Provide a unified CONFIG object consumed by:
 //       • index.js (server bootstrap)
@@ -44,19 +45,19 @@ function logError(...args) {
 // Azure Key Vault Setup
 // ============================================================================
 // Sourced from the environment only — never hardcoded. Set in App Service
-// configuration for production and in .env for local dev.
-// See docs/DEVELOPMENT.md.
-const vaultUrl = process.env.AZURE_KEY_VAULT_URL;
+// configuration (Azure) or .env (development). Optional since 3.22.0: when
+// unset or empty, Key Vault is skipped and every setting comes from the
+// environment (self-hosted server). See docs/DEVELOPMENT.md.
+const vaultUrl = (process.env.AZURE_KEY_VAULT_URL || "").trim();
 
-if (!vaultUrl) {
-  throw new Error(
-    "AZURE_KEY_VAULT_URL is not set. Configure it in App Service settings " +
-      "(production) or in your .env file (development)."
-  );
+/** Lazily-created SecretClient; only built when a vault URL is set. */
+let secretClient = null;
+function getSecretClient() {
+  if (!secretClient) {
+    secretClient = new SecretClient(vaultUrl, new DefaultAzureCredential());
+  }
+  return secretClient;
 }
-
-const credential = new DefaultAzureCredential();
-const secretClient = new SecretClient(vaultUrl, credential);
 
 // ============================================================================
 // Secret Mapping
@@ -97,7 +98,7 @@ async function loadSecretsFromKeyVault() {
   await Promise.all(
     Object.entries(SECRET_MAP).map(async ([envVar, kvName]) => {
       try {
-        const sec = await secretClient.getSecret(kvName);
+        const sec = await getSecretClient().getSecret(kvName);
         output[envVar] = sec.value;
       } catch (err) {
         logError(
@@ -127,7 +128,9 @@ export async function getConfig() {
   const isProd = process.env.NODE_ENV === "production";
   let secrets = {};
 
-  if (isProd) {
+  if (isProd && !vaultUrl) {
+    log("Key Vault disabled - using environment only");
+  } else if (isProd) {
     try {
       secrets = await loadSecretsFromKeyVault();
     } catch (err) {
@@ -184,6 +187,10 @@ export async function getConfig() {
     SIGN_PHOTOS_STORAGE_ACCOUNT:
       secrets.SIGN_PHOTOS_STORAGE_ACCOUNT || process.env.SIGN_PHOTOS_STORAGE_ACCOUNT,
 
+    // Blob storage by connection string (Azurite or any account). When set,
+    // takes precedence over SIGN_PHOTOS_STORAGE_ACCOUNT. Environment only.
+    BLOB_CONNECTION_STRING: process.env.BLOB_CONNECTION_STRING || undefined,
+
     // Azure OpenAI
     AZURE_OPENAI_ENDPOINT:   secrets.AZURE_OPENAI_ENDPOINT   || process.env.AZURE_OPENAI_ENDPOINT,
     AZURE_OPENAI_KEY:        secrets.AZURE_OPENAI_KEY        || process.env.AZURE_OPENAI_KEY,
@@ -202,6 +209,7 @@ export async function getConfig() {
   // Safe log
   log("CONFIG loaded:", {
     environment: CONFIG.NODE_ENV,
+    keyVault: Boolean(vaultUrl),
     sqlServer: CONFIG.AZSQLServer,
     sqlDb: CONFIG.AZSQLDB,
     sqlPort: CONFIG.AZSQLPort,
@@ -211,7 +219,8 @@ export async function getConfig() {
     ionosSmtpConfigured: Boolean(CONFIG.IONOS_SMTP_HOST && CONFIG.IONOS_SMTP_USER_INFO),
     googleMapsConfigured:  Boolean(CONFIG.GOOGLE_MAPS_API_KEY),
     googleServerKeyConfigured: Boolean(CONFIG.GOOGLE_SERVER_API_KEY),
-    signPhotosConfigured:  Boolean(CONFIG.SIGN_PHOTOS_STORAGE_ACCOUNT),
+    signPhotosConfigured:  Boolean(CONFIG.BLOB_CONNECTION_STRING || CONFIG.SIGN_PHOTOS_STORAGE_ACCOUNT),
+    blobViaConnectionString: Boolean(CONFIG.BLOB_CONNECTION_STRING),
     azureOpenAiConfigured: Boolean(CONFIG.AZURE_OPENAI_ENDPOINT && CONFIG.AZURE_OPENAI_KEY),
   });
 

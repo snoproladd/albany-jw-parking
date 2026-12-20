@@ -3,6 +3,36 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.22.0] — 2026-12-20
+
+Self-host independence: the app no longer needs Key Vault, Azure blob storage
+or Azure deploys. With none of the new settings, it behaves exactly as 3.21.1.
+No migration, no new dependencies.
+
+### Changed
+- **Key Vault is optional** (`src/config/azureConfig.js`). With
+  `AZURE_KEY_VAULT_URL` unset or empty, every setting comes from the
+  environment and the log says `Key Vault disabled - using environment only`.
+  The Key Vault client is only created when a URL is set.
+- **Blob storage by connection string** (`lib/blobStorage.js`). New
+  `BLOB_CONNECTION_STRING` (Azurite or any account) takes precedence over
+  `SIGN_PHOTOS_STORAGE_ACCOUNT`. One shared `getBlobService()` replaces the
+  five copies of the client setup (sign photos, published files, lessons
+  learned, maps files, Decently files).
+- **Builds go to GitHub Container Registry** (`.github/workflows/main.yml`):
+  `ghcr.io/snoproladd/albanyjwparking`, signed in with `GITHUB_TOKEN`. The
+  Azure login, registry and App Service deploy steps are gone.
+
+### Added
+- **`deploy/deploy.sh`** for the server: deploys one tag, waits for `/health`
+  and rolls back to the previous tag automatically if it fails.
+- `docs/DEVELOPMENT.md`: deploying on the server, running without Key Vault,
+  blob storage without Azure.
+
+### Fixed
+- A push to `testing` deployed to production. Now `testing` builds only
+  `test-*` images and `main` only `prod-*`; nothing deploys by itself.
+
 ## [3.21.1] — 2026-12-04
 
 Current year on the Notes Report and the dashboard. No migration.

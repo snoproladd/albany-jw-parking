@@ -1,4 +1,8 @@
-name: Build & Deploy Node.js to Azure (ACR, main + testing)
+name: Build image to GitHub Container Registry (main + testing)
+
+# Builds only. The self-hosted server pulls and deploys with deploy/deploy.sh.
+#   main    -> prod-<sha>, prod
+#   testing -> test-<sha>, test   (never touches production)
 
 on:
   push:
@@ -9,16 +13,14 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+  packages: write
 
 env:
-  ACR_NAME: albanyjwparkingacr
-  REPO:     albanyjwparking
+  IMAGE: ghcr.io/snoproladd/albanyjwparking
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'production' || 'testing' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -39,43 +41,25 @@ jobs:
             echo "TAG_SUFFIX=test" >> "$GITHUB_ENV"
           fi
 
-      - name: Set ACR_LOGIN_SERVER
-        run: echo "ACR_LOGIN_SERVER=${{ env.ACR_NAME }}.azurecr.io" >> "$GITHUB_ENV"
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Login to Azure (OIDC)
-        uses: azure/login@v2
-        with:
-          client-id:       ${{ secrets.AZURE_WIF_CLIENTID }}
-          tenant-id:       ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: ACR Login
-        run: az acr login --name ${{ env.ACR_NAME }}
-
-
-      - name: Build & Push Docker image
+      - name: Build & push image
         run: |
-          IMAGE=${{ env.ACR_LOGIN_SERVER }}/${{ env.REPO }}
-
-          docker pull "$IMAGE:${{ env.TAG_SUFFIX }}" || true
+          docker pull "$IMAGE:$TAG_SUFFIX" || true
 
           docker build --pull \
-            --cache-from "$IMAGE:${{ env.TAG_SUFFIX }}" \
-            -t "$IMAGE:${{ env.TAG_SUFFIX }}-${{ github.sha }}" \
-            -t "$IMAGE:${{ env.TAG_SUFFIX }}" \
-            -t "$IMAGE:latest" .
+            --cache-from "$IMAGE:$TAG_SUFFIX" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$IMAGE:$TAG_SUFFIX-${{ github.sha }}" \
+            -t "$IMAGE:$TAG_SUFFIX" .
 
-          docker push "$IMAGE:${{ env.TAG_SUFFIX }}-${{ github.sha }}"
-          docker push "$IMAGE:${{ env.TAG_SUFFIX }}"
-          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$TAG_SUFFIX-${{ github.sha }}"
+          docker push "$IMAGE:$TAG_SUFFIX"
 
-      - name: Deploy to Azure Web App
-        uses: azure/cli@v2
-        with:
-          inlineScript: |
-            IMAGE=${{ env.ACR_LOGIN_SERVER }}/${{ env.REPO }}:${{ env.TAG_SUFFIX }}-${{ github.sha }}
-            az webapp config container set \
-              --name albanyjwparking \
-              --resource-group defaultresourcegroup-eus \
-              --container-image-name "$IMAGE" \
-              --container-registry-url "https://${{ env.ACR_LOGIN_SERVER }}"
+      - name: Summary
+        run: |
+          echo "Built \`$IMAGE:$TAG_SUFFIX-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deploy on the server: \`/opt/albanyjwparking/deploy.sh $TAG_SUFFIX-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"

@@ -261,30 +261,61 @@ administrator.
 
 ## Deployment
 
-Deployment is fully automated via GitHub Actions on push to the `testing` branch.
+The app runs on the self-hosted server (`/opt/albanyjwparking` on the web VM)
+with Docker Compose: `app`, `valkey` and `caddy`. GitHub Actions only builds
+images; the server pulls and deploys.
 
 ### Pipeline summary (`main.yml`)
 
-1. Logs in to Azure Container Registry
+1. Runs the strict route audit
 2. Builds a Docker image from `Dockerfile`
-3. Pushes image tagged with commit SHA + `test` + `latest`
-4. Azure App Service pulls the new image automatically
+3. Pushes it to `ghcr.io/snoproladd/albanyjwparking`:
+    - `main` → `prod-<sha>` and `prod`
+    - `testing` → `test-<sha>` and `test` (never production)
 
-### Manual deploy trigger
+No Azure login and no repository secrets: it signs in with `GITHUB_TOKEN`.
+
+### Deploying on the server
+
+`deploy/deploy.sh` is installed as `/opt/albanyjwparking/deploy.sh`. The app
+service in `compose.yaml` uses `image: ${APP_IMAGE}`, set in `.env`.
 
 ```bash
-git push origin testing
+/opt/albanyjwparking/deploy.sh test-<sha>   # or prod-<sha>
+/opt/albanyjwparking/deploy.sh --list       # history, for rollback
 ```
 
-Wait ~2 minutes for the CI pipeline and App Service to pull the new image.
+It pulls the tag, recreates only `app`, waits up to 2 minutes for `/health`,
+and redeploys the previous tag by itself if the new one is not healthy. The
+server signs in to ghcr.io once with a read-only (`read:packages`) token.
 
-### Production secrets
+### Running without Key Vault
 
-All secrets are stored in **Azure Key Vault** (`<your-key-vault>`). The App Service
-uses a **Managed Identity** (MSI) to authenticate — no credentials are stored
-in the container or environment variables in production.
+If `AZURE_KEY_VAULT_URL` is unset or empty, Key Vault is skipped and every
+setting comes from the environment (the startup log says `Key Vault disabled -
+using environment only`). On the server these live in `app.env` and
+`secrets.env` (chmod 600). The names are the keys of `SECRET_MAP` in
+`src/config/azureConfig.js`:
 
-Key Vault secret names map to env vars via `SECRET_MAP` in `src/config/azureConfig.js`.
+`KICKBOX_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MSG_SID`,
+`AZSQLServer`, `AZSQLDB`, `AZSQLPort`, `SESSION_SECRET`, `IONOS_SMTP_HOST`,
+`IONOS_SMTP_PORT`, `IONOS_SMTP_USER_INFO`, `IONOS_SMTP_PASS`,
+`GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`,
+`GOOGLE_MAPS_API_KEY`, `GOOGLE_SERVER_API_KEY`, `SIGN_PHOTOS_STORAGE_ACCOUNT`,
+`AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT`.
 
-Demo DB credentials (`DEMO_DB_USER`, `DEMO_DB_PASSWORD`) should also be added
-as Key Vault secrets and referenced via App Service Key Vault references.
+When the vault URL *is* set, Key Vault values win over the environment, as
+before.
+
+### Blob storage without Azure
+
+Set `BLOB_CONNECTION_STRING` to use any storage endpoint by connection string,
+such as Azurite on the server. It takes precedence over
+`SIGN_PHOTOS_STORAGE_ACCOUNT`. Container names are unchanged: `sign-photos`,
+`published-files`, `lessons-learned`, `maps-files`, `decently-files`.
+
+### Azure (legacy)
+
+The Azure App Service is stopped. When it ran, it used a Managed Identity to
+read Key Vault and blob storage; Key Vault secret names map to env vars via
+`SECRET_MAP`.
