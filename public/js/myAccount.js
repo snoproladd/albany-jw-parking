@@ -87,6 +87,8 @@ document.addEventListener("DOMContentLoaded", () => {
     window.myAccountCache.contact = {
       email: sec.querySelector('[name="email"]')?.value?.trim(),
       phone: sec.querySelector('[name="phone"]')?.value?.trim(),
+      // 3.25.1: it was never sent, so saving Contact cleared it.
+      whatsappid: sec.querySelector('[name="whatsappid"]')?.value?.trim(),
       smsCapable: sec.querySelector("#sms-yes")?.checked
         ? true
         : sec.querySelector("#sms-no")?.checked
@@ -255,6 +257,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // -----------------------------------------------------------------------
 
   /**
+   * Say that a new email address waits to be confirmed (3.25.1), and put the
+   * one still in use back in the field.
+   *
+   * @param {{ email: string, sent: boolean }} pending
+   * @returns {void}
+   */
+  function showEmailPending(pending) {
+    const box = document.createElement("div");
+    box.className = `alert alert-${pending.sent ? "info" : "warning"}`;
+    box.id = "email-pending";
+    box.textContent = pending.sent
+      ? `Your email hasn't changed yet. We sent a link to ${pending.email}: open it within 24 hours and choose Confirm. Until then, keep signing in with the old one.`
+      : `Your email wasn't changed: we couldn't send a confirmation to ${pending.email}. Please check the address and try again.`;
+    finalizeStatus.append(box);
+    const emailInput = document.getElementById("email");
+    if (emailInput) emailInput.value = emailInput.dataset.currentEmail || "";
+  }
+
+  /**
    * POST cached section changes to the server.
    * @async
    * @returns {Promise<void>}
@@ -300,11 +321,13 @@ document.addEventListener("DOMContentLoaded", () => {
       // Mark clean — no more beforeunload warning
       hasFinalized = true;
       hasCachedChanges = false;
+      window.myAccountCache = {};
 
       finalizeStatus.innerHTML = `
                 <div class="alert alert-success">
                     Your changes have been saved.
                 </div>`;
+      if (data.emailPending) showEmailPending(data.emailPending);
       finalizeBtn.textContent = "Finalize Changes";
       finalizeBtn.disabled = true;
     } catch (err) {

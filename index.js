@@ -78,6 +78,7 @@ import { describeGoogleSignIn, isGoogleSignInOn } from "./lib/googleAuth.js";
 import { startAlertScheduler } from "./lib/alertScheduler.js";
 import { startMapsSyncInterval } from "./lib/mapsSync.js";
 import { initRvTokenSecret, verifyRvToken } from "./lib/rvToken.js";
+import { initEmailChangeSecret } from "./lib/emailChange.js";
 import {
   getShiftRendezvousById,
   getShiftRendezvous,
@@ -521,6 +522,7 @@ let mapsSyncHandle = null;
     const sessionSecret =
       config.sessionSecret || process.env.SESSION_SECRET || "fallback-secret";
     initRvTokenSecret(sessionSecret);
+    initEmailChangeSecret(sessionSecret);
 
     /** @type {session.SessionOptions} */
     const sessionOptions = {

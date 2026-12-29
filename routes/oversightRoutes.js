@@ -12,6 +12,14 @@ import { rolePositionOptions, givePersonPosition } from "./positionsRoutes.js";
 import { generateMagicLinkToken, hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import QRCode from "qrcode";
 import { emailSetPasswordLink, buildSetPasswordMessage } from "../lib/accountMessages.js";
+import {
+  phoneKey,
+  emailKey,
+  isUsableEmail,
+  findContactConflicts,
+  checkContactChange,
+  isDuplicateError,
+} from "../lib/contactChecks.js";
 
 import {
   exec,
@@ -1007,9 +1015,50 @@ export function oversightRouter({
       try {
         const promises = [];
 
+        // An email or phone number someone else has (3.25.1), checked before
+        // anything is saved. An email is always refused. A phone number may be
+        // shared once the editor has seen whose it is and sent it again with
+        // allowSharedPhone.
         if (payload.contact) {
-          promises.push(
-            updateUserContact(targetId, payload.contact, editorEmail),
+          const { allowSharedPhone, ...contact } = payload.contact;
+          const check = await checkContactChange(targetId, contact);
+          if (!check) {
+            return res.status(404).json({ success: false, message: "Volunteer not found." });
+          }
+          if (check.emailChanged && emailKey(contact.email) && !isUsableEmail(emailKey(contact.email))) {
+            return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+          }
+          if (check.emailTaken) {
+            return res.status(409).json({
+              success: false,
+              message: "Another account already uses that email address. Two people can't share one, because they sign in with it.",
+            });
+          }
+          if (check.phoneHolders.length) {
+            if (allowSharedPhone !== phoneKey(contact.phone)) {
+              return res.status(409).json({
+                success: false,
+                sharedPhone: {
+                  key: phoneKey(contact.phone),
+                  phone: contact.phone,
+                  holders: check.phoneHolders.map((p) => p.name),
+                },
+                message: "That phone number is already in use.",
+              });
+            }
+            console.log(
+              `[contact] volunteer ${editorId} let volunteer ${targetId} share a phone number with ${check.phoneHolders.map((p) => p.id).join(", ")}.`,
+            );
+          }
+          // Outside Promise.all: if it fails, nothing else is saved.
+          await updateUserContact(
+            targetId,
+            {
+              ...contact,
+              email: contact.email === undefined ? check.current.email : contact.email,
+              phone: contact.phone === undefined ? check.current.phone : contact.phone,
+            },
+            editorEmail,
           );
         }
 
@@ -1044,6 +1093,12 @@ export function oversightRouter({
 
         return res.json({ success: true, promoted });
       } catch (err) {
+        if (isDuplicateError(err)) {
+          return res.status(409).json({
+            success: false,
+            message: "Another account already uses that email address or phone number.",
+          });
+        }
         (logError || console.error)("oversight finalize error:", err);
         return res.status(500).json({
           success: false,
@@ -1428,8 +1483,12 @@ export function oversightRouter({
         return redirectError("Please enter a valid email address.");
 
       try {
+        // An email address is never shared (3.25.1): "Create New Anyway" only
+        // goes past a matching name or phone number.
+        const conflicts = await findContactConflicts({ email, phone });
+
         // ── Duplicate check (skipped when force=true from modal confirm) ──
-        if (force !== "true") {
+        if (force !== "true" || conflicts.emailTaken) {
           const duplicates = await findPotentialDuplicates({
             firstName: firstName.trim(),
             lastName: lastName.trim(),
@@ -1441,7 +1500,14 @@ export function oversightRouter({
             // Return JSON so the frontend can show the modal.
             // The form submits via fetch on this path, not a native POST,
             // so we always respond with JSON and let the client decide.
-            return res.json({ duplicates });
+            return res.json({ duplicates, emailTaken: conflicts.emailTaken });
+          }
+          // In another department, so not in this department's list.
+          if (conflicts.emailTaken) {
+            return res.json({
+              success: false,
+              error: `An account with email "${email.trim()}" already exists.`,
+            });
           }
         }
 
@@ -1461,6 +1527,12 @@ export function oversightRouter({
           },
           req.session.userEmail || "admin",
         );
+
+        if (conflicts.phoneHolders.length) {
+          console.log(
+            `[contact] volunteer ${req.session.userId} created volunteer ${newId} with a phone number shared with ${conflicts.phoneHolders.map((p) => p.id).join(", ")}.`,
+          );
+        }
 
         const name = `${firstName.trim()} ${lastName.trim()}`;
         let message = `Account created for ${name} (ID: ${newId}).`;

@@ -3,6 +3,29 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.25.1] — 2026-12-29
+
+Contact details are checked when they change, not only when an account is made.
+No migration.
+
+### Changed
+- **My Account:** a phone number or email someone else has is refused, by the
+  server as well as the page. A **new email** is confirmed from a link sent to
+  it; the old one stays until then, and gets a notice after.
+- **Editing a volunteer (oversight):** an email in use is refused. For a phone
+  number in use, an alert says whose it is, and a second click saves it.
+- **Create Volunteer:** **Create New Anyway** no longer goes past a matching
+  email, only a matching name or phone number.
+- Phone numbers are compared by their digits everywhere.
+- `scripts/checkDuplicateContacts.sql` lists what is shared today (read-only).
+
+### Fixed
+- Saving Contact on the oversight edit page marked the person as unable to
+  receive texts, which stopped their shift reminders, and cleared their
+  WhatsApp ID. Saving Contact on My Account cleared the WhatsApp ID too.
+- My Account's "phone number already in use" message never appeared.
+- **Create New Anyway** could ask a second time.
+
 ## [3.25.0] — 2026-12-29
 
 Sign in with Google, for everyone. Migration `google_accounts.sql` first. Off

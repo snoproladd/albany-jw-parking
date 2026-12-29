@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.25.0 (December 2026).
+Based on site version 3.25.1 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -633,6 +633,17 @@ all invitations sent to you for the current convention year, including your
 RSVP response and the date you responded.
 
 Click **Finalize Changes** after editing to save all sections at once.
+
+### Changing an email or phone number *(3.25.1)*
+
+- **Your own email:** save the new one on My Account. We email it a link that works
+  for 24 hours. Sign in, open the link and choose **Confirm**. Until then the old
+  email stays in use.
+- **An email someone else has** is always refused, for everyone.
+- **A phone number someone else has** is refused on My Account and at sign-up. For
+  the rare shared phone, anyone who can edit or create volunteers can add it: the
+  page says whose number it is and asks before saving.
+- **Editing someone's email for them** applies right away, so check it first.
 
 ### Signing in with Google *(3.25.0)*
 

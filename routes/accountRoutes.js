@@ -1,7 +1,7 @@
 // routes/accountRoutes.js
 import express from "express";
 import { publicRoute, signedInRoute } from "../middleware/publicRoute.js";
-import { requirePermission } from "../middleware/requirePermission.js";
+import { requirePermission, sessionCan } from "../middleware/requirePermission.js";
 import sql from "mssql";
 
 import {
@@ -35,7 +35,21 @@ import {
 import { DEFAULT_DEPARTMENT_ID, withScope } from "../lib/sql.js";
 import { loadSessionPermissions } from "../lib/positions.js";
 import { verifyPassword, hashPassword, isOldTemporaryPassword } from "../lib/passwordVer.js";
-import { requireEmailedLink } from "../lib/accountMessages.js";
+import { requireEmailedLink, emailAddressChange } from "../lib/accountMessages.js";
+import {
+  phoneKey,
+  emailKey,
+  isUsableEmail,
+  findContactConflicts,
+  checkContactChange,
+  isDuplicateError,
+} from "../lib/contactChecks.js";
+import {
+  makeEmailChangeToken,
+  readEmailChangeToken,
+  isEmailChangeCurrent,
+  applyEmailChange,
+} from "../lib/emailChange.js";
 import { hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
 import { googleAuthRouter } from "./googleAuthRoutes.js";
@@ -1142,6 +1156,179 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
   // MY ACCOUNT ROUTES
   // ===========================
 
+  /** Confirmation emails one person can ask for. */
+  const emailChangeRequests = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5 });
+
+  /**
+   * Save someone's own contact details (3.25.1). An email or phone number
+   * that someone else has is refused. A new email isn't saved yet: a link goes
+   * to it, and the old one stays until that is confirmed (lib/emailChange.js).
+   *
+   * @param {import("express").Request} req
+   * @param {number} id
+   * @param {{ email?: string, phone?: string, smsCapable?: boolean, whatsappid?: string,
+   *           smsShiftAlertsOptIn?: boolean, sharePhoneWithNeighbours?: boolean }} contact
+   * @returns {Promise<{ error: string|null,
+   *                     emailPending: { email: string, sent: boolean }|null }>}
+   *          error: why nothing was saved.
+   */
+  async function _saveOwnContact(req, id, contact) {
+    const refuse = (error) => ({ error, emailPending: null });
+    const check = await checkContactChange(id, contact);
+    if (!check) return refuse("We couldn't find your account. Please sign in again.");
+
+    const newEmail = emailKey(contact.email);
+    if (check.emailChanged && !isUsableEmail(newEmail)) {
+      return refuse("Please enter a valid email address.");
+    }
+    if (check.phoneChanged && phoneKey(contact.phone).length < 10) {
+      return refuse("Please enter a phone number with at least 10 digits.");
+    }
+    if (check.emailTaken) return refuse("Another account already uses that email address.");
+    if (check.phoneHolders.length) {
+      return refuse("Another account already uses that phone number. If you share a phone, ask your overseer to add it for you.");
+    }
+    if (check.emailChanged && emailChangeRequests.hit(String(id)).limited) {
+      return refuse("You've asked for too many confirmation emails. Please try again in an hour.");
+    }
+
+    await withScope("system", () => updateUserContact(
+      id,
+      {
+        ...contact,
+        email: check.current.email,
+        phone: contact.phone === undefined ? check.current.phone : contact.phone,
+      },
+      getEditedBy(req),
+    ));
+    if (!check.emailChanged) return { error: null, emailPending: null };
+
+    const token = makeEmailChangeToken({ volunteerId: id, newEmail, oldEmail: check.current.email });
+    const sent = await emailAddressChange({
+      to: newEmail,
+      firstName: check.current.firstName,
+      departmentId: req.departmentId ?? null,
+      key: "account.email_confirm",
+      path: `/confirm-email/${token}`,
+      senders: accountSenders,
+    });
+    return { error: null, emailPending: { email: newEmail, sent } };
+  }
+
+  /**
+   * Work out what a confirmation link can do for whoever opened it.
+   *
+   * @param {import("express").Request} req
+   * @returns {Promise<{ state: "ask"|"expired"|"sign-in"|"other-account",
+   *                     newEmail?: string, oldEmail?: string|null, firstName?: string|null }>}
+   */
+  async function _readEmailChange(req) {
+    const change = readEmailChangeToken(req.params.token);
+    if (!change) return { state: "expired" };
+    // The address may have been mistyped, so having the link isn't enough.
+    if (!req.session.userId) return { state: "sign-in" };
+    if (Number(req.session.userId) !== change.volunteerId) return { state: "other-account" };
+    const check = await checkContactChange(change.volunteerId, {});
+    if (!check || !isEmailChangeCurrent(change, check.current.email)) return { state: "expired" };
+    return {
+      state: "ask",
+      newEmail: change.newEmail,
+      oldEmail: check.current.email,
+      firstName: check.current.firstName,
+    };
+  }
+
+  /**
+   * GET /confirm-email/:token
+   * The link sent to a new email address (3.25.1). Opening it changes
+   * nothing, since mail programs open links by themselves; Confirm does.
+   */
+  router.get("/confirm-email/:token", publicRoute("confirm a new email (token and sign-in checked in handler)"), csrfProtection, async (req, res) => {
+    try {
+      const change = await _readEmailChange(req);
+      return res.render("authentication_and_accounts/confirmEmail", {
+        csrfToken: req.csrfToken(),
+        state: change.state,
+        newEmail: change.newEmail || "",
+        token: req.params.token,
+      });
+    } catch (err) {
+      (logError || console.error)("[GET /confirm-email]", err);
+      return res.errorPage(500, "Server error.");
+    }
+  });
+
+  /** POST /confirm-email/:token  Change the address, and tell the old one. */
+  router.post("/confirm-email/:token", publicRoute("confirm a new email (token and sign-in checked in handler)"), csrfProtection, async (req, res) => {
+    try {
+      const change = await _readEmailChange(req);
+      let state = change.state;
+      if (state === "ask") {
+        let changed = false;
+        try {
+          changed = await applyEmailChange(Number(req.session.userId), change.oldEmail, change.newEmail);
+        } catch (err) {
+          if (!isDuplicateError(err)) throw err;
+        }
+        state = changed ? "done" : "taken";
+        if (changed) {
+          req.session.userEmail = change.newEmail;
+          if (change.oldEmail) {
+            emailAddressChange({
+              to: change.oldEmail,
+              firstName: change.firstName,
+              departmentId: req.departmentId ?? null,
+              key: "account.email_changed",
+              senders: accountSenders,
+            }).catch((err) => (logError || console.error)("[confirm-email] notice:", err));
+          }
+        }
+      }
+      return res.status(state === "done" ? 200 : 409).render("authentication_and_accounts/confirmEmail", {
+        csrfToken: req.csrfToken(),
+        state,
+        newEmail: change.newEmail || "",
+        token: req.params.token,
+      });
+    } catch (err) {
+      (logError || console.error)("[POST /confirm-email]", err);
+      return res.errorPage(500, "Server error.");
+    }
+  });
+
+  /** Phone checks while typing, per signed-in person. */
+  const contactChecks = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 120 });
+
+  /**
+   * POST /account/phone-check  { phone, volunteerId? }
+   * Whether someone else already has a phone number, while it is typed on My
+   * Account or (volunteerId) the oversight edit page. Only people who may edit
+   * volunteers see whose it is. The save checks again.
+   *
+   * Response: { taken: boolean, holders?: string[] }
+   */
+  router.post("/account/phone-check", requireAuth, signedInRoute("phone already in use (own record, or volunteers.edit checked in handler)"), csrfProtection, async (req, res) => {
+    const ownId = Number(req.session.userId);
+    const wanted = Number(req.body?.volunteerId) || ownId;
+    const forOther = wanted !== ownId;
+    if (forOther && !sessionCan(req.session, "volunteers.edit")) {
+      return res.status(403).json({ error: "Access denied." });
+    }
+    if (contactChecks.hit(String(ownId)).limited) {
+      return res.status(429).json({ error: "Too many checks. Please wait a few minutes and try again." });
+    }
+    try {
+      const { phoneHolders } = await findContactConflicts({ phone: req.body?.phone, excludeId: wanted });
+      return res.json({
+        taken: phoneHolders.length > 0,
+        ...(sessionCan(req.session, "volunteers.edit") ? { holders: phoneHolders.map((p) => p.name) } : {}),
+      });
+    } catch (err) {
+      (logError || console.error)("[POST /account/phone-check]", err);
+      return res.status(500).json({ error: "Could not check that number." });
+    }
+  });
+
   // GET /my-account → show account page
   router.get("/my-account", requireAuth, requirePermission("self.editProfile"), csrfProtection, async (req, res) => {
     const id = req.session.userId;
@@ -1223,18 +1410,15 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
         sharePhoneWithNeighbours !== undefined && sharePhoneWithNeighbours !== "";
 
       try {
-        await updateUserContact(
-          id,
-          {
-            email,
-            phone,
-            smsCapable,
-            whatsappid,
-            smsShiftAlertsOptIn: smsShiftAlertsOptInBool,
-            sharePhoneWithNeighbours: sharePhoneBool,
-          },
-          getEditedBy(req),
-        );
+        const saved = await _saveOwnContact(req, id, {
+          email,
+          phone,
+          smsCapable,
+          whatsappid,
+          smsShiftAlertsOptIn: smsShiftAlertsOptInBool,
+          sharePhoneWithNeighbours: sharePhoneBool,
+        });
+        if (saved.error) return res.errorPage(409, saved.error);
         return res.redirect("/my-account");
       } catch (err) {
         (logError || console.error)("my-account contact update error:", err);
@@ -1464,20 +1648,22 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
       try {
         const promises = [];
 
+        // Contact first (3.25.1): when the email or phone is refused, nothing
+        // else is saved either, so the page can simply be corrected.
+        let emailPending = null;
         if (payload.contact) {
-          promises.push(
-            updateUserContact(
-              id,
-              {
-                email: payload.contact.email,
-                phone: payload.contact.phone,
-                smsCapable: payload.contact.smsCapable,
-                smsShiftAlertsOptIn: payload.contact.smsShiftAlertsOptIn,
-                sharePhoneWithNeighbours: payload.contact.sharePhoneWithNeighbours,
-              },
-              editedBy,
-            ),
-          );
+          const saved = await _saveOwnContact(req, id, {
+            email: payload.contact.email,
+            phone: payload.contact.phone,
+            smsCapable: payload.contact.smsCapable,
+            whatsappid: payload.contact.whatsappid,
+            smsShiftAlertsOptIn: payload.contact.smsShiftAlertsOptIn,
+            sharePhoneWithNeighbours: payload.contact.sharePhoneWithNeighbours,
+          });
+          if (saved.error) {
+            return res.status(409).json({ success: false, message: saved.error });
+          }
+          emailPending = saved.emailPending;
         }
 
         if (payload.personal) {
@@ -1533,7 +1719,7 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
         // Apply all section updates
         await Promise.all(promises);
 
-        return res.json({ success: true });
+        return res.json({ success: true, emailPending });
       } catch (err) {
         (logError || console.error)("my-account finalize error:", err);
         return res.status(500).json({

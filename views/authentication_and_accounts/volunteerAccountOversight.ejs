@@ -402,13 +402,18 @@
                                                 aria-describedby="emailStatus" value="<%= targetUser.email || '' %>"
                                                 data-current-email="<%= targetUser.email || '' %>" />
                                               <div id="emailStatus" class="status mt-1"></div>
+                                              <div class="form-text">
+                                                They sign in and get links at this address, and a change here
+                                                applies right away. Please check it before saving.
+                                              </div>
                                             </div>
 
                                             <div class="col">
                                               <label class="form-label small">Phone</label>
                                               <input type="text" name="phone" class="form-control" id="phone"
                                                 aria-describedby="phoneStatus" value="<%= targetUser.phone || '' %>"
-                                                data-current-phone="<%= targetUser.phone || '' %>" />
+                                                data-current-phone="<%= targetUser.phone || '' %>"
+                                                data-volunteer-id="<%= targetUser.id %>" />
                                               <div id="phoneStatus" class="status mt-1"></div>
                                             </div>
                                           </div>

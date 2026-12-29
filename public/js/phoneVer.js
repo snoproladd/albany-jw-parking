@@ -512,6 +512,44 @@
     }
 
     /**
+     * @param {string} msg
+     */
+    function setStatusWarning(msg) {
+      phoneStatus.classList.remove("loading", "success", "error");
+      phoneStatus.textContent = `⚠️ ${msg}`;
+    }
+
+    /**
+     * Who else has a phone number (3.25.1, POST /account/phone-check). The
+     * server checks again when saving, so a failed check here lets it pass.
+     *
+     * @param {string} phone
+     * @returns {Promise<string[]|null>} Names (empty when not shown to this
+     *          person), or null when nobody has it.
+     */
+    async function findPhoneHolders(phone) {
+      try {
+        const resp = await fetch("/account/phone-check", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token":
+              document.querySelector('input[name="_csrf"]')?.value || "",
+          },
+          body: JSON.stringify({
+            phone,
+            volunteerId: Number(phoneInput.dataset.volunteerId) || undefined,
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        return resp.ok && data.taken ? data.holders || [] : null;
+      } catch (err) {
+        console.error("Phone check error:", err);
+        return null;
+      }
+    }
+
+    /**
      * Validate My Account phone.
      * @param {string} raw
      */
@@ -561,7 +599,19 @@
           phoneInput.value = data.formatted;
         }
 
-        if (data.exists && digits !== originalDigits) {
+        // Someone else's number? (3.25.1) On the oversight edit page
+        // (data-volunteer-id) it's a note: saving there asks first.
+        const usedBy = await findPhoneHolders(phoneInput.value);
+        // The number changed while it was being checked.
+        if (digitsOnly(phoneInput.value) !== digits) return;
+        if (usedBy && phoneInput.dataset.volunteerId) {
+          setStatusWarning(
+            `Already used by ${usedBy.join(", ") || "another account"}. You'll be asked before it's saved.`,
+          );
+          phoneInput.dataset.validPhone = "true";
+          return;
+        }
+        if (usedBy) {
           setStatusError("Another account already uses this phone number.");
           phoneInput.dataset.validPhone = "false";
           return;

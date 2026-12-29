@@ -400,6 +400,11 @@
         e.preventDefault();
         if (isSubmitting) return;
 
+        // "Create New Anyway" is good for this one submit only (3.25.1).
+        // Clearing it when the box closed could make it ask a second time.
+        const force = forceInput.value;
+        forceInput.value = "false";
+
         const firstName = document.getElementById("firstName").value.trim();
         const lastName  = document.getElementById("lastName").value.trim();
         const email     = emailInput.value.trim();
@@ -443,7 +448,6 @@
         const congregationOtherCity  = document.getElementById("congregationOtherCity").value.trim();
         const congregationOtherState = document.getElementById("congregationOtherState").value.trim();
         const congregationOtherLang  = document.getElementById("congregationOtherLang").value.trim();
-        const force                  = forceInput.value;
 
         try {
             const res = await fetch("/oversight/tools/create-volunteer", {
@@ -468,6 +472,10 @@
             // Server found potential duplicates → show modal
             if (data.duplicates && data.duplicates.length > 0) {
                 renderDuplicates(data.duplicates);
+                // An email address can't be shared (3.25.1).
+                forceBtn.classList.toggle("d-none", data.emailTaken === true);
+                document.getElementById("duplicateEmailNote")
+                    ?.classList.toggle("d-none", data.emailTaken !== true);
                 dupModal.show();
                 isSubmitting = false;
                 submitBtn.disabled = false;
@@ -503,16 +511,11 @@
     // ── "Create New Anyway" from duplicate modal ────────────────────────────
 
     forceBtn.addEventListener("click", () => {
-        forceInput.value = "true";
         dupModal.hide();
         setTimeout(() => {
+            forceInput.value = "true";
             form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
         }, 300);
-    });
-
-    // Reset force flag on modal close via Back/X
-    document.getElementById("duplicateModal").addEventListener("hidden.bs.modal", () => {
-        forceInput.value = "false";
     });
 
 })();

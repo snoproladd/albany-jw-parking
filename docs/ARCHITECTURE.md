@@ -20,6 +20,8 @@ parking/
 ├── lib/
 │   ├── googleAuth.js          # Sign in with Google: talks to Google, checks the ID token (3.25.0)
 │   ├── googleAccounts.js      # Which Google account belongs to which person (3.25.0)
+│   ├── contactChecks.js       # Is an email or phone already someone else's? (3.25.1)
+│   ├── emailChange.js         # Confirming a new email on My Account (3.25.1)
 │   ├── accountMessages.js     # Phone-sharing consent message + finish-your-account links (3.14.0)
 │   ├── roleStandards.js       # Role standards on the server: which roles a person fits (3.16.0)
 │   ├── alertScheduler.js      # Shift-alert scheduling engine (cron-like timer)

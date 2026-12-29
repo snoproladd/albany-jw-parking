@@ -696,6 +696,47 @@ document.addEventListener("DOMContentLoaded", () => {
   // Finalize handler
   // ---------------------------------------------------------------------
 
+  /**
+   * A phone number someone else has (3.25.1): say whose, and save only on a
+   * second click.
+   *
+   * @param {{ key: string, phone: string, holders: string[] }} shared
+   * @returns {void}
+   */
+  function askAboutSharedPhone(shared) {
+    const box = document.createElement("div");
+    box.className = "alert alert-warning text-start";
+    box.id = "shared-phone-alert";
+    box.setAttribute("role", "alert");
+
+    const text = document.createElement("p");
+    text.textContent =
+      `${shared.phone} already belongs to ${shared.holders.join(", ")}. ` +
+      "Texts to that number reach everyone who shares it. Nothing has been saved yet.";
+
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn btn-warning btn-sm me-2";
+    save.textContent = "Save Shared Number";
+    save.addEventListener("click", () => {
+      if (window.editVolunteerCache.contact) {
+        window.editVolunteerCache.contact.allowSharedPhone = shared.key;
+      }
+      finalizeBtn.click();
+    });
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "btn btn-outline-secondary btn-sm";
+    cancel.textContent = "Go Back";
+    cancel.addEventListener("click", () => {
+      box.remove();
+    });
+
+    box.append(text, save, cancel);
+    finalizeStatus.replaceChildren(box);
+  }
+
   if (finalizeBtn && finalizeStatus) {
     finalizeBtn.addEventListener("click", async () => {
       finalizeStatus.innerHTML = "";
@@ -727,36 +768,26 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const { assignment, ...coreCache } = window.editVolunteerCache;
 
-        const fetchPromises = [
-          fetch("/edit-volunteer/finalize", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF-Token": csrf,
-            },
-            body: JSON.stringify({ targetUserId, ...coreCache }),
-          }),
-        ];
+        const headers = {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        };
 
-        if (assignment) {
-          fetchPromises.push(
-            fetch("/edit-volunteer/assignment", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-Token": csrf,
-              },
-              body: JSON.stringify({ targetUserId, ...assignment }),
-            }),
-          );
-        }
-
-        const [res, assignRes] = await Promise.all(fetchPromises);
-
+        // Crews wait for this one (3.25.1): when the email or phone is
+        // refused, nothing at all is saved.
+        const res = await fetch("/edit-volunteer/finalize", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ targetUserId, ...coreCache }),
+        });
         const data = await res.json().catch(() => ({}));
-        const assignData = assignRes
-          ? await assignRes.json().catch(() => ({}))
-          : { success: true };
+
+        if (data.sharedPhone) {
+          askAboutSharedPhone(data.sharedPhone);
+          finalizeBtn.disabled = false;
+          finalizeBtn.textContent = "Finalize Changes";
+          return;
+        }
 
         if (!res.ok || !data.success) {
           finalizeStatus.innerHTML = `
@@ -767,6 +798,17 @@ document.addEventListener("DOMContentLoaded", () => {
           finalizeBtn.textContent = "Finalize Changes";
           return;
         }
+
+        const assignRes = assignment
+          ? await fetch("/edit-volunteer/assignment", {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ targetUserId, ...assignment }),
+            })
+          : null;
+        const assignData = assignRes
+          ? await assignRes.json().catch(() => ({}))
+          : { success: true };
 
         if (assignment && (!assignRes?.ok || !assignData.success)) {
           finalizeStatus.innerHTML = `

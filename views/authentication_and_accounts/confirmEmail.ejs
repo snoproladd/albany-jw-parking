@@ -1,0 +1,82 @@
+<%#
+    confirmEmail.ejs — confirm a new email address (3.25.1), from the link sent
+    to it. Rendered by GET and POST /confirm-email/:token
+    (routes/accountRoutes.js).
+
+    @param {"ask"|"done"|"taken"|"expired"|"sign-in"|"other-account"} state
+    @param {string} newEmail   Only for ask, done and taken.
+    @param {string} token
+    @param {string} csrfToken
+%>
+<%
+  const titles = {
+      'ask': 'Confirm Your New Email',
+      'done': 'Email Changed',
+      'taken': 'Email Already in Use',
+      'expired': 'This Link No Longer Works',
+      'sign-in': 'Sign In First',
+      'other-account': 'Signed In to Another Account',
+  };
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Confirm Your Email</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 d-flex justify-content-center align-items-center bg-body-tertiary entry-body">
+    <main class="container body-container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8 form-entry">
+
+          <section id="confirm-email" class="card shadow-lg entry-card">
+            <header class="card-header text-center">
+              <h1 class="text-center mb-1"><%= titles[state] %></h1>
+            </header>
+
+            <div class="card-body">
+              <% if (state === 'ask') { %>
+                <p>Use <strong><%= newEmail %></strong> to sign in and to get messages from now on?</p>
+                <form action="/confirm-email/<%= encodeURIComponent(token) %>" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <div class="d-flex flex-column flex-sm-row gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">Confirm</button>
+                    <a href="/my-account" class="btn btn-outline-secondary flex-fill">Keep the Old One</a>
+                  </div>
+                </form>
+              <% } else if (state === 'done') { %>
+                <p>Your email is now <strong><%= newEmail %></strong>. Use it the next time you sign in.</p>
+                <a href="/my-account" class="btn btn-primary w-100">Go to My Account</a>
+              <% } else if (state === 'taken') { %>
+                <p>Another account uses that address now, so yours wasn't changed.</p>
+                <a href="/my-account" class="btn btn-primary w-100">Go to My Account</a>
+              <% } else if (state === 'sign-in') { %>
+                <p>Sign in to your account as usual, with your old email. Then open the link in the email again.</p>
+                <a href="/login" class="btn btn-primary w-100">Sign In</a>
+              <% } else if (state === 'other-account') { %>
+                <p>This link is for a different account than the one signed in here. Sign out, sign in to the right one, then open the link again.</p>
+                <a href="/" class="btn btn-primary w-100">Go to Home</a>
+              <% } else { %>
+                <p>It's more than 24 hours old, or it was already used. To change your email, enter it again on My Account.</p>
+                <a href="/my-account" class="btn btn-primary w-100">Go to My Account</a>
+              <% } %>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>
