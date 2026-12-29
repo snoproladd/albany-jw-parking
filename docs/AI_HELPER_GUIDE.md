@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.31.1 (December 2026).
+Based on site version 3.31.2 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -745,6 +745,8 @@ actions complete here via the action detail modal.
 Dismissal is team-level (one overseer dismissing removes the note for everyone). A
 note can only be dismissed when it has no active action items. Each dismissed card
 shows who dismissed it and when — click **Restore** to return it to All Notes.
+The report shows notes written or changed since this convention year started;
+dismissing or restoring one doesn't change its year *(3.31.2)*.
 Resolved SMS messages appear in the lower section with their AI category badge.
 
 **Creating an action item:**

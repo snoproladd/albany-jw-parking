@@ -22,6 +22,17 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.31.2",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Last year's notes stay in last year",
+                text: "Dismissing or restoring an older note no longer brings it back among this year's notes. A note counts as this year's when its words were written or changed this year.",
+                for: ["notes.view"],
+            },
+        ],
+    },
+    {
         version: "3.31.1",
         date: "2026-12-29",
         items: [

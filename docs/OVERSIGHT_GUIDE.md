@@ -692,6 +692,8 @@ actions complete here via the action detail modal.
 Dismissal is team-level (one overseer dismissing removes the note for everyone). A
 note can only be dismissed when it has no active action items. Each dismissed card
 shows who dismissed it and when — click **Restore** to return it to All Notes.
+The report shows notes written or changed since this convention year started;
+dismissing or restoring one doesn't change its year *(3.31.2)*.
 Resolved SMS messages appear in the lower section with their AI category badge.
 
 **Creating an action item:**

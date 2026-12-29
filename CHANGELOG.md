@@ -3,6 +3,13 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.31.2] — 2026-12-29
+
+### Fixed
+- **Notes Report:** dismissing or restoring a note from an earlier year, or saving
+  an account page with the note unchanged, made it show among this year's notes.
+  `volunteer_notes.updated_at` now moves only when the words change. No migration.
+
 ## [3.31.1] — 2026-12-29
 
 ### Fixed
