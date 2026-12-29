@@ -3,6 +3,29 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.32.0] — 2026-12-29
+
+One copy runs the background jobs, so the app can run on two servers at once.
+Nothing changes with a single copy. No migration.
+
+### Added
+- **Jobs leader** (`lib/jobsLeader.js`): each running copy tries to hold a lock
+  in Valkey (`albanyjwparking:jobs-leader`, 45 s, renewed every 15 s). Only the
+  holder runs the shift alert scheduler, grant expiry and the maps sync. If it
+  stops, another copy takes over within 45 s; a clean shutdown hands over at
+  once. A copy that cannot renew for 45 s (Valkey unreachable) stops its jobs.
+  The log says `jobs leader: this copy` or `jobs leader: other copy`.
+- `/health` adds the header `X-Jobs-Leader: true|false`; the body is still `OK`.
+
+### Changed
+- Grant expiry can be stopped (it returns a handle), so the jobs move cleanly
+  between copies.
+- Shutdown stops this copy's jobs and releases the lock before the server
+  closes.
+
+Unchanged per copy: the volunteer cache refresh, the Twilio and email
+watchdogs, the rate-limit sweep.
+
 ## [3.31.3] — 2026-12-29
 
 ### Fixed

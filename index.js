@@ -84,6 +84,7 @@ import { getBaseUrl, resetSmsClient, resetMailTransporter } from "./lib/messagin
 import { describeOutbound } from "./lib/outbound.js";
 import { describeGoogleSignIn, isGoogleSignInOn } from "./lib/googleAuth.js";
 import { startAlertScheduler } from "./lib/alertScheduler.js";
+import { startJobsLeader } from "./lib/jobsLeader.js";
 import { startMapsSyncInterval } from "./lib/mapsSync.js";
 import { initRvTokenSecret, verifyRvToken } from "./lib/rvToken.js";
 import { initEmailChangeSecret } from "./lib/emailChange.js";
@@ -363,7 +364,7 @@ function startDbUpdate(loadFn, appInstance) {
  * Runs once a minute after start, then every hour. The timers are unref'd
  * so they don't hold up shutdown.
  *
- * @returns {void}
+ * @returns {{ stop: () => void }}
  */
 function startGrantExpiry() {
   const run = async () => {
@@ -376,8 +377,16 @@ function startGrantExpiry() {
       }
     }
   };
-  setTimeout(run, 60_000).unref();
-  setInterval(run, 60 * 60 * 1000).unref();
+  const first = setTimeout(run, 60_000);
+  first.unref();
+  const hourly = setInterval(run, 60 * 60 * 1000);
+  hourly.unref();
+  return {
+    stop() {
+      clearTimeout(first);
+      clearInterval(hourly);
+    },
+  };
 }
 
 /**
@@ -520,6 +529,20 @@ let alertScheduler = null;
 /** @type {ReturnType<typeof startMapsSyncInterval> | null} */
 let mapsSyncHandle = null;
 
+/** @type {ReturnType<typeof startGrantExpiry> | null} */
+let grantExpiryHandle = null;
+
+/**
+ * Valkey client shared by the session store and the jobs-leader lock
+ * (3.32.0). Null outside production (no Valkey): this copy then always
+ * runs the background jobs.
+ * @type {import("redis").RedisClientType | null}
+ */
+let valkeyClient = null;
+
+/** @type {ReturnType<typeof startJobsLeader> | null} */
+let jobsLeader = null;
+
 (async () => {
   try {
     log(describeOutbound());
@@ -580,6 +603,7 @@ let mapsSyncHandle = null;
 
       await redisClient.connect();
       log("Redis client connected.");
+      valkeyClient = redisClient;
 
       sessionOptions.store = new RedisStore({
         client: redisClient,
@@ -1894,7 +1918,12 @@ app.use(
       res.render("terms");
     });
 
-    app.get("/health", publicRoute("health check"), (req, res) => res.send("OK"));
+    // The body stays exactly "OK" (deploy.sh and the load balancer check it);
+    // X-Jobs-Leader says whether this copy runs the background jobs (3.32.0).
+    app.get("/health", publicRoute("health check"), (req, res) => {
+      res.set("X-Jobs-Leader", jobsLeader?.isLeader() ? "true" : "false");
+      res.send("OK");
+    });
 
     app.use((req, res) => {
       if (wantsJson(req)) {
@@ -2029,33 +2058,57 @@ app.use(
     // (Parking); their timers keep it. They move to one run per active
     // department together with row-level security (phase 2c) — looping now,
     // while queries aren't filtered by department, would repeat every send.
-    alertScheduler = runAsDepartment(DEFAULT_DEPARTMENT_ID, () => startAlertScheduler({
-      accountSid: config.TWILIO_ACCOUNT_SID,
-      authToken: config.TWILIO_AUTH_TOKEN,
-      messagingSid: config.TWILIO_MSG_SID,
-      logError,
-    }));
-    log("Shift alert scheduler started.");
+    //
+    // 3.32.0: with two copies of the app (two app VMs behind the load
+    // balancer), only the copy holding the jobs-leader lock in Valkey runs
+    // them; the other takes over within 45 s if the leader stops.
+    const startBackgroundJobs = () => {
+      alertScheduler = runAsDepartment(DEFAULT_DEPARTMENT_ID, () => startAlertScheduler({
+        accountSid: config.TWILIO_ACCOUNT_SID,
+        authToken: config.TWILIO_AUTH_TOKEN,
+        messagingSid: config.TWILIO_MSG_SID,
+        logError,
+      }));
+      log("Shift alert scheduler started.");
 
-    startGrantExpiry();
-    log("Grant expiry job started.");
+      grantExpiryHandle = startGrantExpiry();
+      log("Grant expiry job started.");
 
-    mapsSyncHandle = runAsDepartment(DEFAULT_DEPARTMENT_ID, () => startMapsSyncInterval({
-      graphConfig: {
-        tenantId: config.GRAPH_TENANT_ID,
-        clientId: config.GRAPH_CLIENT_ID,
-        clientSecret: config.GRAPH_CLIENT_SECRET,
-        driveUser:
-          config.GRAPH_DRIVE_USER ||
-          "jladd@jakeofalltradespropertyserv.onmicrosoft.com",
-        // Read at publish time: "{year}" follows the active convention year.
-        get folderPath() {
-          return distributionFolderPath(config.GRAPH_FOLDER_PATH);
+      mapsSyncHandle = runAsDepartment(DEFAULT_DEPARTMENT_ID, () => startMapsSyncInterval({
+        graphConfig: {
+          tenantId: config.GRAPH_TENANT_ID,
+          clientId: config.GRAPH_CLIENT_ID,
+          clientSecret: config.GRAPH_CLIENT_SECRET,
+          driveUser:
+            config.GRAPH_DRIVE_USER ||
+            "jladd@jakeofalltradespropertyserv.onmicrosoft.com",
+          // Read at publish time: "{year}" follows the active convention year.
+          get folderPath() {
+            return distributionFolderPath(config.GRAPH_FOLDER_PATH);
+          },
         },
-      },
-      intervalMs: 30 * 60 * 1000,
-    }));
-    log("Maps sync interval started.");
+        intervalMs: 30 * 60 * 1000,
+      }));
+      log("Maps sync interval started.");
+    };
+
+    const stopBackgroundJobs = () => {
+      if (alertScheduler) alertScheduler.stop();
+      if (grantExpiryHandle) grantExpiryHandle.stop();
+      if (mapsSyncHandle) mapsSyncHandle.stop();
+      alertScheduler = null;
+      grantExpiryHandle = null;
+      mapsSyncHandle = null;
+      log("Background jobs stopped.");
+    };
+
+    jobsLeader = startJobsLeader({
+      client: valkeyClient,
+      onAcquire: startBackgroundJobs,
+      onLose: stopBackgroundJobs,
+      log,
+      logError,
+    });
   } catch (err) {
     logError("Failed to start server:", err);
     // eslint-disable-next-line no-process-exit
@@ -2063,16 +2116,18 @@ app.use(
   }
 })();
 
-// Graceful shutdown
-process.on("SIGINT", () => {
+// Graceful shutdown: stop this copy's jobs and hand the jobs-leader lock
+// to the other copy at once (3.32.0), then stop serving.
+async function shutdown() {
   stopDbUpdate();
-  if (alertScheduler) alertScheduler.stop();
-  if (mapsSyncHandle) mapsSyncHandle.stop();
+  if (jobsLeader) {
+    await jobsLeader.stop();
+  } else {
+    if (alertScheduler) alertScheduler.stop();
+    if (grantExpiryHandle) grantExpiryHandle.stop();
+    if (mapsSyncHandle) mapsSyncHandle.stop();
+  }
   server.close(() => process.exit(0));
-});
-process.on("SIGTERM", () => {
-  stopDbUpdate();
-  if (alertScheduler) alertScheduler.stop();
-  if (mapsSyncHandle) mapsSyncHandle.stop();
-  server.close(() => process.exit(0));
-});
+}
+process.on("SIGINT", () => { shutdown(); });
+process.on("SIGTERM", () => { shutdown(); });
