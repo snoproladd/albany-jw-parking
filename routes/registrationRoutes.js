@@ -1,5 +1,6 @@
 // routes/registrationRoutes.js
 import express from "express";
+import { tidyCongregation } from "../lib/congregations.js";
 import { publicRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import { getBrand } from "../lib/branding.js";
@@ -799,7 +800,9 @@ export function createRegistrationRouter(deps) {
           // (Optional: instead of .send, you could re-render the form with an error)
         }
 
-        congregationValue = congregationTrimmed;
+        const tidied = await tidyCongregation(congregationTrimmed);
+        if (!tidied.value) return res.errorPage(400, getBrand().text(tidied.error || "Congregation selection is required."));
+        congregationValue = tidied.value;
       } else {
         // Visiting congregation path
         const city = (congregationOtherCity || "").trim();

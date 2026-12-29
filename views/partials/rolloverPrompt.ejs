@@ -86,8 +86,8 @@
         <p class="mb-1 fw-semibold">Who keeps their access in <%= _rp.nextYear %>?</p>
         <p class="text-muted small mb-3">
           Everyone goes back to their department's Volunteer position and loses individual
-          permissions, except what you tick here. Only Overseer and above are listed;
-          department admins start ticked. Untick anyone who is no longer serving.
+          permissions. Nobody is ticked: tick only what someone should keep. Overseers and above
+          are listed. Convention admins stay convention admins.
           <span id="rolloverCountingNote"></span>
         </p>
         <div id="rolloverAccessList" class="rollover-access" aria-live="polite">
@@ -103,6 +103,8 @@
           <li>All volunteers will be marked inactive for <%= _rp.nextYear %>. Their
               <%= _rp.activeYear %> status and recruitment responses are kept.</li>
           <li id="rolloverConfirmCarry"></li>
+          <li><%= bt('The congregation list is cleared, and a new one has to be put in. Last year\'s can be brought back.') %></li>
+          <li>Everyone is asked to check their details at their next sign-in.</li>
           <li id="rolloverConfirmAccess"></li>
         </ul>
         <h3 class="h6 fw-semibold mb-2">New convention days</h3>

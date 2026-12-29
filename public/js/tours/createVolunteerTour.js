@@ -85,7 +85,7 @@ function buildCreateVolunteerTour() {
     steps.push({
         id: "cv-phone",
         title: "Phone validation",
-        text: "The field auto-formats as you type into <strong>(555) 555-5555</strong>, and once you've entered 10 digits it's validated live against Twilio Lookup — confirming it's a real, reachable number before you can submit.",
+        text: "The field auto-formats as you type into <strong>(555) 555-5555</strong>, and once you've entered 10 digits it's validated live against Twilio Lookup — confirming it's a real, reachable number before you can submit. If someone else has the number, you'll see who and can create the account anyway; an email address can't be shared.",
         attachTo: { element: "#phone", on: "bottom" },
         buttons: null,
     });
@@ -101,7 +101,7 @@ function buildCreateVolunteerTour() {
     steps.push({
         id: "cv-congregation",
         title: bt("Congregation"),
-        text: bt("Pick from local Albany-area congregations, choose <strong>Not known</strong> if the volunteer will update it themselves later, or <strong>Not assigned</strong> for a visiting volunteer from elsewhere."),
+        text: bt("Pick from local Albany-area congregations, choose <strong>Not known</strong> if the volunteer will update it themselves later, or <strong>Not assigned</strong> for a visiting volunteer from elsewhere. Until this year's list is ready, type the name and state in the boxes below it."),
         attachTo: { element: "#congSelect", on: "bottom" },
         buttons: null,
     });

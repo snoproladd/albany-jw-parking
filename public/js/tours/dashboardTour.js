@@ -1,0 +1,88 @@
+/**
+ * @fileoverview dashboardTour.js
+ * Shepherd.js tour for the signed-in home page (/, 3.27.0). Steps for parts
+ * only some people have appear when that part is on the page.
+ *
+ * @module dashboardTour
+ */
+
+import {
+    createTour,
+    navButtons,
+    startButtons,
+    finishButtons,
+    registerTour,
+} from "./tourBase.js";
+
+/**
+ * Builds and returns the dashboard tour.
+ *
+ * @returns {Shepherd.Tour}
+ */
+function buildDashboardTour() {
+    const tour = createTour();
+    const shifts = document.getElementById("dbShiftsBody")?.closest(".card");
+
+    const steps = [
+        {
+            id: "db-welcome",
+            title: "Your Dashboard",
+            text: "What you need day to day: your shifts and, if you help with oversight, what is waiting on you. Everything else is in the menu at the top.",
+        },
+        {
+            id: "db-decently",
+            title: "Volunteers waiting on you",
+            text: "Shows when someone new has asked to serve, or people you approved are ready to send to Decently. <strong>Review</strong> opens Recruits and <strong>Export</strong> makes the Decently file. It goes away when nothing is waiting.",
+            attachTo: { element: "#dbDecentlyToDo", on: "bottom" },
+        },
+        {
+            id: "db-shifts",
+            title: "Your shifts",
+            text: "The day's shifts, with who leads them and who is before and after you. Use the arrows to change the day.",
+            attachTo: { element: shifts, on: "top" },
+        },
+        {
+            id: "db-accounts",
+            title: "Accounts to finish",
+            text: "People who still have to finish their account before they can be scheduled.",
+            attachTo: { element: "#dbAccountsCard", on: "top" },
+        },
+        {
+            id: "db-tour",
+            title: "Tours",
+            text: "Most pages have a tour. This button starts it whenever you need it.",
+            attachTo: { element: "#tourTriggerBtn", on: "bottom" },
+        },
+    ].filter(({ attachTo }) => {
+        if (!attachTo) return true;
+        const el = typeof attachTo.element === "string" ? document.querySelector(attachTo.element) : attachTo.element;
+        return !!el && el.getClientRects().length > 0;
+    });
+
+    steps.forEach((step, i) => {
+        tour.addStep({
+            ...step,
+            buttons: i === 0
+                ? startButtons(tour)
+                : i === steps.length - 1
+                    ? finishButtons(tour)
+                    : navButtons(tour),
+        });
+    });
+
+    return tour;
+}
+
+/**
+ * Attaches the tour to #tourTriggerBtn on the dashboard.
+ *
+ * @returns {void}
+ */
+export function initDashboardTour() {
+    const btn = document.getElementById("tourTriggerBtn");
+    if (!btn) return;
+    btn.addEventListener("click", () => buildDashboardTour().start());
+    registerTour("dashboard", buildDashboardTour);
+}
+
+initDashboardTour();

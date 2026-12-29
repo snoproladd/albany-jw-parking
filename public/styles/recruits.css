@@ -231,3 +231,8 @@
 .rc-step-chip-lock {
     font-size: 0.7rem;
 }
+
+/* "Only show people who haven't checked their details" (3.27.0). */
+.card-body:has(> .form-check > #rcUncheckedOnly:checked) .rc-row:not(.rc-row--unchecked) {
+    display: none;
+}

@@ -156,6 +156,57 @@
         box.disabled = false;
     });
 
+    // ── A new list every year (3.27.0) ───────────────────────────────────
+
+    /**
+     * Send something from a button, then reload with the answer.
+     *
+     * @param {HTMLButtonElement} button
+     * @param {string} action
+     * @param {object} body
+     * @returns {Promise<void>}
+     */
+    async function sendFrom(button, action, body) {
+        button.disabled = true;
+        try {
+            const data = await send(action, body);
+            reloadWith(data.message || "Saved.");
+        } catch (err) {
+            showStatus(err.message);
+            button.disabled = false;
+        }
+    }
+
+    byId("cgPending")?.addEventListener("click", (ev) => {
+        const button = ev.target.closest("[data-ready]");
+        if (button) sendFrom(button, "ready", { useLast: button.dataset.ready === "last" });
+    });
+
+    byId("cgNewList")?.addEventListener("click", () => {
+        bootstrap.Modal.getOrCreateInstance(byId("cgNewListModal")).show();
+    });
+    byId("cgNewListYes").addEventListener("click", (ev) => {
+        bootstrap.Modal.getOrCreateInstance(byId("cgNewListModal")).hide();
+        sendFrom(ev.currentTarget, "new-list", {});
+    });
+
+    byId("cgUnmatched")?.addEventListener("click", (ev) => {
+        const button = ev.target.closest("button[data-action]");
+        if (!button) return;
+        const group = button.closest("[data-label]");
+        const { label } = group.dataset;
+        if (button.dataset.action === "move") {
+            sendFrom(button, "move", { label, to: group.querySelector("select").value });
+            return;
+        }
+        const at = label.lastIndexOf(",");
+        const listed = button.dataset.listed === "yes";
+        const name = at < 0 ? label : label.slice(0, at);
+        const state = at < 0 ? "" : label.slice(at + 1).trim();
+        if (listed) sendFrom(button, "attending", { name, state, attending: true });
+        else sendFrom(button, "add", { name, state });
+    });
+
     // ── Edit and delete ──────────────────────────────────────────────────
 
     const modalEl = byId("cgModal");

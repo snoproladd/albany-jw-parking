@@ -12,7 +12,7 @@
  *   3. Continue → "Who keeps their access?" (phase 3d-7f): loaded from
  *      GET /api/convention-year/rollover-access; per department, people in
  *      Overseer-or-above positions with a checkbox for each position and
- *      individual grant (department admins ticked). Everything else resets.
+ *      individual grant, none ticked. Everything else resets.
  *   4. Continue → confirmation step, which lists each new date with the
  *      current-year day it will copy from (matched by days before the last
  *      convention day, the same rule the server uses).
@@ -93,8 +93,7 @@
          * Carry-over candidates, loaded once on reaching the access step.
          * @type {{ departments: Array<{ id: number, name: string, people: Array<{ volunteerId: number,
          *          name: string, isDepartmentAdmin: boolean, items: Array<{ type: "position"|"grant",
-         *          positionId?: number, key?: string, label: string, tier: number|null,
-         *          keepByDefault: boolean }> }> }>, countingAccounts: number } | null}
+         *          positionId?: number, key?: string, label: string, tier: number|null }> }> }>, countingAccounts: number } | null}
          */
         let access = null;
 
@@ -287,7 +286,6 @@
                         box.type = "checkbox";
                         box.className = "form-check-input";
                         box.id = id;
-                        box.checked = item.keepByDefault;
                         box.dataset.type = item.type;
                         box.dataset.volunteerId = String(person.volunteerId);
                         box.dataset.departmentId = String(dept.id);
@@ -524,10 +522,13 @@
 
             const { keepPositions, keepGrants } = collectKeep();
             const keptPeople = new Set(keepPositions.map((k) => k.volunteerId)).size;
+            const kept = keepPositions.length || keepGrants.length
+                ? `, except ${keepPositions.length} position(s) for ${keptPeople} ${keptPeople === 1 ? "person" : "people"} ` +
+                  `and ${keepGrants.length} individual permission(s) you chose to keep`
+                : "";
             els.confirmAccess.textContent =
-                `Positions and individual permissions reset to Volunteer, except ${keepPositions.length} ` +
-                `position(s) for ${keptPeople} ${keptPeople === 1 ? "person" : "people"} and ${keepGrants.length} ` +
-                "individual permission(s) you chose to keep. Oversight structure names are cleared." +
+                `Everyone's positions and individual permissions are removed${kept}. ` +
+                "Convention admins stay convention admins. Oversight structure names are cleared." +
                 (access?.countingAccounts ? ` ${access.countingAccounts} counting account(s) archived.` : "");
 
             const withStructure = els.carryStructure.checked;
@@ -580,6 +581,7 @@
             if (n(s.rendezvousCopied)) lines.push(`${n(s.rendezvousCopied)} rendezvous point(s) copied`);
             if (n(s.alertSchedulesCopied)) lines.push(`${n(s.alertSchedulesCopied)} shift alert schedule(s) copied with dates moved`);
             if (n(s.signsReset)) lines.push(`${n(s.signsReset)} sign attachment(s) reset to planned`);
+            lines.push(`Congregation list cleared (${n(s.congregationsCleared)}) — put in the ${nextYear} list on the Congregations page`);
             lines.push(`Access: ${n(s.peopleReset)} people reset to Volunteer; ${n(s.positionsKept)} position(s) and ` +
                 `${n(s.grantsKept)} individual permission(s) kept; ${n(s.grantsRemoved)} permission(s) removed`);
             if (n(s.countingArchived)) lines.push(`${n(s.countingArchived)} counting account(s) archived`);

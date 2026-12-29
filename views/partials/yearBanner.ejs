@@ -6,9 +6,12 @@
     browser. The server refuses them anyway (closedYearGuard.js).
   - Stale-year notice: signed-in users who are not convention admins,
     on or after September 1 until a convention admin starts the next year.
+  - Congregation list (3.27.0): convention admins, until the year's list is in.
 %>
 <% const _ys = typeof yearState !== 'undefined' ? yearState : null; %>
-<% if (_ys && (_ys.isPastYear || _ys.showStaleBanner)) { %>
+<% const _cl = locals.congregationListPending && _ys && _ys.activeYear && typeof can === 'function'
+       && can('convention.manageCongregations') && currentPath !== '/oversight/tools/congregations'; %>
+<% if ((_ys && (_ys.isPastYear || _ys.showStaleBanner)) || _cl) { %>
 <link rel="stylesheet" href="/styles/conventionYear.css" />
 <% } %>
 <% if (_ys && _ys.isPastYear) { %>
@@ -28,5 +31,12 @@
     The site may not be set up for the <%= _ys.nextYear %> convention yet.
     If something looks out of date, contact an administrator.
   </span>
+</div>
+<% } %>
+<% if (_cl) { %>
+<div class="year-banner year-banner-stale" role="status">
+  <i class="fa-solid fa-people-roof me-2" aria-hidden="true"></i>
+  <span><%= bt(`The ${_ys.activeYear} congregation list hasn't been set.`) %></span>
+  <a class="year-banner-link ms-2" href="/oversight/tools/congregations">Set it now</a>
 </div>
 <% } %>

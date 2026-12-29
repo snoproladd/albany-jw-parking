@@ -127,6 +127,16 @@
                                     <button type="button" class="btn btn-outline-secondary gender-filter-btn" data-filter-gender="male">Male</button>
                                     <button type="button" class="btn btn-outline-secondary gender-filter-btn" data-filter-gender="female">Female</button>
                                   </div>
+                                  <%# Yearly details check (3.27.0) %>
+                                  <% const detailsYear = (typeof yearState !== 'undefined' && yearState.activeYear) || null; %>
+                                  <% if (detailsYear) { %>
+                                    <div class="form-check mb-0 ms-1">
+                                      <input class="form-check-input" type="checkbox" id="uncheckedOnlyChk" />
+                                      <label class="form-check-label small" for="uncheckedOnlyChk">
+                                        Not checked for <%= detailsYear %>
+                                      </label>
+                                    </div>
+                                  <% } %>
                                   <%# Deleted checkbox — round-trips to server %>
                                   <% if (canDelete) { %>
                                     <div class="form-check mb-0 ms-1">
@@ -147,6 +157,7 @@
                                     data-active="<%= v.active ? 'true' : 'false' %>"
                                     data-status="<%= v.registration_status %>"
                                     data-gender="<%= v.gender || '' %>"
+                                    data-unchecked="<%= detailsYear && v.registration_status === 'completed' && (v.detailsCheckedYear || 0) < detailsYear ? 'true' : 'false' %>"
                                     <%= targetUser && targetUser.id === v.id ? 'selected' : '' %>>
                                     <%= v.lastName %>, <%= v.firstName %><%= v.suffix ? ' ' + v.suffix : '' %><%= !v.active ? ' (inactive)' : '' %><%= v.registration_status === 'deleted' ? ' 🗑 deleted' : '' %>
                                   </option>
@@ -164,6 +175,20 @@
 
 
                                 <input type="hidden" id="targetUserId" value="<%= targetUser ? targetUser.id : '' %>" />
+                                <% if (detailsYear && targetUser.registration_status === 'completed') { %>
+                                  <div class="d-flex flex-wrap align-items-center gap-2 small mb-2" id="detailsCheckLine">
+                                    <% if ((targetUser.details_checked_year || 0) < detailsYear) { %>
+                                      <span class="badge text-bg-warning">Not checked for <%= detailsYear %></span>
+                                      <span>They'll be asked to check their details at their next sign-in.</span>
+                                      <% if (typeof can === 'function' && can('volunteers.edit')) { %>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="detailsCheckedBtn">They told me it's right</button>
+                                      <% } %>
+                                      <span id="detailsCheckedStatus" class="small" role="status"></span>
+                                    <% } else { %>
+                                      <span class="text-muted">Details checked for <%= detailsYear %><% if (targetUser.details_checked_at) { %> on <%- momentTag(targetUser.details_checked_at, 'date') %><% } %>.</span>
+                                    <% } %>
+                                  </div>
+                                <% } %>
                                 <small id="volunteerSelectHint" class="text-muted">
                                   Finish editing the current volunteer before switching.
                                 </small>
@@ -575,6 +600,7 @@
                                               </option>
                                               <% }) %>
                                           </select>
+                                          <%- include('../partials/congregationTyped', { current: targetUser.assignedToConv ? targetUser.congregation : '' }) %>
                                         </div>
 
                                         <!-- Visiting congregation -->
@@ -935,6 +961,7 @@
     <script src="/js/mobileDropdownSafety.js" defer></script>
     <script src="/js/dobPicker.js" defer></script>
     <script src="/js/editRestore.js" defer></script>
+    <script src="/js/congregationTyped.js" defer></script>
     <script src="/js/volunteerAccountOversight.js" defer></script>
     <script src="/js/privilegeEnforcer.js" defer></script>
     <script src="/js/email-validation.js" defer></script>

@@ -70,6 +70,8 @@ import { accountUpgradeRouter } from "./routes/accountUpgradeRoutes.js";
 import { recruitsRouter } from "./routes/recruitsRoutes.js";
 import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { congregationRouter } from "./routes/congregationRoutes.js";
+import { detailsCheckRouter } from "./routes/detailsCheckRoutes.js";
+import { needsDetailsCheck } from "./lib/detailsCheck.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -87,6 +89,7 @@ import {
 import { getActiveYear, distributionFolderPath } from "./lib/conventionYear.js";
 import { getConventionTimeZone, conventionToday, momentTag, zonedParts } from "./lib/conventionTime.js";
 import { conventionYearStateMiddleware } from "./middleware/conventionYearState.js";
+import { detailsCheckMiddleware } from "./middleware/detailsCheck.js";
 import { closedYearGuard } from "./middleware/closedYearGuard.js";
 import { errorPageMiddleware, wantsJson } from "./middleware/errorPage.js";
 import { conventionYearRouter } from "./routes/conventionYearRoutes.js";
@@ -708,6 +711,9 @@ let mapsSyncHandle = null;
     // Closed convention years are read-only: refuse writes to their records.
     app.use(closedYearGuard);
 
+    // Once a year, everyone checks their details before anything else (3.27.0).
+    app.use(detailsCheckMiddleware);
+
     const csrfProtection = csurf({ cookie: true });
 
     /**
@@ -794,6 +800,7 @@ let mapsSyncHandle = null;
         allDays: [],
         currentDayIndex: 0,
         canViewOversightWidgets: false,
+        decentlyToDo: null,
       };
 
       if (!req.session.userId) {
@@ -802,7 +809,7 @@ let mapsSyncHandle = null;
 
       try {
         const year = await getActiveYear();
-        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews] =
+        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews, decentlyToDo] =
           await Promise.all([
             db.getOwnVolunteerRecord(req.session.userId),
             db.getVolunteerDashboardDay(year),
@@ -813,6 +820,16 @@ let mapsSyncHandle = null;
               logError("Home dashboard crews error:", err);
               return null;
             }),
+            // Volunteers to review and to send (3.27.0), for those who run
+            // Decently; a failure just hides the notice.
+            res.locals.can("decently.run")
+              ? db.isRequestChainYear(year)
+                .then((chain) => (chain ? db.getDecentlyToDo(year) : null))
+                .catch((err) => {
+                  logError("Home dashboard Decently error:", err);
+                  return null;
+                })
+              : null,
           ]);
 
         let shifts = [];
@@ -856,6 +873,7 @@ let mapsSyncHandle = null;
           allDays,
           currentDayIndex: currentDayIndex >= 0 ? currentDayIndex : 0,
           canViewOversightWidgets,
+          decentlyToDo,
         });
       } catch (err) {
         logError("Home dashboard error:", err);
@@ -1049,6 +1067,7 @@ app.use("/", accountUpgradeRouter({ csrfProtection, logError, senders: accountSe
 app.use("/", recruitsRouter({ csrfProtection, logError }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", congregationRouter({ csrfProtection, logError }));
+app.use("/", detailsCheckRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
 app.use(
@@ -1363,6 +1382,15 @@ app.use(
           staleText,
           // 3.14.0: Standard account + Yes/Maybe while basic accounts are off.
           account: { needsUpgrade: await needsAccountUpgrade(invitation) },
+          // 3.27.0: the yearly details check, next after a Yes. null hides it.
+          detailsYear: invitation.response === "yes"
+            ? await getActiveYear()
+              .then(async (year) => ((await needsDetailsCheck(invitation.volunteer_id, year)) ? year : null))
+              .catch((err) => {
+                logError("invite/respond details check error:", err);
+                return null;
+              })
+            : null,
         });
       } catch (err) {
         logError("invite/respond GET error:", err);

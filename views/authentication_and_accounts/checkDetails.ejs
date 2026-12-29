@@ -1,0 +1,124 @@
+<%#
+    checkDetails.ejs — the yearly details check (3.27.0). Rendered by
+    routes/detailsCheckRoutes.js; people are sent here by
+    middleware/detailsCheck.js until they confirm.
+
+    @param {object}   person              Their own volunteer record.
+    @param {string[]} congregations       The ones attending, "Name, State".
+    @param {boolean}  chooseCongregation  They have none, or theirs isn't attending.
+    @param {number}   year
+    @param {string|null} error
+    @param {string}   csrfToken
+%>
+<%
+  const STAMINA = ['Poor', 'Fair', 'Average', 'Good', 'Excellent'];
+  const PRIVILEGES = [
+      ['auxPioneer', 'Auxiliary Pioneer'], ['regPioneer', 'Regular Pioneer'],
+      ['specPioneer', 'Special Pioneer / Missionary'], ['minServ', 'Ministerial Servant'],
+      ['elder', 'Elder'], ['sfs', 'Special Full-Time Service'],
+  ];
+  const born = person.dobirth ? new Date(person.dobirth) : null;
+  const held = PRIVILEGES.filter(([key]) => person[key]).map(([, label]) => bt(label));
+  /** Groups of [label, value]; an empty value shows as "Not given". */
+  const groups = [
+      ['Contact', [
+          ['Name', [person.firstName, person.lastName, person.suffix].filter(Boolean).join(' ')],
+          ['Email', person.email],
+          ['Phone', person.phone],
+          ['Text messages', person.smsCapable ? 'Yes' : 'No'],
+      ]],
+      ['Personal', [
+          ['Date of birth', born && !Number.isNaN(born.valueOf())
+              ? born.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }) : ''],
+          ['Gender', person.gender ? person.gender[0].toUpperCase() + person.gender.slice(1) : ''],
+          ['Stamina', person.stamina ? `${person.stamina} - ${STAMINA[person.stamina - 1] || ''}` : ''],
+      ]],
+      [bt('Congregation'), [
+          [bt('Congregation'), person.congregation],
+          ['Assigned to this convention', person.assignedToConv ? 'Yes' : 'No'],
+          ['Attending another session', person.attendExtra ? 'Yes' : 'No'],
+      ]],
+      [bt('Spiritual Info'), [[bt('Privileges'), held.join(', ') || 'None']]],
+  ];
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Check Your Details</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/checkDetails.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+    <%- include('../partials/header') %>
+
+    <main class="container py-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+          <section class="card shadow-lg bt-card-wide">
+            <header class="card-header text-center">
+              <h1 class="h2 my-2">Check Your Details for <%= year %></h1>
+              <p class="mb-0">We ask once a year. Are these still right?</p>
+            </header>
+
+            <div class="card-body">
+              <% if (error) { %>
+                <div class="alert alert-danger" role="alert"><%= bt(error) %></div>
+              <% } %>
+
+              <% groups.forEach(([title, rows]) => { %>
+                <h2 class="h6 mb-1"><%= title %></h2>
+                <dl class="cd-list">
+                  <% rows.forEach(([label, value]) => { %>
+                    <div>
+                      <dt><%= label %></dt>
+                      <dd><% if (value) { %><%= value %><% } else { %><span class="text-muted">Not given</span><% } %></dd>
+                    </div>
+                  <% }) %>
+                </dl>
+              <% }) %>
+
+              <form action="/check-details" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <% if (chooseCongregation) { %>
+                  <div class="alert alert-warning">
+                    <label for="cdCongregation" class="form-label fw-semibold">
+                      <%= bt(person.congregation
+                          ? "Your congregation isn't on this year's list. Please choose it again."
+                          : 'Please tell us your congregation.') %>
+                    </label>
+                    <select id="cdCongregation" name="congregation" class="form-select">
+                      <option value=""><%= bt('Select congregation...') %></option>
+                      <% congregations.forEach((c) => { %><option value="<%= c %>"><%= c %></option><% }) %>
+                    </select>
+                    <%- include('../partials/congregationTyped', { current: person.congregation || '' }) %>
+                    <p class="small mb-0 mt-2">
+                      <%= bt("Visiting from a congregation that isn't assigned to this convention? Use Change Something.") %>
+                    </p>
+                  </div>
+                <% } %>
+                <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+                  <button type="submit" class="btn btn-primary flex-fill">Everything's Right</button>
+                  <a href="/my-account" class="btn btn-outline-secondary flex-fill">Change Something</a>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/congregationTyped.js" defer></script>
+    <script type="module" src="/js/tours/checkDetailsTour.js"></script>
+  </body>
+</html>

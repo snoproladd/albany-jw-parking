@@ -21,3 +21,14 @@
 #cgTable tr[data-attending="no"] > :not(:last-child) {
     color: var(--bs-secondary-color);
 }
+
+/* Volunteers whose congregation isn't attending (3.27.0). */
+.cg-unmatched {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}

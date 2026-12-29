@@ -382,6 +382,7 @@
                               <% } %>
 
                             </select>
+                            <%- include('../partials/congregationTyped', { current: volunteer.assignedToConv ? volunteer.congregation : '' }) %>
                           </div>
 
                           <!-- Visiting -->
@@ -699,6 +700,7 @@
     <!-- Scripts -->
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <script src="/js/mobileDropdownSafety.js" defer></script>
+    <script src="/js/congregationTyped.js" nonce="<%= nonce %>" defer></script>
     <script src="/js/formSummary.js" nonce="<%= nonce %>" defer></script>
     <script src="/js/formListeners.js" defer></script>
     <script src="/js/privilegeEnforcer.js" defer></script>

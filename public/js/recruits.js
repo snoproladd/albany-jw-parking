@@ -368,10 +368,13 @@
      */
     function row(r, detail, actions, extras = []) {
         const li = el("li", ["rc-row"]);
+        // Haven't checked their details this year (3.27.0). Pool people carry no answer.
+        if (r.detailsChecked === false) li.classList.add("rc-row--unchecked");
         const main = el("div", ["rc-row-main"]);
         main.append(el("span", ["rc-name"], personName(r)));
         if (detail) main.append(el("span", ["rc-detail"], detail));
         extras.forEach((x) => main.append(x));
+        if (r.detailsChecked === false) main.append(flag(`Not checked for ${data.year}`, "warn"));
         li.append(main);
         const side = el("div", ["rc-row-actions"]);
         actions.forEach((a) => side.append(a));

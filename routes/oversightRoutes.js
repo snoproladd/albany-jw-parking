@@ -1,6 +1,7 @@
 // routes/oversightRoutes.js
 
 import express from "express";
+import { tidyCongregation } from "../lib/congregations.js";
 import { publicRoute, signedInRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import sql from "mssql";
@@ -1015,6 +1016,12 @@ export function oversightRouter({
       try {
         const promises = [];
 
+        if (payload.congregation?.congAssigned === "yes") {
+          const typed = await tidyCongregation(payload.congregation.congregation);
+          if (typed.error) return res.status(400).json({ success: false, message: typed.error });
+          payload.congregation.congregation = typed.value;
+        }
+
         // An email or phone number someone else has (3.25.1), checked before
         // anything is saved. An email is always refused. A phone number may be
         // shared once the editor has seen whose it is and sent it again with
@@ -1483,6 +1490,9 @@ export function oversightRouter({
         return redirectError("Please enter a valid email address.");
 
       try {
+        const typed = congAssigned === "yes" ? await tidyCongregation(congregation) : { value: null, error: null };
+        if (typed.error) return res.json({ success: false, error: typed.error });
+
         // An email address is never shared (3.25.1): "Create New Anyway" only
         // goes past a matching name or phone number.
         const conflicts = await findContactConflicts({ email, phone });
@@ -1520,7 +1530,7 @@ export function oversightRouter({
             email: email.trim().toLowerCase(),
             phone: phone.trim(),
             congAssigned: congAssigned || "unknown",
-            congregation: congregation?.trim() || null,
+            congregation: typed.value,
             congregationOtherCity: congregationOtherCity?.trim() || null,
             congregationOtherState: congregationOtherState?.trim() || null,
             congregationOtherLang: congregationOtherLang?.trim() || null,

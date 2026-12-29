@@ -1,0 +1,34 @@
+<%#
+    congregationTyped.ejs — typing a congregation while this year's list isn't
+    in yet (3.27.0). Draws nothing once it is. Goes right after the <select>
+    it fills in; behavior in public/js/congregationTyped.js, which the page
+    loads.
+
+    @param {string} current   "Name, State" they have now, or ''.
+    @param {string} [prefix]  In front of the select's values. With one, the
+                              select stays on the page, for its other choices.
+%>
+<% if (locals.congregationListPending) { %>
+  <%
+    const _typed = String(current || '');
+    const _at = _typed.lastIndexOf(',');
+    const _prefix = locals.prefix || '';
+  %>
+  <div class="mt-2" data-congregation-typed data-prefix="<%= _prefix %>">
+    <p class="form-text mt-0 mb-2">
+      <%= bt("This year's congregation list isn't ready yet. Please type the name and state instead.") %>
+    </p>
+    <div class="row g-2">
+      <div class="col-8">
+        <label class="form-label small" for="congregationTypedName"><%= bt('Congregation name') %></label>
+        <input type="text" class="form-control" id="congregationTypedName" data-typed="name" maxlength="50"
+          autocomplete="off" value="<%= _at < 0 ? _typed : _typed.slice(0, _at) %>" />
+      </div>
+      <div class="col-4">
+        <label class="form-label small" for="congregationTypedState">State</label>
+        <input type="text" class="form-control" id="congregationTypedState" data-typed="state" maxlength="30"
+          autocomplete="off" value="<%= _at < 0 ? '' : _typed.slice(_at + 1).trim() %>" />
+      </div>
+    </div>
+  </div>
+<% } %>

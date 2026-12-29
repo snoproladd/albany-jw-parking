@@ -5,6 +5,11 @@
 
     @param {Array<{ name: string, state: string, attending: boolean,
                     volunteers: number }>} congregations
+    @param {boolean} listPending       This year's list still has to be put in (3.27.0).
+    @param {number} lastCount          How many were attending before the list was started over.
+    @param {Array<{ label: string, listed: boolean, people: string[], similar: string|null }>} unmatched
+                                       Volunteers whose congregation isn't attending.
+    @param {string[]} attendingLabels  "Name, State" of the ones attending.
     @param {string} csrfToken
 %>
 <!DOCTYPE html>
@@ -43,6 +48,24 @@
 
             <div class="card-body py-4">
               <div id="cgStatus" role="status" aria-live="polite"></div>
+
+              <% const listYear = (typeof yearState !== 'undefined' && yearState.activeYear) || 'new'; %>
+              <% if (listPending) { %>
+                <section class="alert alert-warning mb-4" id="cgPending" aria-labelledby="cgPendingHeading">
+                  <h2 class="h5" id="cgPendingHeading">The <%= listYear %> List Isn't In Yet</h2>
+                  <p>
+                    <%= bt("Upload it, or add the congregations below. Until it's ready, volunteers type their congregation instead of choosing it.") %>
+                  </p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" data-ready="now" <%= attendingLabels.length ? '' : 'disabled' %>>
+                      The List Is Ready (<%= attendingLabels.length %> attending)
+                    </button>
+                    <% if (lastCount) { %>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" data-ready="last">Use Last Year's List (<%= lastCount %>)</button>
+                    <% } %>
+                  </div>
+                </section>
+              <% } %>
 
               <div class="row g-4 mb-4">
                 <section class="col-12 col-lg-6" aria-labelledby="cgAddHeading">
@@ -90,12 +113,44 @@
                 </div>
               </section>
 
+              <% if (unmatched.length) { %>
+                <section class="mb-4" id="cgUnmatched" aria-labelledby="cgUnmatchedHeading">
+                  <h2 class="h5" id="cgUnmatchedHeading">Volunteers Not Matched</h2>
+                  <p class="small text-muted">
+                    <%= bt("Their congregation isn't one of those attending. Change it to the right one, or add it to the list.") %>
+                  </p>
+                  <% unmatched.forEach((g, i) => { %>
+                    <div class="cg-unmatched" data-label="<%= g.label %>">
+                      <details>
+                        <summary><strong><%= g.label %></strong> (<%= g.people.length %>)</summary>
+                        <ul class="cg-list"><% g.people.forEach((p) => { %><li><%= p %></li><% }) %></ul>
+                      </details>
+                      <div class="d-flex flex-wrap gap-2">
+                        <label class="visually-hidden" for="cgMove<%= i %>"><%= bt('Right congregation for') %> <%= g.label %></label>
+                        <select id="cgMove<%= i %>" class="form-select form-select-sm w-auto">
+                          <option value="">Change to…</option>
+                          <% attendingLabels.forEach((c) => { %>
+                            <option value="<%= c %>" <%= g.similar === c ? 'selected' : '' %>><%= c %></option>
+                          <% }) %>
+                        </select>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="move">Change</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="attend"
+                          data-listed="<%= g.listed ? 'yes' : 'no' %>"><%= g.listed ? 'Mark Attending' : 'Add to the List' %></button>
+                      </div>
+                    </div>
+                  <% }) %>
+                </section>
+              <% } %>
+
               <section aria-labelledby="cgListHeading">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                   <h2 class="h5 mb-0 me-auto" id="cgListHeading">The List <span class="text-muted small" id="cgCount"></span></h2>
                   <a href="/oversight/tools/congregations/download" class="btn btn-outline-secondary btn-sm" id="cgDownload">
                     <i class="fa-solid fa-download me-1" aria-hidden="true"></i>Download CSV
                   </a>
+                  <% if (!listPending) { %>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="cgNewList">Start a New List</button>
+                  <% } %>
                 </div>
                 <div class="row g-2 mb-3">
                   <div class="col-12 col-sm-8">
@@ -189,6 +244,25 @@
             <button type="submit" class="btn btn-primary" id="cgModalSave"></button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <%# Start a new list (3.27.0) %>
+    <div class="modal fade" id="cgNewListModal" tabindex="-1" aria-labelledby="cgNewListTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="cgNewListTitle">Start a New List?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <%= bt("Every congregation becomes not attending until the new list is in. Nothing is deleted, volunteers keep the congregation on their record, and you can bring these back.") %>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="cgNewListYes">Start a New List</button>
+          </div>
+        </div>
       </div>
     </div>
 

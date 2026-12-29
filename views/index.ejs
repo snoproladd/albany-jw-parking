@@ -102,6 +102,31 @@
             </div>
           </div>
 
+          <%# Volunteers to approve and to send to Decently (3.27.0), for those who run it. %>
+          <%
+            const _todo = (typeof decentlyToDo !== 'undefined' && decentlyToDo) || { toReview: 0, toSend: 0 };
+            const _toReview = can('department.approveVolunteers') ? _todo.toReview : 0;
+          %>
+          <% if (_toReview || _todo.toSend) { %>
+            <section class="alert alert-warning mb-4" id="dbDecentlyToDo" aria-labelledby="dbDecentlyTitle">
+              <h2 class="h6" id="dbDecentlyTitle">
+                <i class="fa-solid fa-user-check me-2" aria-hidden="true"></i>Volunteers Waiting on You
+              </h2>
+              <% if (_toReview) { %>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="me-auto"><strong><%= _toReview %></strong> new volunteer<%= _toReview === 1 ? '' : 's' %> to approve</span>
+                  <a href="/oversight/tools/recruits" class="btn btn-primary btn-sm">Review</a>
+                </div>
+              <% } %>
+              <% if (_todo.toSend) { %>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="me-auto"><strong><%= _todo.toSend %></strong> approved and ready to send to Decently</span>
+                  <a href="/oversight/tools/decently-export" class="btn btn-primary btn-sm">Export</a>
+                </div>
+              <% } %>
+            </section>
+          <% } %>
+
           <div class="row g-4">
 
             <%# ── Shifts card ── %>
@@ -507,6 +532,7 @@
     <script src="/js/crewColors.js" defer></script>
     <script type="module" src="/js/dashboardWeather.js"></script>
     <script type="module" src="/js/dashboardShifts.js"></script>
+    <script type="module" src="/js/tours/dashboardTour.js"></script>
     <% if (canViewOversightWidgets) { %>
     <script type="module" src="/js/dashboardOversight.js"></script>
     <script type="module" src="/js/dashboardAccounts.js"></script>

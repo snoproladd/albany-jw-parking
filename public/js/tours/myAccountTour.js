@@ -33,7 +33,7 @@ function buildMyAccountTour() {
     steps.push({
         id: "ma-welcome",
         title: "My Account",
-        text: "Your info is organized into accordion sections, each with its own <strong>EDIT</strong> button. Nothing reaches the server as you edit — every section you save is staged locally, and <strong>Finalize Changes</strong> at the bottom submits everything together in one request.",
+        text: "Your info is organized into accordion sections, each with its own <strong>EDIT</strong> button. Nothing reaches the server as you edit — every section you save is staged locally, and <strong>Finalize Changes</strong> at the bottom submits everything together in one request. Once a year, at your first sign-in, we ask you to confirm that all of this is still right.",
         buttons: null,
     });
 
@@ -78,7 +78,7 @@ function buildMyAccountTour() {
     steps.push({
         id: "ma-other-sections",
         title: bt("Personal, Congregation, Spiritual, Notes"),
-        text: bt("The remaining editable sections follow the same pattern: <strong>Personal Info</strong> (birthdate, gender, stamina), <strong>Congregation Info</strong> (your assigned congregation or visiting details), <strong>Spiritual Info</strong> (privileges — some automatically disable others based on conflicting rules), and free-text <strong>Additional Notes</strong>."),
+        text: bt("The remaining editable sections follow the same pattern: <strong>Personal Info</strong> (birthdate, gender, stamina), <strong>Congregation Info</strong> (your assigned congregation or visiting details; until this year's list is ready you type it), <strong>Spiritual Info</strong> (privileges — some automatically disable others based on conflicting rules), and free-text <strong>Additional Notes</strong>."),
         attachTo: { element: "#accountAccordion", on: "top" },
         buttons: null,
     });

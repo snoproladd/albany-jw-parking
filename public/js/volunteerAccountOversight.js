@@ -332,6 +332,11 @@ document.addEventListener("DOMContentLoaded", () => {
     let activeApproval = "all";
     /** @type {string} */
     let activeGender = "all";
+    // Haven't checked their details this year (3.27.0).
+    const uncheckedOnly = /** @type {HTMLInputElement|null} */ (
+      document.getElementById("uncheckedOnlyChk")
+    );
+    uncheckedOnly?.addEventListener("change", applyFilter);
 
     /**
      * Apply current filter state to the select options.
@@ -351,7 +356,8 @@ document.addEventListener("DOMContentLoaded", () => {
           activeApproval === "all" || opt.dataset.active === activeApproval;
         const matchGender =
           activeGender === "all" || (opt.dataset.gender || "") === activeGender;
-        const show = matchStatus && matchApproval && matchGender;
+        const matchUnchecked = !uncheckedOnly?.checked || opt.dataset.unchecked === "true";
+        const show = matchStatus && matchApproval && matchGender && matchUnchecked;
 
         opt.hidden = !show;
         opt.disabled = !show;
@@ -1106,6 +1112,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok && !!data.success, status: res.status, data };
   }
+
+  /** "They told me it's right" (3.27.0): the yearly details check, for them. */
+  document.getElementById("detailsCheckedBtn")?.addEventListener("click", async (ev) => {
+    const btn = /** @type {HTMLButtonElement} */ (ev.currentTarget);
+    const status = document.getElementById("detailsCheckedStatus");
+    btn.disabled = true;
+    try {
+      const { ok, data } = await postVolunteerJson("/edit-volunteer/details-checked", {
+        targetUserId: Number(document.getElementById("targetUserId")?.value),
+      });
+      if (!ok) throw new Error(data.message || "That wasn't saved.");
+      const done = document.createElement("span");
+      done.className = "text-muted";
+      done.textContent = `Details checked for ${data.year}.`;
+      document.getElementById("detailsCheckLine")?.replaceChildren(done);
+      document.querySelector("#volunteerSelect option:checked")?.setAttribute("data-unchecked", "false");
+    } catch (err) {
+      btn.disabled = false;
+      flashStatus(status, err.message, "danger");
+    }
+  });
 
   function initActiveToggle() {
     const toggle = /** @type {HTMLInputElement | null} */ (

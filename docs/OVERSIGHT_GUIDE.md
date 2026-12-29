@@ -795,10 +795,10 @@ Rules the server enforces:
 - Nobody can give a permission they don't hold themselves (convention admins
   can give anything); admin-level and convention-level permissions are marked.
 - Changes apply on the person's next page load.
-- Individual grants end with the convention year, except for people in an
-  Overseer-level position or higher and department admins.
+- Individual grants end with the convention year.
 - Starting the next convention year resets everyone to the department's
-  default position (department admins keep theirs); **Copy from last year**
+  default position and removes individual grants, except what the convention
+  admin ticks to keep; **Copy from last year**
   brings positions back, per person or for the whole department.
 
 Volunteer Services staff and convention admins get a **department** picker to
@@ -2935,11 +2935,13 @@ Starting a year:
 - copies what you chose, moving shift alert schedules by the same number of
   days the convention moved, and keeping the venue and time zone;
 - snapshots everyone's positions and the oversight structure, then resets
-  every member to their department's default position (department admins
-  keep theirs) and clears the people from the oversight structure; use
+  every member to their department's default position, removes individual
+  permissions and clears the people from the oversight structure. Nobody keeps
+  access unless you tick them (convention admins stay convention admins). Use
   **Copy from last year** on the Positions and Oversight Structure pages to
-  bring them back. Individual permissions end too, except for people in an
-  Overseer-level position or higher and department admins.
+  bring people back;
+- clears the congregation list, so a new one has to be put in;
+- asks everyone to check their details at their next sign-in.
 
 Click **Not yet** to hide the prompt until you next sign in. Everyone else
 sees a banner that the site may not be on the current year yet and to
@@ -3107,6 +3109,15 @@ classification via the **Applies to** column:
 
 ---
 
+### Yearly Details Check *(3.27.0)*
+
+At their first sign-in of the convention
+year, everyone is asked to confirm their details before using the site: one
+click if nothing changed, or **Change Something** to correct them. They choose
+their congregation again if it isn't on the new list. Recruits and Edit
+Volunteer show who hasn't checked, each with a filter. When someone tells you
+their details are right, use **They told me it's right** on Edit Volunteer.
+
 ### Congregations *(Convention admin, 3.26.0)*
 
 **Path:** Tools → Administration → Congregations
@@ -3127,6 +3138,13 @@ edit their account.
   have it.
 - **Delete** works only when no volunteer has it.
 - **Download CSV** gives the whole list in a layout you can change and upload.
+- **A new list every year (3.27.0):** starting a convention year marks every
+  congregation not attending, and **Start a New List** does it by hand. Until
+  the new list is ready, volunteers type their congregation's name and state,
+  and convention admins see a banner. Uploading a CSV makes it ready, and so do
+  **Use Last Year's List** and **The List Is Ready**.
+- **Volunteers Not Matched** lists people whose congregation isn't attending.
+  **Change** moves everyone with that text to the right one.
 
 ### Magic Links *(Admin)*
 

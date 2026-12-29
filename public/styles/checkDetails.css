@@ -1,0 +1,26 @@
+/*
+ * checkDetails.css
+ * The yearly details check (3.27.0, checkDetails.ejs).
+ */
+
+.cd-list {
+    margin-bottom: 1.25rem;
+}
+
+.cd-list > div {
+    display: flex;
+    gap: 1rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.cd-list dt {
+    flex: 0 0 40%;
+    font-weight: 500;
+}
+
+.cd-list dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

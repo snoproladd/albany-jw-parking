@@ -49,6 +49,19 @@
                 </a>
               <% } else { %>
 
+                <%# Yearly details check (3.27.0): set while it is still to do. %>
+                <% if (locals.detailsCheck) { %>
+                  <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status">
+                    <span class="me-auto">Finish what you're changing, then confirm your details for <%= detailsCheck.year %>.</span>
+                    <a href="/check-details" class="btn btn-primary btn-sm">Confirm My Details</a>
+                  </div>
+                <% } else if (!locals.congregationListPending && user.assignedToConv && user.congregation
+                    && (congregations || []).length && !congregations.includes(user.congregation)) { %>
+                  <div class="alert alert-warning" role="status">
+                    <%= bt(`Your congregation, ${user.congregation}, isn't on this year's list. Please check it under Congregation Info.`) %>
+                  </div>
+                <% } %>
+
                 <%# The crews they're on (3.2.1, TODO #16); set by oversight, shown here read-only. %>
                 <% if (typeof volunteerCrews !== 'undefined' && Array.isArray(volunteerCrews)) { %>
                   <div class="mb-3 myaccount-crews">
@@ -561,6 +574,7 @@
                                   <% }); %>
                                 <% } %>
                               </select>
+                              <%- include('../partials/congregationTyped', { current: user.assignedToConv ? user.congregation : '' }) %>
                             </div>
 
                             <!-- Visiting -->
@@ -934,6 +948,7 @@
     <!-- Scripts -->
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <script src="/js/mobileDropdownSafety.js" defer></script>
+    <script src="/js/congregationTyped.js" defer></script>
     <script src="/js/formSummary.js" defer></script>
     <script src="/js/phoneVer.js" defer></script>
     <script src="/js/email-validation.js" defer></script>

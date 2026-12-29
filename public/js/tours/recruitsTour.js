@@ -63,6 +63,16 @@ function buildRecruitsTour() {
         });
     }
 
+    const uncheckedOnly = document.getElementById("rcUncheckedOnly");
+    if (uncheckedOnly) {
+        steps.push({
+            id: "rc-unchecked",
+            title: "Details not checked",
+            text: "Everyone confirms their details once a year at their first sign-in. A <strong>Not checked</strong> flag means what you see may be from last year. Tick this to see only those people.",
+            attachTo: { element: uncheckedOnly.parentElement, on: "bottom" },
+        });
+    }
+
     if (step1) {
         steps.push({
             id: "rc-step1",

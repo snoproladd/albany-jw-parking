@@ -23,6 +23,10 @@
  * 3.18.0: `years` lists every convention year that exists, newest first,
  * for the shared year picker (views/partials/yearPicker.ejs).
  *
+ * 3.27.0: `res.locals.congregationListPending` says whether this year's
+ * congregation list still has to be put in. Signed-out pages get it too,
+ * since sign-up asks for the congregation.
+ *
  * Must be mounted after the session middleware and after the middleware
  * that sets `res.locals.nav`.
  */
@@ -33,6 +37,7 @@ import {
     needsRolloverPrompt,
     resolveViewYear,
 } from "../lib/conventionYear.js";
+import { isCongregationListPending } from "../lib/congregations.js";
 import { canStartConventionYear } from "../lib/departmentAccess.js";
 import { isCountingAccount } from "../lib/positions.js";
 
@@ -89,9 +94,10 @@ export async function conventionYearStateMiddleware(req, res, next) {
     };
     res.locals.yearState = state;
 
-    const isPage =
-        req.method === "GET" &&
-        !SKIP_PREFIXES.some((p) => req.path.startsWith(p));
+    const mayRender = !SKIP_PREFIXES.some((p) => req.path.startsWith(p));
+    res.locals.congregationListPending = mayRender && (await isCongregationListPending());
+    // Picking a volunteer on Edit Volunteer draws its page from a POST.
+    const isPage = mayRender && (req.method === "GET" || req.path === "/selectVolEdit");
     const userId = req.session?.userId;
 
     if (!isPage || !userId) return next();

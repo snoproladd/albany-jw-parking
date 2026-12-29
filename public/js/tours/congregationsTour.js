@@ -29,6 +29,12 @@ function buildCongregationsTour() {
             title: bt("Congregations"),
             text: bt("The congregations attending. Volunteers choose from this list when they sign up or edit their account. Only convention admins can change it."),
         },
+        ...(document.getElementById("cgPending") ? [{
+            id: "cg-pending",
+            title: "This year's list",
+            text: bt("Each convention year starts a new list. Until it's ready, volunteers type their congregation. Upload the new list, bring back last year's, or add them one by one and click <strong>The List Is Ready</strong>."),
+            attachTo: { element: "#cgPending", on: "bottom" },
+        }] : []),
         {
             id: "cg-add",
             title: "Add one",
@@ -47,6 +53,18 @@ function buildCongregationsTour() {
             text: "The whole list, in the same layout an upload reads. Handy for making many changes in a spreadsheet.",
             attachTo: { element: "#cgDownload", on: "left" },
         },
+        ...(document.getElementById("cgUnmatched") ? [{
+            id: "cg-unmatched",
+            title: "Volunteers not matched",
+            text: bt("People whose congregation isn't one of those attending, often a different spelling. <strong>Change</strong> corrects it on their records, or add theirs to the list."),
+            attachTo: { element: "#cgUnmatched", on: "top" },
+        }] : []),
+        ...(document.getElementById("cgNewList") ? [{
+            id: "cg-new-list",
+            title: "Start a new list",
+            text: "Marks every one not attending until the new list is in. Nothing is deleted, and last year's can be brought back. Starting a new convention year does this for you.",
+            attachTo: { element: "#cgNewList", on: "left" },
+        }] : []),
         {
             id: "cg-list",
             title: "The list",

@@ -1,5 +1,6 @@
 // routes/accountRoutes.js
 import express from "express";
+import { tidyCongregation } from "../lib/congregations.js";
 import { publicRoute, signedInRoute } from "../middleware/publicRoute.js";
 import { requirePermission, sessionCan } from "../middleware/requirePermission.js";
 import sql from "mssql";
@@ -1473,11 +1474,13 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
       } = req.body;
 
       try {
+        const tidied = await tidyCongregation(congregation);
+        if (congAssigned === "yes" && tidied.error) return res.errorPage(400, tidied.error);
         await updateUserCongregation(
           id,
           {
             congAssigned,
-            congregation,
+            congregation: tidied.value,
             congregationOtherCity,
             congregationOtherState,
             congregationOtherLang,
@@ -1648,6 +1651,11 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
       try {
         const promises = [];
 
+        const typed = await tidyCongregation(payload.congregation?.congregation);
+        if (payload.congregation?.congAssigned === "yes" && typed.error) {
+          return res.status(400).json({ success: false, message: typed.error });
+        }
+
         // Contact first (3.25.1): when the email or phone is refused, nothing
         // else is saved either, so the page can simply be corrected.
         let emailPending = null;
@@ -1686,7 +1694,7 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
               id,
               {
                 congAssigned: payload.congregation.congAssigned,
-                congregation: payload.congregation.congregation,
+                congregation: typed.value,
                 congregationOtherCity:
                   payload.congregation.congregationOtherCity,
                 congregationOtherState:

@@ -91,7 +91,9 @@
               const comboInput = container.querySelector(
                 "#congregation-combobox",
               );
-              const displayValue = comboInput?.value.trim() || "";
+              // Typed instead of chosen while the list is waited for (3.27.0).
+              const displayValue =
+                (comboInput ?? container.querySelector("#congregation"))?.value.trim() || "";
 
               if (!displayValue) {
                 alert(
@@ -528,6 +530,8 @@
     const wrapper = select.parentElement;
     if (!wrapper) return;
     if (wrapper.querySelector("#congregation-combobox")) return;
+    // They type it (public/js/congregationTyped.js) until the list is in.
+    if (wrapper.querySelector("[data-congregation-typed]")) return;
 
     wrapper.style.position = "relative";
 

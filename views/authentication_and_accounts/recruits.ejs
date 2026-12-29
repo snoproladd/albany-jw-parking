@@ -73,6 +73,16 @@
               </header>
               <div class="card-body">
                 <span class="small text-muted d-block mb-2" id="rcStatus" role="status" aria-live="polite"></span>
+                <% const unchecked = recruits.requests.filter((r) => !r.detailsChecked).length; %>
+                <% if (unchecked) { %>
+                  <%# Yearly details check (3.27.0): the filter is CSS only (recruits.css). %>
+                  <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="rcUncheckedOnly" />
+                    <label class="form-check-label small" for="rcUncheckedOnly">
+                      Only show people who haven't checked their details for <%= recruits.year %> (<%= unchecked %>)
+                    </label>
+                  </div>
+                <% } %>
                 <div class="accordion rc-accordion" id="rcDepartmentLists"></div>
               </div>
             </section>

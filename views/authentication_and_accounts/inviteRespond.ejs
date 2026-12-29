@@ -115,6 +115,16 @@
                                 </form>
                             </section>
                         <% } %>
+                        <%# ── Yearly details check (3.27.0) ───────────────── %>
+                        <% if (typeof detailsYear !== 'undefined' && detailsYear && !(account && account.needsUpgrade) && !answer.showForm) { %>
+                            <section class="alert alert-warning" aria-labelledby="irDetailsTitle">
+                                <h2 class="h6 mb-1" id="irDetailsTitle">
+                                    <i class="fa-solid fa-clipboard-check me-2" aria-hidden="true"></i>One more step: check your details for <%= detailsYear %>
+                                </h2>
+                                <p class="small mb-2">Sign in and make sure they're still right. If nothing has changed, it's one click.</p>
+                                <a class="btn btn-primary w-100" href="/check-details">Check my details</a>
+                            </section>
+                        <% } %>
                         <% if (error === 'closed') { %>
                             <div class="alert alert-warning small" role="alert">
                                 Answers to this invitation can't be changed any more. Please contact your

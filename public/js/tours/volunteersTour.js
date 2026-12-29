@@ -28,7 +28,7 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Builds the full 8-step tour shown when a volunteer profile is loaded.
+ * Builds the full tour shown when a volunteer profile is loaded.
  *
  * @returns {Shepherd.Tour}
  */
@@ -57,6 +57,16 @@ function buildFullTour() {
     attachTo: { element: '[aria-label="Active filter"]', on: "bottom" },
     buttons: navButtons(tour),
   });
+
+  if (document.getElementById("detailsCheckLine")) {
+    tour.addStep({
+      id: "details-check",
+      title: "Yearly details check",
+      text: "Everyone confirms their details once a year at their first sign-in. If someone tells you theirs are right, click <strong>They told me it's right</strong>. <strong>Not checked</strong> above the list shows only the people who haven't.",
+      attachTo: { element: "#detailsCheckLine", on: "bottom" },
+      buttons: navButtons(tour),
+    });
+  }
 
   tour.addStep({
     id: "status",

@@ -3,6 +3,37 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.27.0] — 2026-12-29
+
+Every convention year starts with a new congregation list and with everyone
+checking their details. Migration `details_check.sql` first.
+
+### Added
+- **Yearly details check:** at their first sign-in of the convention year,
+  everyone confirms their details or changes them before using the site. A new
+  sign-up counts as checked. People who answer Yes to an invitation are asked
+  to do it next. Not on the demo site or for shared counting accounts.
+- Recruits and Edit Volunteer show who hasn't checked, with a filter. Oversight
+  can mark it for someone.
+- **Congregations → Start a New List**, **Use Last Year's List** and **The List
+  Is Ready**. Until a new list is ready, people type their congregation, and
+  convention admins see a banner.
+- **Volunteers Not Matched** on the Congregations page: who has a congregation
+  that isn't attending, with the likely right one.
+- **Dashboard:** people who run Decently see how many volunteers wait for
+  approval and how many are ready to send.
+- Tours for the dashboard and the details check; the others cover what changed.
+
+### Changed
+- Starting a convention year clears the congregation list. Nothing is deleted.
+- Starting a convention year removes everyone's positions and individual
+  permissions unless ticked to keep. Department admins no longer start ticked.
+  Convention admins stay convention admins.
+
+### Fixed
+- Edit Volunteer hid the "not approved" panel after picking a volunteer from
+  the list.
+
 ## [3.26.1] — 2026-12-29
 
 ### Fixed

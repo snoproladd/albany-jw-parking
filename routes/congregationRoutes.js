@@ -13,6 +13,9 @@
  *   POST /api/convention/congregations/delete        { name, state }
  *   POST /api/convention/congregations/preview       The CSV file as the body
  *   POST /api/convention/congregations/import        { rows, markMissing }
+ *   POST /api/convention/congregations/new-list      Start this year's list over (3.27.0)
+ *   POST /api/convention/congregations/ready         { useLast } The list is ready
+ *   POST /api/convention/congregations/move          { label, to } Volunteers to another one
  *
  * Reading a file is lib/congregationCsv.js; the database is lib/congregations.js.
  */
@@ -25,6 +28,7 @@ import {
     congregationKey,
     congregationLabel,
     congregationsToCsv,
+    likelyMatch,
     decodeCsv,
     parseCongregations,
     MAX_ROWS,
@@ -38,6 +42,12 @@ import {
     previewCongregations,
     importCongregations,
     isSameCongregationError,
+    isCongregationListPending,
+    startNewCongregationList,
+    finishCongregationList,
+    listUnmatchedVolunteers,
+    moveVolunteersToCongregation,
+    splitCongregationLabel,
 } from "../lib/congregations.js";
 
 /** Largest file taken. */
@@ -94,9 +104,21 @@ export function congregationRouter({ csrfProtection, logError = console.error })
 
     router.get("/oversight/tools/congregations", requirePermission("convention.manageCongregations"), csrfProtection, async (req, res) => {
         try {
+            const [congregations, listPending] = await Promise.all([listCongregations(), isCongregationListPending()]);
+            const attending = congregations.filter((c) => c.attending);
+            // Until the list is in, that would be nearly everyone.
+            const unmatched = listPending ? [] : (await listUnmatchedVolunteers()).map((group) => {
+                const { value } = checkCongregation(splitCongregationLabel(group.label));
+                const similar = value ? likelyMatch(value, attending) : null;
+                return { ...group, similar: similar ? congregationLabel(similar) : null };
+            });
             res.render("authentication_and_accounts/congregations", {
                 csrfToken: req.csrfToken(),
-                congregations: await listCongregations(),
+                congregations,
+                listPending,
+                unmatched,
+                attendingLabels: attending.map(congregationLabel),
+                lastCount: congregations.filter((c) => c.lastAttending).length,
             });
         } catch (err) {
             logError("[GET /oversight/tools/congregations]", err);
@@ -169,6 +191,28 @@ export function congregationRouter({ csrfProtection, logError = console.error })
             });
         }
         return res.json({ success: true, message: `Deleted ${congregationLabel(c)}.` });
+    }));
+
+    // ── A new list every year (3.27.0) ───────────────────────────────────
+
+    router.post("/api/convention/congregations/new-list", requirePermission("convention.manageCongregations"), csrfProtection, answer(async (req, res) => {
+        const cleared = await startNewCongregationList(changedBy(req));
+        return res.json({ success: true, message: `The list was started over. ${cleared} congregation${cleared === 1 ? " is" : "s are"} no longer attending.` });
+    }));
+
+    router.post("/api/convention/congregations/ready", requirePermission("convention.manageCongregations"), csrfProtection, answer(async (req, res) => {
+        const { ready, attending } = await finishCongregationList({ useLast: req.body?.useLast === true, by: changedBy(req) });
+        if (!ready) return res.status(400).json({ error: "No congregation is attending yet. Upload the list or add them first." });
+        return res.json({ success: true, message: `The list is ready: ${attending} attending.` });
+    }));
+
+    router.post("/api/convention/congregations/move", requirePermission("convention.manageCongregations"), csrfProtection, answer(async (req, res) => {
+        const label = typeof req.body?.label === "string" ? req.body.label.slice(0, 400) : "";
+        const to = typeof req.body?.to === "string" ? req.body.to.slice(0, 100) : "";
+        if (!label.trim() || !to.trim()) return res.status(400).json({ error: "Choose a congregation first." });
+        const moved = await moveVolunteersToCongregation(label, to);
+        if (!moved) return res.status(409).json({ error: "Nobody was changed. Reload the page and try again." });
+        return res.json({ success: true, message: `${moved} volunteer${moved === 1 ? " was" : "s were"} changed to ${to}.` });
     }));
 
     // ── Upload ───────────────────────────────────────────────────────────

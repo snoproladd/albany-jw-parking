@@ -161,6 +161,7 @@
                       <% }) %>
                     </optgroup>
                   </select>
+                  <%- include('../partials/congregationTyped', { current: fields.congAssigned === 'yes' ? fields.congregation : '', prefix: 'yes|' }) %>
                   <%# Hidden field carries the resolved congregation string for assigned rows %>
                   <input type="hidden" id="congregationHidden" name="congregation" value="<%= fields.congregation %>" />
                 </div>
@@ -272,6 +273,7 @@
 
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <script src="/js/adminCreateVolunteer.js" defer></script>
+    <script src="/js/congregationTyped.js" defer></script>
     <script type="module" src="/js/tours/createVolunteerTour.js"></script>
   </body>
 </html>
