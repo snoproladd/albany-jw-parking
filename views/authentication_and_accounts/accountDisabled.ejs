@@ -1,0 +1,47 @@
+<%#
+    accountDisabled.ejs — a locked account (account_status = 'compromised').
+    Rendered by renderAccountDisabled() in routes/accountRoutes.js. The page
+    was missing until 3.25.0, so a locked person got a server error.
+
+    @param {string} message
+    @param {string} signUpUrl
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Account Locked</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 d-flex justify-content-center align-items-center bg-body-tertiary entry-body">
+    <main class="container body-container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8 form-entry">
+
+          <section id="account-disabled" class="card shadow-lg entry-card">
+            <header class="card-header text-center">
+              <h1 class="text-center mb-1">Account Locked</h1>
+            </header>
+
+            <div class="card-body">
+              <div class="alert alert-warning" role="alert"><%= message %></div>
+              <a href="<%= signUpUrl %>" class="btn btn-primary w-100">Sign Up Again</a>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>

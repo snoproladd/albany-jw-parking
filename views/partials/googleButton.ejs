@@ -1,0 +1,16 @@
+<%#
+    googleButton.ejs — a "Sign in with Google" button (3.25.0). Shows nothing
+    while Google sign-in is off (res.locals.googleSignInOn, set in index.js).
+    Needs /styles/googleSignIn.css.
+
+    @param {string} href     An /auth/google... address.
+    @param {string} label
+    @param {string} [or]     Where the "or" line goes: "before" or "after".
+%>
+<% if (locals.googleSignInOn) { %>
+  <% if (locals.or === 'before') { %><div class="google-or" aria-hidden="true">or</div><% } %>
+  <a href="<%= href %>" class="btn google-btn w-100" rel="nofollow">
+    <i class="fa-brands fa-google me-2" aria-hidden="true"></i><%= label %>
+  </a>
+  <% if (locals.or === 'after') { %><div class="google-or" aria-hidden="true">or</div><% } %>
+<% } %>

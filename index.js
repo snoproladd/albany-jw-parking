@@ -74,6 +74,7 @@ import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
 import { getBaseUrl, resetSmsClient, resetMailTransporter } from "./lib/messaging.js";
 import { describeOutbound } from "./lib/outbound.js";
+import { describeGoogleSignIn, isGoogleSignInOn } from "./lib/googleAuth.js";
 import { startAlertScheduler } from "./lib/alertScheduler.js";
 import { startMapsSyncInterval } from "./lib/mapsSync.js";
 import { initRvTokenSecret, verifyRvToken } from "./lib/rvToken.js";
@@ -510,6 +511,7 @@ let mapsSyncHandle = null;
 (async () => {
   try {
     log(describeOutbound());
+    log(describeGoogleSignIn());
     await getSqlPool();
 
     // -------------------------
@@ -636,6 +638,9 @@ let mapsSyncHandle = null;
       const showDraftBanner = isLoggedIn && registrationStatus === "draft";
 
       res.locals.appVersion = APP_VERSION;
+
+      // Google buttons (3.25.0, partials/googleButton.ejs): not on the demo site.
+      res.locals.googleSignInOn = isGoogleSignInOn();
 
       // Counting: anyone holding counts.log (a position such as Parking
       // Counter, or an individual grant). A shared counting account holds

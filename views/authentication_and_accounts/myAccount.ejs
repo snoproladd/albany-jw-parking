@@ -14,6 +14,7 @@
 
     <!-- Site styles -->
     <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/googleSignIn.css" />
     <link rel="stylesheet" type="text/css" href="/styles/blackoutTimeline.css" />
 
     <!-- Tour -->
@@ -53,6 +54,11 @@
                   <div class="mb-3 myaccount-crews">
                     <%- include('../partials/crewChips', { crews: volunteerCrews }) %>
                   </div>
+                <% } %>
+
+                <%# Google sign-in (3.25.0): undefined while it is off. %>
+                <% if (typeof google !== 'undefined') { %>
+                  <%- include('../partials/googleAccountCard', { google, googleResult, csrfToken }) %>
                 <% } %>
 
                 <!-- Root container (not a form) so formSummary.js can still treat it as "summary-form" -->

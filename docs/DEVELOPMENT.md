@@ -132,6 +132,13 @@ KICKBOX_API_KEY=your-kickbox-api-key
 # Used by the Sign Map page at /signs/map
 GOOGLE_MAPS_API_KEY=your-google-maps-api-key
 
+# Sign in with Google (optional: without both, the Google buttons are hidden).
+# An OAuth "Web application" client in Google Cloud, with these return addresses:
+#   https://<site>/auth/google/callback and http://localhost:3000/auth/google/callback
+# A development copy always returns to localhost, so open it as localhost.
+# GOOGLE_OAUTH_CLIENT_ID=your-client-id.apps.googleusercontent.com
+# GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
+
 # Redis (local dev — optional, sessions use memory store if absent)
 # REDIS_URL=redis://localhost:6379
 

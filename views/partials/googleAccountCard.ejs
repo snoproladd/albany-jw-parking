@@ -1,0 +1,80 @@
+<%#
+    googleAccountCard.ejs — My Account's Google sign-in card (3.25.0).
+    Connect, disconnect, and turn off the password. The two that take
+    something away ask first (a Bootstrap collapse; no script).
+
+    @param {{ email: string|null, passwordOff: boolean }|null} google
+           The connected Google account, or null.
+    @param {string} [googleResult]  What just happened (?google=...).
+    @param {string} csrfToken
+%>
+<%
+  const results = {
+      'connected': ['success', 'Google is connected. You can now sign in with it.'],
+      'already': ['info', 'That Google account was already connected.'],
+      'taken': ['danger', "That Google account signs in to someone else's account here, so it wasn't connected."],
+      'other': ['warning', 'Disconnect the Google account you have now before connecting another one.'],
+      'disconnected': ['success', "Google is disconnected. We've emailed you a link to set a password, in case you need one."],
+      'disconnected-no-email': ['warning', 'Google is disconnected, but we couldn\'t email you a password link. If your password is off, set a new one below before you sign out.'],
+      'password-off': ['success', 'Your password is off. Sign in with Google from now on.'],
+      'failed': ['danger', "That didn't work. Please try again."],
+  };
+  const result = results[locals.googleResult] || null;
+%>
+<section id="google-sign-in" class="google-card mb-3" aria-labelledby="google-sign-in-title">
+  <h2 id="google-sign-in-title" class="h6 mb-2">
+    <i class="fa-brands fa-google me-2" aria-hidden="true"></i>Google Sign-In
+  </h2>
+  <% if (result) { %>
+    <div class="alert alert-<%= result[0] %> py-2" role="alert"><%= result[1] %></div>
+  <% } %>
+
+  <% if (!google) { %>
+    <p class="mb-2">
+      Sign in with your Google account instead of a password. It can have a different
+      address from the email below. Your password keeps working until you turn it off.
+    </p>
+    <%- include('./googleButton', { href: '/auth/google/connect', label: 'Connect Google' }) %>
+  <% } else { %>
+    <p class="mb-2">
+      Connected to <strong><%= google.email || 'your Google account' %></strong>.
+      <% if (google.passwordOff) { %>
+        Your password is off. To use one again, set a new password under Contact.
+      <% } else { %>
+        Your password works too.
+      <% } %>
+    </p>
+    <div class="d-flex flex-wrap gap-2" id="google-actions">
+      <% if (!google.passwordOff) { %>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="collapse"
+          data-bs-target="#google-password-off" aria-expanded="false" aria-controls="google-password-off">
+          Turn Off My Password
+        </button>
+      <% } %>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
+        data-bs-target="#google-disconnect" aria-expanded="false" aria-controls="google-disconnect">
+        Disconnect Google
+      </button>
+    </div>
+
+    <% if (!google.passwordOff) { %>
+      <form id="google-password-off" class="collapse mt-3" data-bs-parent="#google-sign-in"
+        action="/auth/google/password-off" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <p class="mb-2">
+          Only Google will sign you in. If you ever lose that Google account, use
+          <strong>Forgot password?</strong> on the sign-in page to set a new password.
+        </p>
+        <button type="submit" class="btn btn-primary btn-sm">Yes, Turn Off My Password</button>
+      </form>
+    <% } %>
+    <form id="google-disconnect" class="collapse mt-3" data-bs-parent="#google-sign-in"
+      action="/auth/google/disconnect" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <p class="mb-2">
+        Google will no longer sign you in. We'll email you a link to set a password.
+      </p>
+      <button type="submit" class="btn btn-danger btn-sm">Yes, Disconnect Google</button>
+    </form>
+  <% } %>
+</section>

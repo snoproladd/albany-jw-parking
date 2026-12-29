@@ -9,6 +9,7 @@
     <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
     <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/googleSignIn.css" />
 
     <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -31,6 +32,7 @@
             </header>
 
             <div class="card-body">
+              <%- include('../partials/googleButton', { href: '/auth/google?for=signup', label: 'Sign up with Google', or: 'after' }) %>
               <form action="/submit-emailPass" method="POST" id="account-form">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 

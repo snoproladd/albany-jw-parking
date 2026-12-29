@@ -1,0 +1,64 @@
+<%#
+    googleNoAccount.ejs — no account here uses that Google address (3.25.0).
+    Asks before making a new registration, so someone registered with another
+    email address doesn't end up twice in the list.
+    Rendered by routes/googleAuthRoutes.js (GET /auth/google/no-account).
+
+    @param {string} googleEmail
+    @param {string} csrfToken
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>No Account Found</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 d-flex justify-content-center align-items-center bg-body-tertiary entry-body">
+    <main class="container body-container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8 form-entry">
+
+          <section id="google-no-account" class="card shadow-lg entry-card">
+            <header class="card-header text-center">
+              <h1 class="text-center mb-1">No Account Found</h1>
+            </header>
+
+            <div class="card-body">
+              <p>No account here uses <strong><%= googleEmail %></strong>.</p>
+
+              <h2 class="h6">Already registered with another email?</h2>
+              <p class="mb-2">
+                Sign in with that email and your password. Then choose
+                <strong>Connect Google</strong> on My Account.
+              </p>
+              <div class="d-flex flex-column flex-sm-row gap-2 mb-4">
+                <a href="/login" class="btn btn-primary flex-fill">Sign In</a>
+                <a href="/upgrade" class="btn btn-outline-secondary flex-fill">Forgot Password</a>
+              </div>
+
+              <h2 class="h6">New here?</h2>
+              <p class="mb-2">Start your registration with this Google account.</p>
+              <form action="/auth/google/sign-up" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn-outline-primary w-100">Sign Up with Google</button>
+              </form>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>

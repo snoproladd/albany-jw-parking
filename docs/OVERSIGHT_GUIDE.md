@@ -581,6 +581,30 @@ RSVP response and the date you responded.
 
 Click **Finalize Changes** after editing to save all sections at once.
 
+### Signing in with Google *(3.25.0)*
+
+Anyone can sign in with a Google account instead of a password: volunteers and
+oversight. The sign-in and sign-up pages have a Google button.
+
+- **Switch an account you have:** My Account → **Google Sign-In** → **Connect
+  Google**. Any Google account works, even with a different address. The
+  password keeps working until **Turn Off My Password**. **Forgot password?**
+  can always set a new one.
+- **First time from the sign-in page:** a Gmail or Google Workspace address that
+  matches an account signs in right away. For any other address (Outlook,
+  Yahoo), a link is emailed first. Open it and choose Google; that's needed
+  only once.
+- **"No Account Found":** they are registered with another email. They sign in
+  with that one, then connect Google on My Account. **Sign Up with Google** is
+  only for people who are new; it makes a second registration otherwise.
+- **An account you made for someone:** the set-password page from their link has
+  **Use Google instead of a password**.
+- **Disconnect Google** emails them a link to set a password.
+- The site emails a notice when Google is connected or a password is turned off.
+- Google refuses to sign in inside some apps' built-in browsers. Open the site in
+  Chrome, Safari or Edge instead, or use the password.
+- For an oversight account, turn on Google's 2-Step Verification.
+
 ---
 
 ## 3. Volunteer Management
@@ -2822,7 +2846,8 @@ wording here. Everything is in accordions, closed at first:
   your account link from the home page and, *3.23.0*, the welcome and
   set-your-password messages, each with an email subject) and **Account
   pages** *(3.23.0)* (what people read when a link was sent, couldn't be sent
-  or has expired, or a temporary password no longer works). Each
+  or has expired, or a temporary password no longer works). *3.25.0* adds the
+  Google sign-in emails and page to both. Each
   heading says **Crews can override** or **Department only**, and how many
   of its messages have been reworded.
 

@@ -18,6 +18,8 @@ parking/
 ├── .gitignore
 │
 ├── lib/
+│   ├── googleAuth.js          # Sign in with Google: talks to Google, checks the ID token (3.25.0)
+│   ├── googleAccounts.js      # Which Google account belongs to which person (3.25.0)
 │   ├── accountMessages.js     # Phone-sharing consent message + finish-your-account links (3.14.0)
 │   ├── roleStandards.js       # Role standards on the server: which roles a person fits (3.16.0)
 │   ├── alertScheduler.js      # Shift-alert scheduling engine (cron-like timer)
@@ -46,6 +48,7 @@ parking/
 │
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
+│   ├── googleAuthRoutes.js    # /auth/google... (mounted by accountRoutes.js)
 │   ├── accountUpgradeRoutes.js # Home page "Accounts to upgrade" list + send link (3.14.0)
 │   ├── recruitsRoutes.js      # Recruits: yearly requests, review steps, Decently log API (3.15.0)
 │   ├── apiRoutes.js           # Internal API endpoints (session touch, etc.)

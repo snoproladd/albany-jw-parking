@@ -3,6 +3,27 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.25.0] — 2026-12-29
+
+Sign in with Google, for everyone. Migration `google_accounts.sql` first. Off
+until `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` are set.
+
+### Added
+- **Sign in with Google** on the sign-in page, **Sign up with Google** on the
+  sign-up page, and Google as a choice on the set-password page.
+- **My Account → Google Sign-In:** connect any Google account, disconnect it, or
+  turn off the password. The password keeps working until it's turned off.
+- An address that Google doesn't run itself is confirmed by an emailed link the
+  first time. An address nobody here uses asks before starting a registration.
+- Emails when Google is connected or disconnected, or a password is turned off;
+  their wording is in Department Settings → Messaging.
+
+### Changed
+- Privacy page: added Google, and corrected where the site is hosted.
+
+### Fixed
+- Signing in to a locked account showed a server error instead of saying so.
+
 ## [3.24.1] — 2026-12-29
 
 Development copies: safe mode, and no Azure needed. The live site works as

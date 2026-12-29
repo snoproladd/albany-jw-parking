@@ -47,6 +47,16 @@ function buildMyAccountTour() {
         });
     }
 
+    if (document.getElementById("google-sign-in")) {
+        steps.push({
+            id: "ma-google",
+            title: "Google Sign-In",
+            text: "Connect a Google account to sign in without a password. Your password keeps working until you choose <strong>Turn Off My Password</strong>, and <strong>Forgot password?</strong> can always set a new one.",
+            attachTo: { element: "#google-sign-in", on: "bottom" },
+            buttons: null,
+        });
+    }
+
     steps.push({
         id: "ma-contact",
         title: "Contact",

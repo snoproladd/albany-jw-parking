@@ -38,6 +38,9 @@ import { verifyPassword, hashPassword, isOldTemporaryPassword } from "../lib/pas
 import { requireEmailedLink } from "../lib/accountMessages.js";
 import { hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
+import { googleAuthRouter } from "./googleAuthRoutes.js";
+import { isGoogleSignInOn } from "../lib/googleAuth.js";
+import { getGoogleConnection } from "../lib/googleAccounts.js";
 
 import { INCOMPATIBILITIES } from "../src/config/privilegeRules.js";
 import { getActiveYear } from "../lib/conventionYear.js";
@@ -345,11 +348,22 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
     return res.render("authentication_and_accounts/accountDisabled", {
       csrfToken: req.csrfToken(),
       message:
-        "Too many tries. This user account has been disabled. Please re-create either by 'Entering Info Only' or 'Signing Up'.",
-      enterInfoOnlyUrl: "/nonProfile",
+        "This account is locked after too many tries. Please sign up again, or ask your overseer for help.",
       signUpUrl: "/email-pass",
     });
   }
+
+  // Sign in with Google (3.25.0): same session code as a password sign-in.
+  router.use(
+    googleAuthRouter({
+      csrfProtection,
+      requireAuth,
+      establishSession: _establishSession,
+      renderAccountDisabled,
+      logError,
+      accountSenders,
+    }),
+  );
 
   // ===========================
   // Continue/Upgrade Routes
@@ -1144,7 +1158,15 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
         return res.redirect("/login");
       }
 
-      const [congregations, rawRsvpHistory, conventionDays, volunteerCrews] = await Promise.all([
+      // Google sign-in card (3.25.0): undefined hides it, null = not connected.
+      const readGoogle = isGoogleSignInOn()
+        ? getGoogleConnection(id).catch((err) => {
+          (logError || console.error)("myAccount Google sign-in error:", err);
+          return undefined;
+        })
+        : undefined;
+
+      const [congregations, rawRsvpHistory, conventionDays, volunteerCrews, google] = await Promise.all([
         getCongregations(),
         getVolunteerRsvpHistory(id, await getActiveYear()),
         getConventionDays(await getActiveYear()),
@@ -1153,6 +1175,7 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
           (logError || console.error)("myAccount crews error:", err);
           return null;
         }),
+        readGoogle,
       ]);
       const gender = user.gender || "";
       const rsvpHistory = formatRsvpHistory(rawRsvpHistory);
@@ -1169,6 +1192,8 @@ export function loginRouter({ csrfProtection, logError, accountSenders }) {
         rsvpHistory,
         conventionDays,
         volunteerCrews,
+        google,
+        googleResult: typeof req.query.google === "string" ? req.query.google : null,
       });
     } catch (err) {
       (logError || console.error)("myAccount GET error:", err);

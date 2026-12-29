@@ -16,13 +16,18 @@ const OPTIONAL = Object.freeze({
     AZSQLPort: "1433 when left out",
     IONOS_SMTP_PORT: "587 when left out",
     AZURE_OPENAI_DEPLOYMENT: "gpt-4o when left out",
+    GOOGLE_OAUTH_CLIENT_ID: "Sign in with Google is off without it",
+    GOOGLE_OAUTH_CLIENT_SECRET: "Sign in with Google is off without it",
 });
 
 /** Settings only a development copy uses. */
 const LOCAL = Object.freeze(["DEV_ALLOWED_RECIPIENTS", "BLOB_CONNECTION_STRING"]);
 
 const has = (name) => Boolean((process.env[name] || "").trim());
-const names = [...SETTING_NAMES, ...LOCAL];
+/** Settings that never were in Key Vault. */
+const NEWER = Object.freeze(["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"]);
+
+const names = [...SETTING_NAMES, ...NEWER, ...LOCAL];
 const missing = names.filter((n) => !has(n) && !OPTIONAL[n]);
 
 console.log("\nSettings in .env (names only):\n");

@@ -397,6 +397,8 @@ export default function upgradeRoutes({
         hash: req.params.hash,
         // 3.14.0: a "finish your account" link (lib/accountMessages.js).
         finish: req.query.finish === "1" && !volunteer.passwordHash,
+        // 3.25.0: the connect-Google link (lib/accountMessages.js).
+        google: req.query.google === "1",
       });
     } catch (err) {
       console.error("[GET /reset-password/:hash] error:", err);

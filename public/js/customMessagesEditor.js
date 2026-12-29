@@ -36,6 +36,7 @@
         return {
             siteName: siteName || "Site",
             firstName: "Jake",
+            googleEmail: "jake@gmail.com",
             shiftType: "Security",
             crew: "Security",
             shiftLabel: "Gate AM",

@@ -1,0 +1,41 @@
+/* googleSignIn.css — Google sign-in button and My Account card (3.25.0) */
+
+.google-btn {
+    background-color: #fff;
+    border: 1px solid #747775;
+    color: #1f1f1f;
+    font-weight: 500;
+}
+
+.google-btn:hover,
+.google-btn:focus-visible {
+    background-color: #f2f2f2;
+    border-color: #1f1f1f;
+    color: #1f1f1f;
+}
+
+/* "or" with a line on each side */
+.google-or {
+    align-items: center;
+    color: var(--bs-secondary-color);
+    display: flex;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.google-or::before,
+.google-or::after {
+    border-top: 1px solid var(--bs-border-color);
+    content: "";
+    flex: 1;
+}
+
+.google-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 1rem;
+}
+
+.google-card .google-btn {
+    max-width: 20rem;
+}

@@ -15,6 +15,7 @@
   <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
   <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+  <link rel="stylesheet" href="/styles/googleSignIn.css" />
 
   <!-- Fonts -->
   <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -38,6 +39,7 @@
               </div>
             <% } %>
             <div id="login-status"></div>
+            <%- include('../partials/googleButton', { href: '/auth/google', label: 'Sign in with Google', or: 'after' }) %>
             <form action="/login" method="POST" id="account-form" novalidate>
               <!-- CSRF token -->
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
