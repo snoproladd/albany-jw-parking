@@ -22,64 +22,69 @@ import {
 function buildOversightToolsTour() {
     const tour = createTour();
 
-    const hasSidebar   = !!document.querySelector('.ot-sidebar');
-    const hasMobileNav = !!document.getElementById('otMobileNav');
-    const hasCards     = !!document.querySelector('.admin-tool-card');
-    const hasSection   = !!document.querySelector('.tools-group-heading');
-
     const steps = [];
 
     steps.push({
         id: 'ot-welcome',
         title: 'Tools',
-        text: 'This is your central hub. Every administrative tool is grouped here by function — communications, volunteer management, scheduling, attendance, and more. What you see depends on your positions and permissions.',
+        text: 'Every tool you can use, grouped by what it is for: recruiting, volunteers, scheduling, messages, convention days, signs, reports, your department and the whole convention. What you see depends on your positions and permissions.',
         buttons: null,
     });
 
-    if (hasSidebar) {
+    /**
+     * Whether a part of the page can be seen now (some are for one screen size).
+     *
+     * @param {string} selector
+     * @returns {boolean}
+     */
+    const visible = (selector) => !!document.querySelector(selector)?.getClientRects().length;
+
+    if (visible('#otSearch')) {
+        steps.push({
+            id: 'ot-search',
+            title: 'Find a tool',
+            text: 'Type part of a name or what you want to do, such as <em>text</em> or <em>print</em>. Only the matching tools stay.',
+            attachTo: { element: '#otSearch', on: 'bottom' },
+            buttons: null,
+        });
+    }
+
+    if (visible('.ot-sidebar')) {
         steps.push({
             id: 'ot-sidebar',
-            title: 'Section navigation',
-            text: 'On desktop, this sidebar lets you jump directly to any section. Click a label to scroll there instantly without hunting through the page.',
+            title: 'The sidebar',
+            text: 'Click a group to go to it and see its tools, then click a tool to open it.',
             attachTo: { element: '.ot-sidebar', on: 'right' },
             buttons: null,
         });
     }
 
-    if (hasMobileNav) {
+    if (visible('#otMobileNav')) {
         steps.push({
             id: 'ot-mobile-nav',
-            title: 'Mobile navigation',
-            text: 'On smaller screens, use this dropdown to jump to a section — the sidebar is hidden to save space.',
+            title: 'Jump to a group',
+            text: 'Choose a group to go straight to it.',
             attachTo: { element: '#otMobileNav', on: 'bottom' },
             buttons: null,
         });
     }
 
-    if (hasSection) {
+    if (visible('.admin-tool-card')) {
         steps.push({
-            id: 'ot-section-heading',
-            title: 'Sections',
-            text: 'Each section groups related tools. Sections you don\'t have permission to use are hidden entirely — what you see here is exactly what you can access.',
-            attachTo: { element: '.tools-group-heading', on: 'bottom' },
+            id: 'ot-tool-card',
+            title: 'Tool cards',
+            text: 'Each card says what a tool does, and <strong>Open</strong> takes you to it. The icons of a group share a color.',
+            attachTo: { element: '.admin-tool-card', on: 'bottom' },
             buttons: null,
         });
     }
 
-    if (hasCards) {
+    if (visible('#oversightDropdown')) {
         steps.push({
-            id: 'ot-tool-card',
-            title: 'Tool cards',
-            text: 'Each card describes what a tool does and has an <strong>Open</strong> button to launch it. The icon color gives you a quick visual cue for the tool\'s category.',
-            attachTo: { element: '.admin-tool-card', on: 'right' },
-            buttons: null,
-        });
-
-        steps.push({
-            id: 'ot-open-btn',
-            title: 'Opening a tool',
-            text: 'Click <strong>Open</strong> on any card to go straight to that tool. Use your browser\'s back button or the <strong>Tools</strong> link inside each tool to return here.',
-            attachTo: { element: '.admin-tool-btn', on: 'bottom' },
+            id: 'ot-menu',
+            title: 'The Tools menu',
+            text: 'The same groups and tools are here on every page. The menu opens at the group you\'re in, with the current tool marked.',
+            attachTo: { element: '#oversightDropdown', on: 'bottom' },
             buttons: null,
         });
     }
@@ -89,7 +94,7 @@ function buildOversightToolsTour() {
         steps.push({
             id: 'ot-recruits',
             title: 'Recruits',
-            text: 'Each year everyone who wants to serve asks your department, and nobody is active until you <strong>confirm</strong> them. Open Recruits to approve who asked, confirm who comes back approved, copy your sign-up link, and run the Decently export and import. The number shows how many are waiting on you.',
+            text: 'Each year everyone who wants to serve asks your department, and nobody is active until you <strong>confirm</strong> them. Open Recruits to approve who asked, confirm who comes back approved, and copy your sign-up link. The Decently export and import are beside it. The number shows how many are waiting on you.',
             attachTo: { element: document.getElementById('otRecruitsBadge').closest('.admin-tool-card'), on: 'right' },
             buttons: null,
         });

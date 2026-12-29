@@ -1,6 +1,7 @@
 # Database Reference
 
-Schema reference for the Azure SQL database backing Albany JW Parking.
+Schema reference for the SQL Server 2025 database behind Albany JW Parking
+(self-hosted since 3.22; it was Azure SQL before).
 Migrations live in `scripts/migrations/` — one file per change, targeting both
 the production and demo schemas, with `GO` between batches.
 
@@ -8,9 +9,9 @@ the production and demo schemas, with `GO` between batches.
 
 ## Database
 
-Azure SQL. Connection pool managed in `lib/sql.js` with:
+SQL Server. Connection pool managed in `lib/sql.js` with:
 - Stale-pool detection (error handler nulls `_pool` to force reconnect)
-- Keep-alive ping every 3 minutes (prevents Azure's ~4 min idle TCP kill)
+- Keep-alive ping every 3 minutes (from when Azure dropped idle connections after ~4 min)
 - Retry with exponential backoff on transient errors
 - **Demo pool** — lazily initialized on first demo request using SQL auth
   (`<demo-db-user>` user). `AsyncLocalStorage` routes all queries automatically;
@@ -161,6 +162,20 @@ Schema highlights:
   `publish`), `channels` (`email,sms`; empty when nothing could be sent),
   `sent_at`. No department column for row-level security; read in system
   scope.
+- `volunteer_in.details_checked_year INT` / `details_checked_at` /
+  `details_checked_by` *(3.27.0, `details_check.sql`)* — the convention year this
+  person last confirmed their details for, when, and who confirmed. A sign-up
+  counts as confirmed.
+- `volunteer_in.last_seen_version NVARCHAR(20) NULL` *(3.28.0, `whats_new.sql`)* —
+  the newest What's New update this person has seen.
+- `volunteer_google_accounts` *(3.25.0, `google_accounts.sql`)* — the Google
+  account someone signs in with; one per person.
+- `congregations` — what people choose from: `Congregation`, `State` (unique
+  together), `attending`, `updated_at`, `updated_by` *(3.26.0,
+  `congregations_manage.sql`)* and `last_attending` *(3.27.0,
+  `details_check.sql`)*, which were attending before the list was started over.
+  `convention_settings` key `congregations.list_pending` is `1` until the year's
+  list is ready.
 - `convention_settings` *(3.14.0, `account_switches.sql`)* — convention-wide
   settings as `setting_key` (primary key) / `setting_value` / `updated_at` /
   `updated_by`. `accounts.basic_enabled`: `'1'` allows Standard accounts (no

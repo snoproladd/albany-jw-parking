@@ -142,12 +142,27 @@ cards appear below those:
 
 ### Tools
 
-After logging in, click **Tools** in the navigation bar to open the Tools
-dropdown (it appears once you can use at least one tool). Categories are
-collapsible — click a category header to expand or collapse its tools. Click
-**All Tools** at the top to go to the full Tools page, which groups every
-tool you can use by category with descriptions. Which tools appear depends on
-your positions and permissions.
+After logging in, click **Tools** in the navigation bar (it appears once you can
+use at least one tool). Click a group to see its tools; the menu opens at the
+group you're in, with the current tool marked. **All Tools** at the top goes to
+the Tools page, which has the same groups with a description of each tool, a
+sidebar, and a **Find a tool** box. Which tools appear depends on your positions
+and permissions.
+
+| Group | Tools |
+|---|---|
+| Recruiting | Recruits, Export to Decently, Import from Decently |
+| Volunteers | Edit Volunteer, Create Volunteer, Contact Directory, Notes Report; Send Reset Link, Magic Links |
+| Scheduling | Scheduler, Volunteer Schedule, Conflict Grid, Scheduler Report, Crew Assignments; Timelines, Locations, Rendezvous Points, Schedule Analysis Rules |
+| Messages | Campaign Center, Invitation Tracker, Crew Messages, Shift Alerts, Capacity Alerts, SMS Management |
+| Convention Days | Check-In Tool, Attendance Report, Parking Counter, Lessons Learned |
+| Signs | Sign Library, Sign Builder, Sign Map |
+| Reports | Application Status, Demographics, Target Levels, Staff Usage, Crew Attendance, Day Staffing, Garage Capacity |
+| Department | Department Settings, Crews, Positions, Layers of Oversight |
+| Convention-Wide | Congregations, People & Departments, System Variables, Bug Reports |
+
+Maps, published Schedules and the published Lessons Learned report are under
+**Resources**.
 
 ### Guided Tours
 
@@ -201,7 +216,7 @@ can reach real people or real files:
 ### Site Map
 
 A full index of every page on the platform is available at `/sitemap` (also
-linked in the footer and as a card at the bottom of the Tools page).
+linked in the footer).
 Pages are filtered to your current access level — you will only see entries
 you can actually navigate to. Use the search box at the top to filter by page
 name, description, or path. The sitemap is useful for orientation and as a
@@ -635,7 +650,7 @@ oversight. The sign-in and sign-up pages have a Google button.
 
 ### Notes Report *(Overseer+)*
 
-**Path:** Tools → Volunteer Management → Notes Report, or
+**Path:** Tools → Volunteers → Notes Report, or
 `/oversight/tools/notes-report`
 
 Surfaces the free-text intake notes volunteers submit during registration and
@@ -722,7 +737,7 @@ routed to the Notes Report for oversight review.
 
 ### Edit Volunteer *(Overseer+)*
 
-**Path:** Tools → Edit Volunteer
+**Path:** Tools → Volunteers → Edit Volunteer
 
 Search for a volunteer by name. Click their row to open their full profile,
 which mirrors the My Account layout. You can edit any section and save
@@ -749,7 +764,7 @@ locations" toggle here.)
 
 ### Create Volunteer *(Overseer+)*
 
-**Path:** Tools → Create Volunteer
+**Path:** Tools → Volunteers → Create Volunteer
 
 Fill in name, email, phone, and congregation details. The system checks for
 potential duplicates (matching email, phone, or name) before creating the
@@ -763,7 +778,7 @@ before they've set a password.
 
 ### Positions *(Assistant Admin+)*
 
-**Path:** Tools → Positions
+**Path:** Tools → Department → Positions
 
 Who can do what in your department. Replaces Role Management and the
 old permission matrix (3.0). Three tabs:
@@ -806,7 +821,7 @@ work in any department.
 
 ### People & Departments *(Volunteer Services, convention admins)*
 
-**Path:** Tools → People & Departments
+**Path:** Tools → Convention-Wide → People & Departments
 
 A read-only directory of everyone on the site and their memberships: for each
 department, their positions, whether they're active this year, and their
@@ -816,7 +831,7 @@ to one department or to people in no department. Needs
 
 ### Volunteer Account Oversight *(Assistant Admin+)*
 
-**Path:** Tools → Edit Volunteer (oversight tab)
+**Path:** Tools → Volunteers → Edit Volunteer (oversight tab)
 
 Filter the volunteer dropdown by **Active / Inactive**, **Male / Female**, or registration status. Filters combine — e.g. Active + Female shows only active female volunteers.
 
@@ -838,7 +853,7 @@ Filter the volunteer dropdown by **Active / Inactive**, **Male / Female**, or re
 
 ### SMS Management *(Assistant Admin+)*
 
-**Path:** Tools → SMS Management, or Tools → Edit Volunteer → SMS tab
+**Path:** Tools → Messages → SMS Management, or Tools → Volunteers → Edit Volunteer → SMS tab
 
 View and manage volunteer SMS opt-in and opt-out status. The tab loads lazily
 when first activated and can also be reached directly via `/editVolunteer?tab=sms`.
@@ -863,7 +878,7 @@ The search box filters by name in real time.
 
 ### Contact Directory *(Keyman+)*
 
-**Path:** Tools → Volunteer Management → Contact Directory, or
+**Path:** Tools → Volunteers → Contact Directory, or
 `/oversight/tools/contacts`
 
 A simple lookup table of email and phone number for every volunteer with a
@@ -885,7 +900,7 @@ through Campaign Center or the Scheduler.
 
 ### Campaign Center *(Overseer+)*
 
-**Path:** Tools → Campaign Center
+**Path:** Tools → Messages → Campaign Center
 
 The primary tool for sending invitations, reminders and announcements to
 volunteers by email and text. A campaign is sent in five steps, top to bottom:
@@ -996,7 +1011,7 @@ include merge fields and are available across all campaigns.
 
 ### Invitation Tracker *(Overseer+)*
 
-**Path:** Tools → Invitation Tracker
+**Path:** Tools → Messages → Invitation Tracker
 
 Every campaign this year, one card per message. A campaign and its
 follow-ups share one card.
@@ -1072,7 +1087,7 @@ How volunteers' answers are taken (3.0):
 
 ### Shift Alerts *(Overseer+)*
 
-**Path:** Tools → Shift Alerts
+**Path:** Tools → Messages → Shift Alerts
 
 Automatic text reminders to scheduled volunteers. Reminders only go to people
 who have agreed to texts and have shift reminders switched on in My Account.
@@ -1126,7 +1141,7 @@ reported: Delivered, Pending, or Not delivered with the reason.
 
 ### Send Reset Link *(Assistant Admin+)*
 
-**Path:** Tools → Send Reset Link
+**Path:** Tools → Volunteers → Send Reset Link
 
 Send a password reset or account completion link to a volunteer via email
 or SMS. Two tabs:
@@ -1152,7 +1167,7 @@ that email, check the address on their account and send a link by text.
 
 ### Timelines *(Overseer+)*
 
-**Path:** Tools → Timelines
+**Path:** Tools → Scheduling → Timelines
 
 Manage the convention schedule hierarchy: **Days → Sessions → Shifts**.
 
@@ -1244,7 +1259,7 @@ deletion.
 
 ### Rendezvous Points *(Keyman+)*
 
-**Path:** Tools → Rendezvous Points
+**Path:** Tools → Scheduling → Rendezvous Points
 
 A rendezvous point tells volunteers exactly where to meet for a specific shift
 at a specific location — description, address, floor number, GPS coordinates,
@@ -1330,7 +1345,7 @@ phones ask before loading previews from unknown senders).
 
 ### Scheduler *(Overseer+)*
 
-**Path:** Tools → Scheduler
+**Path:** Tools → Scheduling → Scheduler
 
 A drag-and-drop interface for assigning volunteers to shift slots across a
 convention day.
@@ -1429,7 +1444,8 @@ Every assignment and unassignment can be reversed:
 
 ### Schedule Report *(Overseer+)*
 
-**Path:** Tools → Scheduler → Report icon in sidebar header
+**Path:** Tools → Scheduling → Scheduler Report, or the Report icon in the Scheduler's
+sidebar header
 
 A printable per-department schedule report for one convention day. The
 **Report** icon in the scheduler's sidebar header (next to Conflict Grid and
@@ -1762,7 +1778,7 @@ department:
 
 ### Volunteer Schedule *(Overseer+)*
 
-**Path:** Tools → Volunteer Schedule
+**Path:** Tools → Scheduling → Volunteer Schedule
 
 Look up any of your department's volunteers' shift assignments across all
 convention days.
@@ -1814,7 +1830,7 @@ convention days.
 
 ### Crew Assignments *(Assign crews)*
 
-**Path:** Tools → Crew Assignments (or the people icon in the Scheduler's
+**Path:** Tools → Scheduling → Crew Assignments (or the people icon in the Scheduler's
 sidebar header) · needs **Assign crews** (`crews.assign`)
 
 One row per volunteer active this year, one column per **active crew** of
@@ -1835,7 +1851,7 @@ more than one department; each department sees only its own.
 
 ### Crews *(Assistant Admin+)*
 
-**Path:** Department Settings → **Crews** (3.16.1; Tools → **Crews** and
+**Path:** Department Settings → **Crews** (3.16.1; Tools → Department → **Crews** and
 Timelines → **Manage Crews** open it) · needs `department.manage`. Was its
 own page before 3.16.1; the old address, `/oversight/tools/timelines/event-types`,
 now opens this tab. The crew's roles are on the **Roles** tab next to it
@@ -1989,7 +2005,7 @@ Overseer+ always has full access regardless of grants.
 
 ### Locations *(Overseer+)*
 
-**Path:** Tools → Locations
+**Path:** Tools → Scheduling → Locations
 
 Define parking locations used in shift schedule assignments. Each location
 has a name, optional description, capacity, address, and map URL.
@@ -2031,7 +2047,7 @@ the System Variables vocabulary list) and can be toggled Active/Inactive.
 
 ### Capacity Alerts *(Assistant Admin+)*
 
-**Path:** Tools → Capacity Alerts
+**Path:** Tools → Messages → Capacity Alerts
 
 Define SMS alert rules that fire automatically as parking counts come in
 from the Parking Counter tool. Each rule watches one location (or a single
@@ -2171,7 +2187,7 @@ to open the Schedule Analysis Rules admin page.
 
 ### Schedule Analysis Rules *(Admin)*
 
-**Path:** Tools → Schedule Analysis Rules, or `/oversight/tools/schedule-rules`
+**Path:** Tools → Scheduling → Schedule Analysis Rules, or `/oversight/tools/schedule-rules`
 
 Admin-managed standing policy rules that are injected into the AI system prompt
 on every Schedule Analysis run. The AI treats these as authoritative policy when
@@ -2210,7 +2226,7 @@ assessing violations — they directly influence severity ratings and suggestion
 
 ### Parking Counter *(Parking Counter position, or counts.log)*
 
-**Path:** Resources → Parking Counter, or Tools → Counts → Parking Counter
+**Path:** Resources → Parking Counter, or Tools → Convention Days → Parking Counter
 
 A phone-first tally tool for volunteers counting cars at a garage entrance.
 It needs the `counts.log` permission: Overseers and above have it by
@@ -2315,8 +2331,7 @@ session).
 
 ### Submit & Review *(Keyman+)*
 
-**Path:** Tools → Lessons Learned → Submit & Review\
-(also accessible via the Lessons Learned section on the Tools page)
+**Path:** Tools → Convention Days → Lessons Learned\
 
 A structured space for volunteers to record what worked, what didn’t, and what
 should change for next year. Entries move through a three-state workflow:
@@ -2351,7 +2366,7 @@ can add what to do about it this time; nothing is saved until **Submit**.
 
 #### Submitting a lesson
 
-1. Go to **Tools → Lessons Learned → Submit & Review**.
+1. Go to **Tools → Convention Days → Lessons Learned**.
 2. Click **+ Add Lesson** (top right).
 3. Choose a **Department** from the list, or select *Other* and type one.
 4. Write the lesson in the text area — be specific about what happened,
@@ -2429,7 +2444,7 @@ You can also regenerate the PDF at any time without publishing a new lesson:
 ### Lessons Learned Resources *(Overseer+)*
 
 **Path:** Resources → Lessons Learned (top nav) or\
-Tools → Lessons Learned → Published Report (Tools page)
+Resources → Lessons Learned
 
 A read-only page showing the consolidated published PDF for a given convention
 year.
@@ -2454,7 +2469,7 @@ year.
 
 ### Check-In Tool *(Keyman+)*
 
-**Path:** Tools → Check-In Tool
+**Path:** Tools → Convention Days → Check-In Tool
 
 Used on the day of the convention to record who showed up.
 
@@ -2479,7 +2494,7 @@ you mark attendance. Use the search box to find a specific volunteer quickly.
 
 ### Attendance Report *(Keyman+)*
 
-**Path:** Tools → Attendance Report
+**Path:** Tools → Convention Days → Attendance Report
 
 View a read-only summary of attendance across all shifts for a convention day.
 
@@ -2506,7 +2521,7 @@ A table of all volunteers showing their registration completeness. Volunteers wi
 
 ### Garage Capacity *(Overseer+)*
 
-**Path:** Tools → Reports → Garage Capacity tab (or the Garage Capacity link in the nav)
+**Path:** Tools → Reports → Garage Capacity tab 
 
 A live dashboard showing how full each garage is, updated every 60 seconds from
 the data submitted by counter volunteers.
@@ -2561,7 +2576,7 @@ selected day and cannot be undone. A confirmation dialog is shown first.
 
 ### Master Conflict Grid *(Overseer+)*
 
-**Path:** Tools → Master Conflict Grid
+**Path:** Tools → Scheduling → Conflict Grid
 
 A full cross-day view of every volunteer against every shift. Volunteer names
 run down the left column (sticky, with a live search filter) and shifts run
@@ -2626,7 +2641,7 @@ the conflict grid and the drag-and-drop scheduler.
 
 ### Recruits *(3.15.0)*
 
-**Path:** Tools → Recruits & Decently → Recruits
+**Path:** Tools → Recruiting → Recruits
 
 From the year in the `recruits.first_year` setting (2027), nobody is active
 in a department until the department **confirms** them, every year,
@@ -2683,7 +2698,7 @@ Decently files do the same job.
 
 ### Role standards *(3.16.0)*
 
-**Path:** Tools → Department Settings → **Roles** (`department.manage`)
+**Path:** Tools → Department → Department Settings → **Roles** (`department.manage`)
 
 3.16.1: the Roles tab is one accordion — **Department standards** at the
 top, then **Department-wide roles** and a section for every crew. Open a
@@ -2756,7 +2771,7 @@ admins can still run Decently for their own department.
 
 ### Export to Decently *(Admin)*
 
-**Path:** Tools → Export to Decently
+**Path:** Tools → Recruiting → Export to Decently
 
 Downloads a CSV (the same 8 columns as before) of volunteers to send to
 Decently, then marks them as exported. A volunteer with a completed
@@ -2777,7 +2792,7 @@ downloading moves them to step 3 (waiting on the congregation).
 
 ### Import from Decently *(Admin)*
 
-**Path:** Tools → Import from Decently
+**Path:** Tools → Recruiting → Import from Decently
 
 Upload an approved volunteer CSV from Decently. The system matches records
 by name, email and phone, and nothing changes until you click
@@ -2806,7 +2821,7 @@ and nobody is made active — you confirm people on Recruits.
 
 ### Department Settings *(department.manage)*
 
-**Path:** Tools → Administration → **Department Settings**
+**Path:** Tools → Department → **Department Settings**
 (`/oversight/tools/department`) · needs `department.manage` *(3.8.0;
 given to every position that could manage crews)*.
 
@@ -2883,7 +2898,7 @@ wording here. Everything is in accordions, closed at first:
 
 ### Crew Messages
 
-**Path:** Tools → Scheduling → **Crew Messages**
+**Path:** Tools → Messages → **Crew Messages**
 (`/oversight/tools/crew-messages`) · needs `crews_all.messages.manage`
 (every crew; given to everyone with `eventTypes.manage`) or
 `crews_own.messages.manage` (the crews you **own**: those you hold a
@@ -2981,7 +2996,7 @@ year's folder has files, Maps keeps showing the last maps it synced.
 
 ### Oversight Structure *(Admin)*
 
-**Path:** Tools → Oversight Structure
+**Path:** Tools → Department → Layers of Oversight
 
 Define the reporting structure shown on every volunteer's home page dashboard.
 
@@ -3014,7 +3029,7 @@ mobile. The tree is visible to all authenticated users regardless of role.
 
 ### System Variables *(Assistant Admin+)*
 
-**Path:** Tools → Administration → System Variables
+**Path:** Tools → Convention-Wide → System Variables
 
 Manage the dynamic vocabulary lists used across the application. Changes
 take effect immediately for all users.
@@ -3128,7 +3143,7 @@ their details are right, use **They told me it's right** on Edit Volunteer.
 
 ### Congregations *(Convention admin, 3.26.0)*
 
-**Path:** Tools → Administration → Congregations
+**Path:** Tools → Convention-Wide → Congregations
 
 The congregations attending, which volunteers choose from when they sign up or
 edit their account.
@@ -3160,7 +3175,7 @@ edit their account.
 
 ### Magic Links *(Admin)*
 
-**Path:** Tools → Administration → Magic Links
+**Path:** Tools → Volunteers → Magic Links
 
 Manage passwordless login tokens for shared operational accounts, such as
 the counting account used at parking-lot count stations. A magic link lets

@@ -2,13 +2,15 @@
  * @file routes/sitemapRoutes.js
  * @description Route for the public, permission-filtered site map page.
  *
- * Loads sitemap.json once at module startup. On each request, filters
+ * The tools come from src/config/tools.js (3.30.0), the other pages from
+ * sitemap.json. Loads sitemap.json once at module startup. On each request, filters
  * groups and pages server-side to only include entries the current user
  * can actually access — no inaccessible paths are ever sent to the client.
  */
 
 import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
+import { toolsFor } from "../lib/tools.js";
 import { isKnownPermission } from "../src/config/permissions.js";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -101,7 +103,18 @@ export function sitemapRouter() {
         ...group,
         pages: group.pages.filter(isVisible),
       }))
-      .filter((group) => group.pages.length > 0);
+      .filter((group) => group.pages.length > 0)
+      .concat((res.locals.hasTools ? toolsFor(can) : []).map((group) => ({
+        id: group.id,
+        label: group.label,
+        icon: group.icon,
+        pages: group.sections.flatMap((section) => section.tools).map((t) => ({
+          title: t.name,
+          path: t.path,
+          description: t.desc,
+          icon: t.icon,
+        })),
+      })));
 
     return res.render("sitemap", {
       groups: filteredGroups,

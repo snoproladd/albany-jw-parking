@@ -73,6 +73,7 @@ import { congregationRouter } from "./routes/congregationRoutes.js";
 import { detailsCheckRouter } from "./routes/detailsCheckRoutes.js";
 import { needsDetailsCheck } from "./lib/detailsCheck.js";
 import { listUnmatchedVolunteers } from "./lib/congregations.js";
+import { currentTool, toolsFor } from "./lib/tools.js";
 import { newsNotice } from "./lib/whatsNew.js";
 import { whatsNewRouter } from "./routes/whatsNewRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
@@ -671,6 +672,12 @@ let mapsSyncHandle = null;
         departmentName: s.departmentName || null,
         departmentIcon: null,
       };
+
+      // The header's Tools menu and the Tools page (3.30.0, src/config/tools.js).
+      res.locals.toolGroups = isLoggedIn && !isCountingAccount && res.locals.hasTools
+        ? toolsFor(res.locals.can)
+        : [];
+      res.locals.toolHere = currentTool(res.locals.toolGroups, req.path);
 
       next();
     });

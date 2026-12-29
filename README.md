@@ -50,9 +50,10 @@ departments share the site, kept apart by SQL Server row-level security.
 | Rendezvous | Per-shift meeting points with GPS and photo, appended to shift alert SMS, public HMAC-gated detail pages |
 | Reporting | Conflict grid, slot fill rate, crew attendance, contact directory, garage capacity, lessons-learned PDF workflow |
 | Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views with one year picker (Scheduler, Timelines, reports and more), per-year SharePoint folder |
-| Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history |
-| Accounts | Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
-| Onboarding | Shepherd.js guided tours across 34 pages with per-user dismissal tracking |
+| Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history, and a dashboard notice of who is waiting on review or can't be exported yet |
+| Accounts | Sign in with Google beside passwords, set-password links instead of temporary passwords, a yearly check of everyone's details at their first sign-in, email changes confirmed by link, Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
+| Onboarding | Shepherd.js guided tours across 38 pages with per-user dismissal tracking, updated with every release; a What's New page and dashboard notice that show each person only the changes that concern them |
+| Navigation | One catalogue of tools behind the header menu, the Tools page with its search and sidebar, and the site map, checked in CI against each page's address and permission |
 
 ### AI Features
 
@@ -82,15 +83,15 @@ entry. The review-and-apply half was kept.
 | Runtime | Node.js 22+, ES Modules |
 | Framework | Express 5 |
 | Templating | EJS |
-| Database | Azure SQL (MSSQL) — separate schemas for production and demo |
-| Sessions | Redis / Azure Cache for Redis (Valkey) |
-| Auth | Session-based, PBKDF2 password hashing |
+| Database | SQL Server 2025 (self-hosted) — separate schemas for production and demo |
+| Sessions | Valkey (Redis-compatible) |
+| Auth | Session-based, PBKDF2 password hashing, Google sign-in (OpenID Connect with PKCE) |
 | Frontend | Bootstrap 5, vanilla JS (no bundler), agnostic-draggable, Shepherd.js |
 | Integrations | Twilio, Microsoft Graph / SharePoint, Google Maps, Azure OpenAI, Kickbox |
 | PDF | Puppeteer |
-| Hosting | Azure App Service (Linux container) |
-| CI/CD | GitHub Actions → Azure Container Registry |
-| Secrets | Azure Key Vault via Managed Identity |
+| Hosting | Self-hosted Docker Compose behind Caddy (moved from Azure in 3.22) |
+| CI/CD | GitHub Actions → GitHub Container Registry; deployed by a script that checks health and rolls back |
+| Secrets | Environment files on the server; Azure Key Vault optional |
 
 No build step and no frontend framework — one JS module per page, loaded
 directly. Every dependency choice is one fewer thing to break during a live
@@ -127,13 +128,14 @@ request's `SESSION_CONTEXT`. Convention admins sit above departments.
 `convention_years`. Starting the next year is a single T-SQL batch
 (`XACT_ABORT ON`): it snapshots every volunteer's year into
 `volunteer_year_status` (and their crews into `volunteer_year_crews`), resets them to inactive, closes the old year, and
+removes everyone's access unless it is ticked to stay, and
 copies locations, sessions, shifts and assignments onto the new dates, using
 `MERGE … OUTPUT` to map old IDs to new ones. Closed years stay viewable but
 read-only: a route-to-record lookup in `closedYearGuard` blocks writes to any
 record that belongs to a closed year.
 
-**Connection resilience.** Azure kills idle SQL connections at roughly four
-minutes. The pool keeps a three-minute keep-alive ping, detects stale pools via
+**Connection resilience.** Built when the database was on Azure, which drops
+idle connections after about four minutes. The pool keeps a three-minute keep-alive ping, detects stale pools via
 an error handler that forces reconnect, and retries transient failures with
 exponential backoff.
 
@@ -162,6 +164,7 @@ handlers, no inline styles. All JS in `public/js/`, all CSS in
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Project structure, module conventions, per-feature implementation notes |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | Full schema reference and migration conventions |
 | [`docs/OVERSIGHT_GUIDE.md`](docs/OVERSIGHT_GUIDE.md) | End-user guide for oversight staff |
+| [`docs/AI_HELPER_GUIDE.md`](docs/AI_HELPER_GUIDE.md) | The same guide, prepared for giving to an AI assistant |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
 ---

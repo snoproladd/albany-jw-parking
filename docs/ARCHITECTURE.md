@@ -23,6 +23,8 @@ parking/
 │   ├── congregationCsv.js     # Reading an uploaded congregation list (3.26.0)
 │   ├── congregations.js       # The congregation list, for the Congregations page (3.26.0)
 │   ├── detailsCheck.js        # The yearly details check (3.27.0)
+│   ├── tools.js               # Which tools someone can open, from src/config/tools.js (3.30.0)
+│   ├── whatsNew.js            # Which updates to show someone (3.28.0)
 │   ├── contactChecks.js       # Is an email or phone already someone else's? (3.25.1)
 │   ├── emailChange.js         # Confirming a new email on My Account (3.25.1)
 │   ├── accountMessages.js     # Phone-sharing consent message + finish-your-account links (3.14.0)
@@ -84,7 +86,9 @@ parking/
 │   ├── privilegeRules.js      # Registration field incompatibility rules
 │   ├── prodedures.js          # Stored procedure definitions
 │   ├── permissions.js         # Permission catalogue (81 keys); LEGACY_PERMISSION_MAP for the route audit
-│   ├── sitemap.json           # Page metadata for the role-filtered sitemap
+│   ├── sitemap.json           # Site map pages that aren't tools
+│   ├── tools.js               # Every tool, once: header menu, Tools page, sidebar, site map (3.30.0)
+│   ├── whatsNew.js            # What changed in each release, in plain words (3.28.0)
 │   ├── buildings.kml          # Building polygon outlines (Google My Maps KML export)
 │   └── mapOverlays.js         # KML parser — returns overlay data for sign map bootstrap
 │
@@ -366,7 +370,6 @@ parking/
 │   ├── anonymizeSeed.js       # Anonymizes + seeds the demo schema with fake data
 │   ├── seedDemo.js            # Populates the demo schema with realistic data
 │   ├── append-env-secrets.ps1 # Appends Key Vault secrets to .env
-│   ├── azure-app-setup.ps1    # Azure App Service provisioning script
 │   └── migrations/            # SQL schema migrations (single file targeting both schemas with GO between batches)
 │       ├── README.md          # Migration convention docs + migration log
 │       ├── inboundSMSMessages.sql     # inbound_sms_messages table
@@ -384,7 +387,7 @@ parking/
 │   └── OVERSIGHT_GUIDE.md     # End-user guide for oversight staff
 │
 ├── .github/workflows/
-│   ├── main.yml               # CI/CD: build + push to Azure Container Registry
+│   ├── main.yml               # CI/CD: build + push to GitHub Container Registry
 │   ├── docker-image.yml       # Docker build test
 │   └── main_albanyjwparking.yml
 │

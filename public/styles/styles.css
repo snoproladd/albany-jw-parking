@@ -974,6 +974,13 @@ b {
   color: #ffffff;
 }
 
+/* The page they're on (3.30.0). */
+.ot-nav-item.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 600;
+}
+
 .ot-nav-item i {
   width: 1rem;
   text-align: center;
@@ -1867,7 +1874,9 @@ b {
 .ot-sidebar {
   position: sticky;
   top: 5rem;
-  width: 180px;
+  width: 210px;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1905,6 +1914,34 @@ b {
   padding-left: 1.75rem;
   font-size: 0.8rem;
   opacity: 0.85;
+}
+
+/* A group opens to its tools (3.30.0). */
+.ot-sidebar-group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ot-sidebar-group > summary::-webkit-details-marker {
+  display: none;
+}
+.ot-sidebar-group > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.ot-sidebar-group[open] > summary::after {
+  transform: rotate(45deg);
+}
+.ot-sidebar-sub {
+  padding: 0.35rem 0.5rem 0.1rem 1.75rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--bs-secondary-color, #6c757d);
 }
 
 .ot-sidebar-link:hover {

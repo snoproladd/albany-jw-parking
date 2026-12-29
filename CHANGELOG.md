@@ -3,6 +3,30 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.30.0] — 2026-12-29
+
+The tools, regrouped, and the same list everywhere. No migration.
+
+### Changed
+- **One list of tools** (`src/config/tools.js`) behind the header's Tools menu, the
+  Tools page, its sidebar and the site map, which were kept by hand and had
+  drifted apart. The header menu was missing seven tools.
+- **New groups:** Recruiting, Volunteers, Scheduling, Messages, Convention Days,
+  Signs, Reports, Department and Convention-Wide, some with sections. Maps,
+  Schedules and the published Lessons Learned report are only under Resources.
+- **Header menu:** opens at the group you're in, with the current tool marked.
+- **Sidebar:** each group opens to its tools.
+- `npm run audit:routes` fails when a tool's page doesn't exist or someone who
+  sees it couldn't open it.
+- README and guides brought up to date, including where the site is hosted.
+
+### Added
+- **Find a tool** on the Tools page.
+
+### Fixed
+- Garage Capacity said "Coming soon" on the Tools page.
+- SMS Management was offered to people who couldn't open it.
+
 ## [3.29.0] — 2026-12-29
 
 Fewer misspelled congregations, and none that surprise Decently, which uses the

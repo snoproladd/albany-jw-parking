@@ -63,7 +63,7 @@ function buildCrewMatrixTour() {
         steps.push({
             id: 'cm-table',
             title: 'The crew matrix',
-            text: 'Each row is a volunteer. Each column is one of your department\'s active crews, with its short label and colour (set under Tools → Crews). Toggle each switch to assign or unassign.',
+            text: 'Each row is a volunteer. Each column is one of your department\'s active crews, with its short label and colour (set under Tools → Department → Crews). Toggle each switch to assign or unassign.',
             attachTo: { element: '#crewTable', on: 'top' },
             buttons: null,
         });

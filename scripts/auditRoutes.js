@@ -20,6 +20,10 @@
  *
  * Writes the full table to docs/ROUTE_AUDIT.md and prints a summary.
  *
+ * 3.30.0: also checks src/config/tools.js, the list behind the Tools page, its
+ * sidebar, the header menu and the site map. Each tool's page must exist, and
+ * everyone who sees the tool must be allowed to open it. Always an error.
+ *
  * Usage (from the repo root):
  *     npm run audit:routes
  *     node scripts/auditRoutes.js --strict    exit 1 unless every route is "new", "public" or "anySignedIn"
@@ -34,6 +38,7 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TOOL_GROUPS } from "../src/config/tools.js";
 import { isKnownPermission, LEGACY_PERMISSION_MAP } from "../src/config/permissions.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -221,6 +226,30 @@ function auditFile(file) {
 }
 
 /**
+ * What is wrong with the list of tools.
+ *
+ * @param {RouteEntry[]} routes
+ * @returns {string[]}
+ */
+function checkTools(routes) {
+    const problems = [];
+    const seen = new Set();
+    for (const tool of TOOL_GROUPS.flatMap((g) => g.sections).flatMap((s) => s.tools)) {
+        if (seen.has(tool.id)) problems.push(`${tool.id}: listed twice`);
+        seen.add(tool.id);
+        const [path] = tool.path.split(/[?#]/);
+        const route = routes.find((r) => r.method === "GET" && r.path === path);
+        if (!route) {
+            problems.push(`${tool.id}: no page at ${path}`);
+            continue;
+        }
+        const refused = tool.perms.filter((k) => route.gate === "new" && ![k, ...tool.also].some((key) => route.keys.includes(key)));
+        if (refused.length) problems.push(`${tool.id}: ${refused.join(", ")} doesn't open ${path} (needs ${route.keys.join(" or ")})`);
+    }
+    return problems;
+}
+
+/**
  * Escape a value for a Markdown table cell.
  *
  * @param {string} v
@@ -299,9 +328,12 @@ function main() {
     if (unknownKeys.length) console.log(`  Unknown keys: ${unknownKeys.join(", ")}`);
     console.log(`  Write routes without csrfProtection: ${noCsrf.length}`);
     for (const r of noCsrf) console.log(`    ${r.file}:${r.line} ${r.method} ${r.path}`);
+    const toolProblems = checkTools(routes);
+    console.log(`  Tools list problems: ${toolProblems.length}`);
+    for (const p of toolProblems) console.log(`    ${p}`);
     console.log("Full table: docs/ROUTE_AUDIT.md");
 
-    if (unknownKeys.length > 0) return 1;
+    if (unknownKeys.length > 0 || toolProblems.length > 0) return 1;
     if (STRICT && routes.some((r) => !["new", "public", "anySignedIn"].includes(r.gate))) {
         console.log("--strict: some routes are not gated by a catalogue permission or declared public / any signed-in.");
         return 1;

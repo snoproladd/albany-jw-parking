@@ -1,7 +1,8 @@
 /**
  * @file oversightTools.js
- * @description Tools hub page — mobile section jump + sidebar active state,
- * and (3.15.0) the Recruits card's "waiting on you" count.
+ * @description Tools hub page: Find a Tool, the mobile section jump, the
+ * sidebar's current group (3.30.0), and the Recruits card's "waiting on you"
+ * count (3.15.0).
  */
 
 /**
@@ -43,36 +44,47 @@ document.addEventListener("DOMContentLoaded", () => {
     mobileNav.value = "";
   });
 
-  // ── Sidebar active link on scroll ────────────────────────────────
-  const sidebarLinks = Array.from(
-    document.querySelectorAll(".ot-sidebar-link"),
-  );
-  if (!sidebarLinks.length) return;
+  // ── Find a tool ──────────────────────────────────────────────────
+  const search = document.getElementById("otSearch");
+  search?.addEventListener("input", () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    document.querySelectorAll("[data-ot-tool]").forEach((card) => {
+      const match = words.every((w) => card.dataset.otTool.includes(w));
+      card.classList.toggle("d-none", !match);
+      if (match) shown++;
+    });
+    // A group or section with nothing left goes too.
+    document.querySelectorAll("[data-ot-block]").forEach((block) => {
+      block.classList.toggle("d-none", !block.querySelector("[data-ot-tool]:not(.d-none)"));
+    });
+    document.getElementById("otNoResults")?.classList.toggle("d-none", shown > 0);
+  });
 
-  const sectionIds = sidebarLinks
-    .map((a) => a.getAttribute("href")?.replace("#", ""))
-    .filter(Boolean);
-
-  const sections = sectionIds
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
+  // ── Sidebar: opening a group goes to it; the one in view is marked ──
+  const groups = Array.from(document.querySelectorAll(".ot-sidebar-group"));
+  if (!groups.length) return;
+  groups.forEach((group) => {
+    group.querySelector("summary").addEventListener("click", () => {
+      // Still closed at this point when the click opens it.
+      if (!group.open) document.getElementById(group.dataset.group)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
 
   /**
-   * Mark the sidebar link whose section is currently most visible.
+   * Mark the group whose heading was passed last.
    * @returns {void}
    */
-  function updateActiveLink() {
-    let activeId = null;
-    for (const sec of sections) {
-      const rect = sec.getBoundingClientRect();
-      if (rect.top <= 120) activeId = sec.id;
-    }
-    sidebarLinks.forEach((a) => {
-      const id = a.getAttribute("href")?.replace("#", "");
-      a.classList.toggle("active", id === activeId);
+  function markGroup() {
+    let current = null;
+    groups.forEach((group) => {
+      const heading = document.getElementById(group.dataset.group);
+      if (heading?.offsetParent && heading.getBoundingClientRect().top <= 120) current = group;
+    });
+    groups.forEach((group) => {
+      group.querySelector("summary").classList.toggle("active", group === current);
     });
   }
-
-  window.addEventListener("scroll", updateActiveLink, { passive: true });
-  updateActiveLink();
+  window.addEventListener("scroll", markGroup, { passive: true });
+  markGroup();
 });

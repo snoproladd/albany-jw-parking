@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.30.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Tools, regrouped",
+                text: "The Tools menu, the Tools page and its sidebar now show the same tools in the same groups, and nothing is missing from the menu. On the Tools page, Find a Tool searches them.",
+                for: ["scheduler.use", "volunteers.view", "campaigns.send", "decently.run", "attendance.checkIn", "notes.view"],
+                link: "/oversight/tools",
+            },
+        ],
+    },
+    {
         version: "3.29.0",
         date: "2026-12-29",
         items: [
