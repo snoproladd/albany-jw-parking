@@ -26,8 +26,8 @@
                 <i class="fa-solid fa-user-plus me-2"></i>Create Volunteer Account
               </h1>
               <p class="mb-0">
-                Manually register a new volunteer. Temporary password will be
-                <strong>LastName1914</strong> (case-sensitive).
+                Manually register a new volunteer. They set their own password
+                from a link.
               </p>
             </header>
 
@@ -121,6 +121,19 @@
                     required
                   />
                   <div id="phone-status" class="form-text mt-1" role="status" aria-live="polite"></div>
+                </div>
+
+                <!-- ── Set-password link (3.23.0) ─────────────────────── -->
+                <div class="form-check mb-4">
+                  <input
+                    type="checkbox" id="sendLink" name="sendLink"
+                    class="form-check-input" checked
+                    aria-describedby="sendLinkHelp"
+                  />
+                  <label for="sendLink" class="form-check-label">Email them a link to set their password</label>
+                  <div id="sendLinkHelp" class="form-text">
+                    Without it they can't sign in until someone sends them one from Send Reset Link.
+                  </div>
                 </div>
 
                 <!-- ── Congregation ───────────────────────────────────── -->

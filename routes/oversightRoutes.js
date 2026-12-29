@@ -11,6 +11,7 @@ import { getPermission, CATEGORIES, PERMISSION_CATALOG } from "../src/config/per
 import { rolePositionOptions, givePersonPosition } from "./positionsRoutes.js";
 import { generateMagicLinkToken, hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import QRCode from "qrcode";
+import { emailSetPasswordLink, buildSetPasswordMessage } from "../lib/accountMessages.js";
 
 import {
   exec,
@@ -1363,8 +1364,10 @@ export function oversightRouter({
 
   /**
    * POST /oversight/tools/create-volunteer
-   * Validate inputs, check for duplicates, and insert a new completed volunteer
-   * account. Password defaults to `lastName + '1914'` (hashed).
+   * Validate inputs, check for duplicates, and insert a new volunteer
+   * account. Nobody is shown a password (3.23.0): with `sendLink` true (the
+   * Create Volunteer page's box) the person is emailed a link to set their
+   * own. The Decently import page leaves it out and has its own buttons.
    *
    * Pass `force=true` in body to bypass the duplicate modal and create anyway.
    * On duplicate email/phone, SQL constraint errors 2627/2601 are caught.
@@ -1388,6 +1391,7 @@ export function oversightRouter({
         congregationOtherState,
         congregationOtherLang,
         force,
+        sendLink,
       } = req.body || {};
 
       /**
@@ -1459,11 +1463,26 @@ export function oversightRouter({
         );
 
         const name = `${firstName.trim()} ${lastName.trim()}`;
-        return res.json({
-          success: true,
-          message: `Account created for ${name} (ID: ${newId}). Temporary password: ${lastName.trim()}1914`,
-          newId,
-        });
+        let message = `Account created for ${name} (ID: ${newId}).`;
+        let linkSent = null;
+        if (sendLink === true) {
+          linkSent = await emailSetPasswordLink({
+            volunteer: {
+              id: newId,
+              firstName: firstName.trim(),
+              email: email.trim().toLowerCase(),
+            },
+            departmentId: req.departmentId ?? null,
+            key: "account.welcome",
+            senders: { smtpConfig },
+          });
+          message += linkSent
+            ? " A link to set their password was emailed to them."
+            : " The email with their link could not be sent — use Send Reset Link.";
+        } else {
+          message += " They need a link to set a password before they can sign in — use Send Reset Link.";
+        }
+        return res.json({ success: true, message, newId, linkSent });
       } catch (err) {
         // Duplicate email — SQL unique constraint codes 2627 / 2601
         const sqlCode = err?.originalError?.info?.number || err?.number;
@@ -2184,7 +2203,8 @@ export function oversightRouter({
 
   /**
    * POST /oversight/tools/decently-import/send-welcome
-   * Send a password reset link to a newly created volunteer using standard copy.
+   * Send a set-password link to a newly created volunteer, in the
+   * department's welcome wording (3.23.0).
    *
    * Body (JSON): { volunteerId: number, method: 'email'|'phone' }
    * Response: { success: boolean, message?: string }
@@ -2224,30 +2244,32 @@ export function oversightRouter({
             .json({ success: false, message: "No phone on file." });
         }
 
-        const hash = crypto.randomUUID();
-        await setPendingReset(id, hash, "reset", channel);
-
-        const baseUrl = getBaseUrl(req);
-        const linkUrl = `${baseUrl}/reset-password/${encodeURIComponent(hash)}`;
         const firstName = volunteer.firstName || "there";
+        const welcome = await buildSetPasswordMessage({
+          volunteerId: id,
+          firstName,
+          departmentId: req.departmentId ?? null,
+          key: "account.welcome",
+          channel,
+        });
 
         let ok = false;
 
         if (method === "email") {
-          ok = await sendResetEmail(volunteer.email, linkUrl, {
+          ok = await sendResetEmail(volunteer.email, welcome.link, {
             ...smtpConfig,
             firstName,
-            subject: `Welcome to ${getBrand().siteName} — set your password`,
-            isResume: false,
+            subject: welcome.subject,
+            customBody: welcome.body,
           });
         } else {
           ok = await sendResetSms(
             volunteer.phone,
-            linkUrl,
+            welcome.link,
             twilioAccountSid,
             twilioAuthToken,
             twilioMsgSid,
-            { firstName },
+            { firstName, customBody: welcome.body },
           );
         }
 

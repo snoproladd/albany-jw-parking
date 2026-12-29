@@ -70,7 +70,7 @@ function buildCreateVolunteerTour() {
     steps.push({
         id: "cv-welcome",
         title: "Create Volunteer Account",
-        text: "Manually creates a volunteer account — useful for phone registrations or walk-ins who can't complete the online form themselves. The temporary password is always <strong>LastName1914</strong> (case-sensitive), which the volunteer should change on first login.",
+        text: "Manually creates a volunteer account — useful for phone registrations or walk-ins who can't complete the online form themselves. Nobody gets a temporary password: they set their own from a link.",
         buttons: null,
     });
 
@@ -87,6 +87,14 @@ function buildCreateVolunteerTour() {
         title: "Phone validation",
         text: "The field auto-formats as you type into <strong>(555) 555-5555</strong>, and once you've entered 10 digits it's validated live against Twilio Lookup — confirming it's a real, reachable number before you can submit.",
         attachTo: { element: "#phone", on: "bottom" },
+        buttons: null,
+    });
+
+    steps.push({
+        id: "cv-send-link",
+        title: "Set-password link",
+        text: "Leave this ticked to email them a link to set their own password. It works for 7 days. You can send another one any time from <strong>Send Reset Link</strong>.",
+        attachTo: { element: "#sendLink", on: "bottom" },
         buttons: null,
     });
 

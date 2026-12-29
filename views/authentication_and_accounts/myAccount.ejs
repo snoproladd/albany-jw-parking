@@ -291,6 +291,12 @@
                                 </div>
                               <% } %>
 
+                              <% if (typeof pwTooEasy !== 'undefined' && pwTooEasy) { %>
+                                <div class="alert alert-danger py-2 mb-3">
+                                  That password is too easy to guess. Please choose a different one.
+                                </div>
+                              <% } %>
+
                               <% if (pwSuccess) { %>
                                 <div class="alert alert-success py-2 mb-3">
                                   Password updated successfully.

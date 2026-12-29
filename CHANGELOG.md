@@ -3,6 +3,34 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.23.0] — 2026-12-29
+
+Safer account setup and password links. No migration, no new dependencies.
+
+### Changed
+- **Create Volunteer and the Decently import** no longer set a temporary
+  password: people set their own from a link. Create Volunteer has a ticked
+  **Email them a link to set their password** box. New accounts can still be
+  scheduled right away.
+- **Set-password links work for 7 days** after they were last sent. One that
+  still works is sent again rather than replaced. A new email address or phone
+  number cancels the link sent to the old one.
+- An expired, used or replaced link shows a page with a way to get a new one
+  (it was a 404).
+- Signing up with an email that already has a registration now emails a link to
+  that address.
+- The number of links that can be requested without signing in is limited.
+
+### Added
+- Custom messages on Department Settings → Messaging: the welcome and
+  set-your-password messages (**Account messages**) and the pages around them
+  (**Account pages**).
+- `docs/AI_HELPER_GUIDE.md` kept in step with the Oversight Guide.
+
+### Removed
+- Temporary passwords set by oversight. Anyone still using one is emailed a
+  link to set their own.
+
 ## [3.22.0] — 2026-12-20
 
 Self-host independence: the app no longer needs Key Vault, Azure blob storage

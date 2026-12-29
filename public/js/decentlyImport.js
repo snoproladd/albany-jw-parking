@@ -15,7 +15,7 @@
  *  4. Create    — unmatched CSV rows validated (email + phone) then auto-created
  *                 via /oversight/tools/create-volunteer. Invalid rows flagged inline.
  *  5. Send links — newly created volunteers offered email/SMS welcome links
- *                 that inform them of their temporary password (LastName1914).
+ *                 to set their own password (3.23.0: no temporary passwords).
  */
 
 document.addEventListener("DOMContentLoaded", () => {

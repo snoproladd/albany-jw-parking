@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.22.0 (December 2026).
+Based on site version 3.23.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -760,8 +760,11 @@ Fill in name, email, phone, and congregation details. The system checks for
 potential duplicates (matching email, phone, or name) before creating the
 account and will surface any matches for review.
 
-A temporary password is set automatically and shown once the account is
-created. The volunteer should change it on first login.
+*(3.23.0)* There is no temporary password. Leave **Email them a link to set
+their password** ticked and they get a link that works for 7 days. The message
+after saving says whether it went out; if it didn't, or you unticked the box,
+use [Send Reset Link](#send-reset-link-assistant-admin). They can be scheduled
+before they've set a password.
 
 ### Positions *(Assistant Admin+)*
 
@@ -1138,6 +1141,15 @@ or SMS. Two tabs:
 
 Each channel (email/SMS) enforces a 24-hour cooldown per volunteer to prevent
 accidental spam. The cooldown countdown is shown on each row.
+
+*(3.23.0)* Links work for 7 days after they were last sent, and stop working
+once used. Changing someone's email or phone number cancels the link they were
+sent, so send a new one after correcting a wrong address. An old link opens a
+page with a button to get a new one.
+
+If someone says their **temporary password** no longer works, that's expected:
+signing in with one emails them a link to set their own. If they can't get
+that email, check the address on their account and send a link by text.
 
 ---
 
@@ -2848,9 +2860,12 @@ wording here. Everything is in accordions, closed at first:
   (the With you / Before you / After you headings and the first / last-shift
   lines on schedules), **Scheduler callouts** *(3.12.0)* (the
   back-to-back, stays-on and long-stretch tooltips and drop notes; *3.14.0*
-  the needs-an-Enhanced-account note) and **Account messages** *(3.14.0)*
-  (the [phone-sharing message](#phone-sharing-message-3140) and the finish
-  your account link from the home page, each with an email subject). Each
+  the needs-an-Enhanced-account note), **Account messages** *(3.14.0)*
+  (the [phone-sharing message](#phone-sharing-message-3140), the finish
+  your account link from the home page and, *3.23.0*, the welcome and
+  set-your-password messages, each with an email subject) and **Account
+  pages** *(3.23.0)* (what people read when a link was sent, couldn't be sent
+  or has expired, or a temporary password no longer works). Each
   heading says **Crews can override** or **Department only**, and how many
   of its messages have been reworded.
 

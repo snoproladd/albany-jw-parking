@@ -25,48 +25,4 @@ function initResumeModal() {
     ?.addEventListener("click", () => modal.hide());
 }
 
-/**
- * Show the identity confirmation modal when a 409 requiresConfirmation
- * response is returned from submit-nonProfileInfo.
- * On confirmation, calls /confirm-draft-recovery and redirects to /volunteerIn.
- *
- * @param {string} maskedName - Masked name returned by the server.
- * @param {string} csrfToken - CSRF token for the recovery POST.
- */
-function initConfirmIdentityModal(maskedName, csrfToken) {
-  const modalEl = document.getElementById("confirmIdentityModal");
-  if (!modalEl) return;
-
-  document.getElementById("confirmIdentityName").textContent = maskedName;
-
-  const modal = new bootstrap.Modal(modalEl);
-  modal.show();
-
-  document.getElementById("confirmIdentityYes")?.addEventListener("click", async () => {
-    try {
-      const res = await fetch("/confirm-draft-recovery", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
-        },
-        credentials: "include",
-        body: JSON.stringify({}),
-      });
-      const data = await res.json();
-      if (data.success) {
-        modal.hide();
-        window.location.href = "/volunteerIn?disable=true";
-      }
-    } catch (err) {
-      console.error("[confirmIdentityModal] recovery error:", err);
-    }
-  });
-
-  document.getElementById("confirmIdentityNo")?.addEventListener("click", () => {
-    modal.hide();
-  });
-}
 document.addEventListener("DOMContentLoaded", initResumeModal);
-// Expose for formListeners.js to call after a requiresConfirmation response
-window.initConfirmIdentityModal = initConfirmIdentityModal;

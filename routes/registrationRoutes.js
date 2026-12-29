@@ -3,7 +3,7 @@ import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
 import crypto from "crypto";
 import { getBrand } from "../lib/branding.js";
-import { sendPhoneConsentMessage } from "../lib/accountMessages.js";
+import { sendPhoneConsentMessage, requireEmailedLink } from "../lib/accountMessages.js";
 import { getActiveYear } from "../lib/conventionYear.js";
 import { withScope } from "../lib/sql.js";
 
@@ -52,7 +52,6 @@ export function createRegistrationRouter(deps) {
     phoneExists,
     getDraftByEmail,
     markDraftCompleted,
-    upgradeDraftEmailPass,
     getOwnVolunteerRecord,
     isBasicAccountsEnabled,
     getVolunteerIdByRegistrationId,
@@ -179,6 +178,19 @@ export function createRegistrationRouter(deps) {
    */
   function isSignedIn(req) {
     return Boolean(req.session.userId) && !req.session.registrationId;
+  }
+
+  /**
+   * Whether a draft is the one this browser session is filling in (3.23.0).
+   *
+   * @param {import("express").Request} req
+   * @param {{ id: number, registration_id: string }} draft
+   * @returns {boolean}
+   */
+  function isOwnDraft(req, draft) {
+    return Number(req.session.userId) === draft.id
+      && String(req.session.registrationId || "").toLowerCase()
+        === String(draft.registration_id || "").toLowerCase();
   }
 
   /**
@@ -410,16 +422,9 @@ export function createRegistrationRouter(deps) {
   });
 
   router.get("/email-pass", publicRoute("volunteer registration"), csrfProtection, (req, res) => {
-    const pending = (req.session.emailPassSetup || "").trim().toLowerCase();
-    const isUpgrade = !!pending;
-
-    // We deliberately do NOT pass the email to the view for upgrade,
-    // to avoid showing it in a visible field. For new signups, the
-    // user will type the email directly.
     res.render("emailPass", {
       csrfToken: req.csrfToken(),
       email: "", // keep blank in the UI
-      isUpgrade, // let the template adapt text if desired
       error: null,
     });
   });
@@ -552,28 +557,17 @@ export function createRegistrationRouter(deps) {
 
       if (await emailExists(email, regId)) {
         // Email is taken — check if it belongs to an abandoned draft.
-        // If so, issue a confirmation challenge rather than a hard error.
         const existingDraft = await getDraftByEmail(email);
         if (existingDraft) {
-          const mask = (str) =>
-            str ? str[0] + "*".repeat(Math.max(str.length - 1, 2)) : "";
-          const maskedName = [
-            mask(existingDraft.firstName),
-            existingDraft.suffix ? mask(existingDraft.suffix) : null,
-            mask(existingDraft.lastName),
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          req.session.pendingDraftRecovery = {
-            registrationId: existingDraft.registration_id,
-            userId: existingDraft.id,
-          };
-
-          return res.status(409).json({
+          // 3.23.0: the link goes to that address, which proves it's theirs.
+          const result = await requireEmailedLink(req, {
+            volunteer: { id: existingDraft.id, firstName: existingDraft.firstName, email },
+            pageKey: "account.link_sent",
+            senders: accountSenders,
+          });
+          return res.status(result.sent ? 409 : result.status).json({
             success: false,
-            requiresConfirmation: true,
-            maskedName,
+            fieldErrors: { email: result.message },
           });
         }
         errors.email = "This email address is already registered.";
@@ -962,101 +956,62 @@ export function createRegistrationRouter(deps) {
   // POST — EmailPass (registered users)
   // ------------------------------------------------------------
 
+  /**
+   * POST /submit-emailPass
+   * Step 1 of signing up: email and password. An email that already has an
+   * unfinished registration gets a set-password link at that address (3.23.0),
+   * unless this same session is the one filling that registration in.
+   */
   router.post("/submit-emailPass", publicRoute("volunteer registration"), csrfProtection, async (req, res) => {
-    const sessionEmail = (req.session.emailPassSetup || "")
-      .trim()
-      .toLowerCase();
-    const formEmail = (req.body.email || "").trim().toLowerCase();
-    const { password } = req.body || {};
-    const rawPassword = password || "";
-
-    // In upgrade flow, session email is authoritative. Otherwise use form email.
-    const effectiveEmail = sessionEmail || formEmail;
-    const isUpgrade = !!sessionEmail;
+    const effectiveEmail = (req.body?.email || "").trim().toLowerCase();
+    const rawPassword = req.body?.password || "";
 
     if (!effectiveEmail || !rawPassword) {
       return res.status(400).render("emailPass", {
         csrfToken: req.csrfToken(),
         email: "",
-        isUpgrade,
         error: "Email and password are required.",
       });
     }
 
     try {
-      let row;
-
-      if (isUpgrade) {
-        // UPGRADE: update existing volunteer_in row
-        row = await upgradeDraftEmailPass(effectiveEmail, rawPassword);
-
-        if (!row) {
-          console.error(
-            "submit-emailPass upgrade: row not found or update failed",
-          );
-          return res.status(500).render("emailPass", {
-            csrfToken: req.csrfToken(),
-            email: "",
-            isUpgrade,
-            error: "Failed to upgrade registration. Please try again.",
-          });
-        }
-
-        // Clear the upgrade flag
-        req.session.emailPassSetup = null;
-      } else {
-        // REPLACE WITH:
-        // NEW SIGNUP: pre-check for duplicate before inserting.
-        // Exclude draft-status rows so a user who started registration
-        // but abandoned it can retry with the same email.
-        if (await emailExists(effectiveEmail, null, true)) {
-          return res.status(409).render("emailPass", {
-            csrfToken: req.csrfToken(),
-            email: "",
-            isUpgrade: false,
-            error: "This email is already registered. Try logging in instead.",
-          });
-        }
-
-        // Check for an abandoned non-registered draft with this email.
-        // Redirect back to the form with a pending flag so emailPass.js
-        // can show the identity confirmation modal.
-        const existingDraft = await getDraftByEmail(effectiveEmail);
-        if (existingDraft) {
-          const mask = (str) =>
-            str ? str[0] + "*".repeat(Math.max(str.length - 1, 2)) : "";
-          const maskedName = [
-            mask(existingDraft.firstName),
-            existingDraft.suffix ? mask(existingDraft.suffix) : null,
-            mask(existingDraft.lastName),
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          req.session.pendingEmailPassRecovery = {
-            registrationId: existingDraft.registration_id,
-            userId: existingDraft.id,
-            email: effectiveEmail,
-          };
-
-          return res.redirect(
-            `/email-pass?pending=1&maskedName=${encodeURIComponent(maskedName)}`,
-          );
-        }
-
-        row = await insertDraftEmailPass(effectiveEmail, rawPassword);
-
-        if (!row) {
-          return res.status(500).render("emailPass", {
-            csrfToken: req.csrfToken(),
-            email: "",
-            isUpgrade: false,
-            error: "Failed to create registration. Please try again.",
-          });
-        }
+      // Pre-check for a duplicate before inserting. Drafts are looked at
+      // next, so someone who started registering can come back to it.
+      if (await emailExists(effectiveEmail, null, true)) {
+        return res.status(409).render("emailPass", {
+          csrfToken: req.csrfToken(),
+          email: "",
+          error: "This email is already registered. Try logging in instead.",
+        });
       }
 
-      // Shared session setup for both new signups and upgrades
+      const existingDraft = await getDraftByEmail(effectiveEmail);
+      if (existingDraft && !isOwnDraft(req, existingDraft)) {
+        const result = await requireEmailedLink(req, {
+          volunteer: {
+            id: existingDraft.id,
+            firstName: existingDraft.firstName,
+            email: effectiveEmail,
+          },
+          pageKey: "account.link_sent",
+          senders: accountSenders,
+        });
+        return res.status(result.status).render("authentication_and_accounts/accountLinkSent", {
+          sent: result.sent,
+          message: result.message,
+        });
+      }
+
+      const row = await insertDraftEmailPass(effectiveEmail, rawPassword, existingDraft?.id ?? null);
+
+      if (!row) {
+        return res.status(500).render("emailPass", {
+          csrfToken: req.csrfToken(),
+          email: "",
+          error: "Failed to create registration. Please try again.",
+        });
+      }
+
       req.session.userId = row.id;
       req.session.registrationId = row.registration_id;
       req.session.formCache = { email: effectiveEmail };
@@ -1068,7 +1023,6 @@ export function createRegistrationRouter(deps) {
         return res.status(409).render("emailPass", {
           csrfToken: req.csrfToken(),
           email: "",
-          isUpgrade,
           error: "This email is already registered. Try logging in instead.",
         });
       }
@@ -1077,79 +1031,11 @@ export function createRegistrationRouter(deps) {
       return res.status(500).render("emailPass", {
         csrfToken: req.csrfToken(),
         email: "",
-        isUpgrade,
         error: "Something went wrong. Please try again.",
       });
     }
   });
 
-  /**
-   * POST /confirm-draft-recovery
-   * Called when the user confirms "yes, that's me" on the identity modal.
-   * Promotes the pending draft recovery into the active session.
-   */
-  /**
-   * POST /confirm-emailpass-recovery
-   * Called when the user confirms identity on the emailPass confirmation modal.
-   * Converts the pending non-registered draft to a registered draft using
-   * the supplied password, then sets up the session.
-   */
-  router.post("/confirm-emailpass-recovery", publicRoute("volunteer registration"), csrfProtection, async (req, res) => {
-    const pending = req.session.pendingEmailPassRecovery;
-    if (!pending) {
-      return res.status(400).json({ success: false, error: "No pending recovery." });
-    }
-
-    const { password, continueAsStandard } = req.body || {};
-
-    // User chose to continue their existing standard account without upgrading.
-    // Not while Standard accounts are off (3.14.0).
-    if (continueAsStandard && !(await isBasicAccountsEnabled())) {
-      return res.status(403).json({
-        success: false,
-        error: "Every account now needs a password. Enter one to finish your account.",
-      });
-    }
-    if (continueAsStandard) {
-      req.session.registrationId = pending.registrationId;
-      req.session.userId = pending.userId;
-      req.session.disableNameFields = true;
-      req.session.pendingEmailPassRecovery = null;
-      return res.json({ success: true });
-    }
-
-    if (!password) {
-      return res.status(400).json({ success: false, error: "Password is required." });
-    }
-
-    const row = await insertDraftEmailPass(pending.email, password);
-    if (!row) {
-      return res.status(500).json({ success: false, error: "Failed to convert profile. Please try again." });
-    }
-
-    req.session.userId = row.id;
-    req.session.registrationId = row.registration_id;
-    req.session.formCache = { email: pending.email };
-    req.session.pendingEmailPassRecovery = null;
-
-    return res.json({ success: true });
-  });
-
-  router.post("/confirm-draft-recovery", publicRoute("volunteer registration"), csrfProtection, (req, res) => {
-    const pending = req.session.pendingDraftRecovery;
-    if (!pending) {
-      return res
-        .status(400)
-        .json({ success: false, error: "No pending recovery." });
-    }
-
-    req.session.registrationId = pending.registrationId;
-    req.session.userId = pending.userId;
-    req.session.disableNameFields = true;
-    req.session.pendingDraftRecovery = null;
-
-    return res.json({ success: true });
-  });
   /**
    * GET /create-profile
    * Landing page where volunteers choose between a Standard or Enhanced account.

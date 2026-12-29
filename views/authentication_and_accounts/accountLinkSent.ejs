@@ -1,0 +1,57 @@
+<%#
+    accountLinkSent.ejs — "check your email" page (3.23.0), shown instead of
+    letting someone in when they must first prove an email address is theirs.
+    Rendered by routes/registrationRoutes.js (POST /submit-emailPass) and
+    routes/accountRoutes.js (POST /upgrade-to-account, POST /login).
+
+    @param {boolean} sent     Whether the link went out.
+    @param {string}  message  The wording (custom messages account.link_sent,
+                              account.old_password, account.link_failed).
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Check Your Email</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 d-flex justify-content-center align-items-center bg-body-tertiary entry-body">
+    <main class="container body-container">
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-10 col-lg-8 form-entry">
+
+          <section id="account-link-sent" class="card shadow-lg entry-card">
+            <header class="card-header text-center">
+              <h1 class="text-center mb-1"><%= sent ? 'Check Your Email' : 'No Link Was Sent' %></h1>
+            </header>
+
+            <div class="card-body">
+              <div class="alert <%= sent ? 'alert-info' : 'alert-warning' %>" role="alert">
+                <i class="fa-solid <%= sent ? 'fa-envelope' : 'fa-triangle-exclamation' %> me-2" aria-hidden="true"></i><%= message %>
+              </div>
+              <% if (sent) { %>
+                <p class="mb-3">
+                  If you don't see it within a few minutes, check your <strong>Junk</strong> or
+                  <strong>Spam</strong> folder.
+                </p>
+              <% } %>
+              <a href="/login" class="btn btn-primary w-100">Go to Sign In</a>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>

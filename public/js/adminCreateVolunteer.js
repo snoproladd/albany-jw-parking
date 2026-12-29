@@ -459,6 +459,7 @@
                     congAssigned, congregation,
                     congregationOtherCity, congregationOtherState, congregationOtherLang,
                     force,
+                    sendLink: document.getElementById("sendLink")?.checked === true,
                 }),
             });
 

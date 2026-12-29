@@ -876,7 +876,6 @@ let mapsSyncHandle = null;
           phoneExists: db.phoneExists,
           getDraftByEmail: db.getDraftByEmail,
           markDraftCompleted: db.markDraftCompleted,
-          upgradeDraftEmailPass: db.upgradeDraftEmailPass,
           getVolunteerById: db.getVolunteerById,
           // 3.14.0: the basic-account switch and the consent message.
           isBasicAccountsEnabled: db.isBasicAccountsEnabled,
@@ -913,7 +912,7 @@ let mapsSyncHandle = null;
     });
 
     // Login + My Account router
-    app.use("/", loginRouter({ csrfProtection, logError }));
+    app.use("/", loginRouter({ csrfProtection, logError, accountSenders }));
 
     // Upgrade Account (email/phone → send reset link)
     app.use(
@@ -1893,7 +1892,6 @@ app.use(
           return res.status(403).render("emailPass", {
             csrfToken: req.csrfToken(),
             email: "",
-            isUpgrade: !!req.session?.emailPassSetup,
             error: "Your session expired. Please try again.",
           });
         }

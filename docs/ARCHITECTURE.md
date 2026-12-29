@@ -96,6 +96,7 @@ parking/
 │   │   ├── login.ejs
 │   │   ├── conflictGrid.ejs
 │   │   ├── myAccount.ejs
+│   │   ├── accountLinkSent.ejs
 │   │   ├── resetPassword.ejs
 │   │   ├── chooseContinueOrUpgrade.ejs
 │   │   ├── oversightTools.ejs         # Operations hub landing page
@@ -169,7 +170,6 @@ parking/
 │   │   ├── continueRegistration.js
 │   │   ├── dobPicker.js               # Date-of-birth input with validation
 │   │   ├── email-validation.js        # Kickbox email validation
-│   │   ├── emailPass.js               # Email + password registration step
 │   │   ├── formListeners.js           # Multi-step form navigation
 │   │   ├── formSummary.js             # Registration summary page
 │   │   ├── myAccount.js               # My Account page (edit, finalize, password)
@@ -441,6 +441,13 @@ parking/
   `sendPhoneConsentMessage()` runs from registration, the first password, an
   invitation Yes and `publishDays()`; `claimPhoneConsentMessage()` (a row in
   `phone_consent_messages`) makes it once per person per year.
+- **Set-password links (3.23.0):** one per person (`pending_pass_hash`), good for
+  `RESET_LINK_DAYS` (7) from `last_pass_reset_sent_at`. `createSetPasswordPath()`
+  (`lib/accountMessages.js`) sends a live link again instead of replacing it;
+  `updateUserContact()` clears it when the email or phone changes. Accounts made by
+  oversight get `makeUnusablePassword()`, so they count as full accounts. Signed-out
+  flows never put a password on an existing record: `requireEmailedLink()` emails its
+  own address, and `isOwnDraft()` (registration) lets only the same session carry on.
 - **AI rules injection:** `schedule_analysis_rules` rows are injected at the TOP of the
   AI system prompt as "MANDATORY SCHEDULING RULES" before all other instructions. Rules
   are prefixed `Rule N:` so AI suggestions can cite which rule applied. Excluded from

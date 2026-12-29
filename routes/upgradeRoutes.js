@@ -1,6 +1,5 @@
 // routes/upgradeRoutes.js
-import crypto from "crypto";
-import { hashPassword } from "../lib/passwordVer.js";
+import { hashPassword, isOldTemporaryPassword } from "../lib/passwordVer.js";
 import { publicRoute } from "../middleware/publicRoute.js";
 import { requirePermission } from "../middleware/requirePermission.js";
 import {
@@ -9,7 +8,13 @@ import {
   getBaseUrl,
   normalizeToE164,
 } from "../lib/messaging.js";
-import { sendPhoneConsentMessage } from "../lib/accountMessages.js";
+import {
+  sendPhoneConsentMessage,
+  createSetPasswordPath,
+  countLinkRequest,
+  departmentMessageText,
+} from "../lib/accountMessages.js";
+import { getBrand } from "../lib/branding.js";
 
 const RESET_RESEND_COOLDOWN_MS = 60 * 1000 * 2; // 2 minutes
 
@@ -58,7 +63,6 @@ export default function upgradeRoutes({
     findVolunteerByPhoneOrEmail,
     findVolunteerByIdNonArchived,
     findVolunteerByResetHash,
-    setPendingReset,
     clearPendingReset,
   } = db;
 
@@ -288,11 +292,20 @@ export default function upgradeRoutes({
         });
       }
 
-      const hash = crypto.randomUUID();
-      await setPendingReset(volunteer.id, hash);
+      // Anyone can ask for a link, so there's a limit (3.23.0).
+      const limit = countLinkRequest(volunteer.id, req.ip);
+      if (limit.limited) {
+        res.set("Retry-After", String(limit.retryAfterSeconds));
+        return res.status(429).json({
+          success: false,
+          fieldErrors: {
+            form: "Too many links have been requested. Check for one we already sent, or try again in an hour.",
+          },
+        });
+      }
 
-      const baseUrl = getBaseUrl(req);
-      const resetUrl = `${baseUrl}/reset-password/${encodeURIComponent(hash)}`;
+      const path = await createSetPasswordPath(volunteer.id, method === "phone" ? "sms" : "email");
+      const resetUrl = `${getBaseUrl(req)}${path}`;
 
       let ok = false;
 
@@ -352,12 +365,32 @@ export default function upgradeRoutes({
     }
   });
 
+  /**
+   * The page for a set-password link that no longer works (3.23.0): over
+   * RESET_LINK_DAYS days old, already used, or replaced.
+   *
+   * @param {import("express").Request} req
+   * @param {import("express").Response} res
+   * @returns {Promise<void>}
+   */
+  async function renderExpiredLink(req, res) {
+    const message = await departmentMessageText(req.departmentId ?? null, "account.link_expired", {
+      siteName: getBrand().siteName,
+    });
+    res.status(410).render("authentication_and_accounts/resetPassword", {
+      csrfToken: req.csrfToken(),
+      hash: "",
+      finish: false,
+      expired: true,
+      message,
+    });
+  }
+
   // GET /reset-password/:hash → show password reset form
   router.get("/reset-password/:hash", publicRoute("password reset link (hash checked in handler)"), csrfProtection, async (req, res) => {
     try {
       const volunteer = await findVolunteerByResetHash(req.params.hash);
-      if (!volunteer)
-        return res.status(404).render("404", { url: req.originalUrl });
+      if (!volunteer) return await renderExpiredLink(req, res);
 
       res.render("authentication_and_accounts/resetPassword", {
         csrfToken: req.csrfToken(),
@@ -375,8 +408,7 @@ export default function upgradeRoutes({
   router.post("/reset-password/:hash", publicRoute("password reset link (hash checked in handler)"), csrfProtection, async (req, res) => {
     try {
       const volunteer = await findVolunteerByResetHash(req.params.hash);
-      if (!volunteer)
-        return res.status(404).render("404", { url: req.originalUrl });
+      if (!volunteer) return await renderExpiredLink(req, res);
 
       const { password, confirmPasswordInput } = req.body || {};
       if (
@@ -385,6 +417,16 @@ export default function upgradeRoutes({
         password !== confirmPasswordInput
       ) {
         return res.errorPage(400, "Passwords do not match or are missing.");
+      }
+
+      // The old temporary password can't be chosen again (3.23.0).
+      if (isOldTemporaryPassword(password, volunteer.lastName)) {
+        return res.status(400).render("authentication_and_accounts/resetPassword", {
+          csrfToken: req.csrfToken(),
+          hash: req.params.hash,
+          finish: req.query.finish === "1" && !volunteer.passwordHash,
+          error: "That password is too easy to guess. Please choose a different one.",
+        });
       }
 
       const firstPassword = !volunteer.passwordHash;

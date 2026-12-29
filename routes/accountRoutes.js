@@ -34,7 +34,8 @@ import {
 } from "../lib/dbSync.js";
 import { DEFAULT_DEPARTMENT_ID, withScope } from "../lib/sql.js";
 import { loadSessionPermissions } from "../lib/positions.js";
-import { verifyPassword, hashPassword } from "../lib/passwordVer.js";
+import { verifyPassword, hashPassword, isOldTemporaryPassword } from "../lib/passwordVer.js";
+import { requireEmailedLink } from "../lib/accountMessages.js";
 import { hashMagicLinkToken } from "../lib/magicLinkToken.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
 
@@ -46,15 +47,16 @@ import { getConventionTimeZoneSync } from "../lib/conventionTime.js";
  * Factory: build router that handles login + my-account.
  *
  * Usage in index.js:
- *   app.use("/", loginRouter({ csrfProtection, logError }));
+ *   app.use("/", loginRouter({ csrfProtection, logError, accountSenders }));
  *
  * @param {{
  *   csrfProtection: import("csurf").RequestHandler;
  *   logError?: (...args: any[]) => void;
+ *   accountSenders: import("../lib/accountMessages.js").AccountSenders;
  * }} deps - Dependencies injected from index.js.
  * @returns {import("express").Router} Configured Express router.
  */
-export function loginRouter({ csrfProtection, logError }) {
+export function loginRouter({ csrfProtection, logError, accountSenders }) {
   const router = express.Router();
 
   /**
@@ -718,7 +720,7 @@ export function loginRouter({ csrfProtection, logError }) {
     }
   });
   // ===========================================================
-  // UPGRADE TO ACCOUNT (set password for an email with no password)
+  // UPGRADE TO ACCOUNT (an email with no password gets a set-password link)
   // Uses email stored in session.pendingEmail (secure, not in HTML/URL)
   // ===========================================================
   router.post("/upgrade-to-account", publicRoute("registration: upgrade to an account"), csrfProtection, async (req, res) => {
@@ -757,12 +759,18 @@ export function loginRouter({ csrfProtection, logError }) {
         return res.redirect("/login");
       }
 
-      // Valid draft/partial account with no password:
-      // Hand off to the email+password setup step (emailPass flow).
-      req.session.emailPassSetup = pendingEmail;
+      // Valid draft/partial account with no password (3.23.0): knowing the
+      // email isn't proof it's theirs, so the link goes to that address.
       req.session.pendingEmail = null;
-
-      return res.redirect("/email-pass");
+      const result = await requireEmailedLink(req, {
+        volunteer: user,
+        pageKey: "account.link_sent",
+        senders: accountSenders,
+      });
+      return res.status(result.status).render("authentication_and_accounts/accountLinkSent", {
+        sent: result.sent,
+        message: result.message,
+      });
     } catch (err) {
       (logError || console.error)("[upgrade-to-account] error:", err);
       return res.render("authentication_and_accounts/chooseContinueOrUpgrade", {
@@ -901,6 +909,21 @@ export function loginRouter({ csrfProtection, logError }) {
         });
       }
       loginFailuresByEmail.reset(emailKey);
+
+      // Old temporary passwords (3.23.0) are easy to guess, so they don't
+      // sign anyone in: a set-password link goes to the email on file.
+      if (isOldTemporaryPassword(rawPassword, user.lastName)) {
+        const result = await requireEmailedLink(req, {
+          volunteer: user,
+          pageKey: "account.old_password",
+          senders: accountSenders,
+        });
+        return res.status(result.status).render("authentication_and_accounts/accountLinkSent", {
+          sent: result.sent,
+          message: result.message,
+        });
+      }
+
       await _establishSession(req, user);
       // One-shot flag consumed by GET /counts to force the setup panel on the
       // first visit after login, even if localStorage holds a prior session's
@@ -1109,6 +1132,7 @@ export function loginRouter({ csrfProtection, logError }) {
   router.get("/my-account", requireAuth, requirePermission("self.editProfile"), csrfProtection, async (req, res) => {
     const id = req.session.userId;
     const pwError = req.query.pwError === "1";
+    const pwTooEasy = req.query.pwError === "old";
     const pwSuccess = req.query.pwSuccess === "1";
 
     try {
@@ -1140,6 +1164,7 @@ export function loginRouter({ csrfProtection, logError }) {
         privilegeRulesJSON: JSON.stringify(INCOMPATIBILITIES),
         gender,
         pwError,
+        pwTooEasy,
         pwSuccess,
         rsvpHistory,
         conventionDays,
@@ -1327,6 +1352,11 @@ export function loginRouter({ csrfProtection, logError }) {
       }
 
       try {
+        // The old temporary password can't be chosen again (3.23.0).
+        const own = await getVolunteerForContinueRegistration(id);
+        if (isOldTemporaryPassword(newPassword, own?.lastName)) {
+          return res.redirect("/my-account?pwError=old");
+        }
         const pwd = hashPassword(newPassword);
         await updateUserPassword(id, pwd, getEditedBy(req));
         return res.redirect("/my-account?pwSuccess=1");
