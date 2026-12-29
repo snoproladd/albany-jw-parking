@@ -257,6 +257,20 @@ export function search(query, entries) {
     return new Set([...phrased, ...found]);
 }
 
+/**
+ * The entries with a phrase that says just what was typed, whatever the little
+ * words and endings (3.33.1): "how do I delete shifts" is "delete a shift".
+ *
+ * @param {string} query
+ * @param {Entry[]} entries
+ * @returns {Entry[]}
+ */
+export function phraseMatches(query, entries) {
+    const stems = new Set(useful(query).map(stem));
+    if (!stems.size) return [];
+    return entries.filter((e) => e.asks.some((ask) => ask.size === stems.size && [...stems].every((s) => ask.has(s))));
+}
+
 /** Below this, rank() takes an entry for a coincidence. */
 const LEAST = 0.6;
 

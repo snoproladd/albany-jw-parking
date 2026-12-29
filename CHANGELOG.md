@@ -3,6 +3,16 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.1] — 2026-12-29
+
+### Fixed
+- **What would you like to do?** could say nothing fits when AI found nothing for
+  a request the site knows, such as "delete a shift". The page listed for that
+  phrase is now offered, with its steps, and AI is told such requests are only
+  for directions. No migration.
+- Its steps left out some of the guide's warnings, such as what goes with a
+  deleted shift.
+
 ## [3.33.0] — 2026-12-29
 
 "What would you like to do?" on the dashboard. No migration.
