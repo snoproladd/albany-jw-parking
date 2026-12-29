@@ -1,5 +1,6 @@
 // routes/oversightRoutes.js
 
+import { TOOL_HELP } from "../src/config/toolHelp.js";
 import express from "express";
 import { tidyCongregation } from "../lib/congregations.js";
 import { publicRoute, signedInRoute } from "../middleware/publicRoute.js";
@@ -1204,6 +1205,7 @@ export function oversightRouter({
       if (!res.locals.hasTools) return res.redirect("/");
       return res.render("authentication_and_accounts/oversightTools", {
         csrfToken: req.csrfToken(),
+        toolHelp: TOOL_HELP,
       });
     },
   );

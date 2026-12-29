@@ -77,6 +77,9 @@ import { listUnmatchedVolunteers } from "./lib/congregations.js";
 import { currentTool, toolsFor } from "./lib/tools.js";
 import { newsNotice } from "./lib/whatsNew.js";
 import { whatsNewRouter } from "./routes/whatsNewRoutes.js";
+import { askEntries, QUESTION_MAX } from "./lib/askSite.js";
+import { resolveTemplate } from "./lib/customMessages.js";
+import { askRouter } from "./routes/askRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -840,6 +843,7 @@ let jobsLeader = null;
         decentlyToDo: null,
         news: null,
         unmatchedCongregations: 0,
+        ask: null,
       };
 
       if (!req.session.userId) {
@@ -848,7 +852,7 @@ let jobsLeader = null;
 
       try {
         const year = await getActiveYear();
-        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews, decentlyToDo, unmatchedCongregations] =
+        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews, decentlyToDo, unmatchedCongregations, messageRows] =
           await Promise.all([
             db.getOwnVolunteerRecord(req.session.userId),
             db.getVolunteerDashboardDay(year),
@@ -878,6 +882,11 @@ let jobsLeader = null;
                   return 0;
                 })
               : 0,
+            // The department's wording of "What would you like to do?" (3.33.0).
+            db.getCustomMessages().catch((err) => {
+              logError("Home dashboard messages error:", err);
+              return [];
+            }),
           ]);
 
         let shifts = [];
@@ -923,6 +932,19 @@ let jobsLeader = null;
           canViewOversightWidgets,
           decentlyToDo,
           unmatchedCongregations,
+          // "What would you like to do?" (3.33.0): what they can open, for the
+          // matches while typing. Pressing Ask goes to AI; not on the demo site.
+          ask: {
+            title: resolveTemplate(messageRows, "dashboard.ask_title").body,
+            hint: resolveTemplate(messageRows, "dashboard.ask_hint").body,
+            ai: !req.isDemo,
+            max: QUESTION_MAX,
+            entries: askEntries(res.locals.can, res.locals.hasTools)
+              .filter((e) => e.path)
+              .map(({ id, name, desc, icon, path: to, group, asks }) => ({
+                id, name: res.locals.bt(name), desc: res.locals.bt(desc), icon, path: to, group, asks: asks.map((a) => res.locals.bt(a)),
+              })),
+          },
           // Updates they haven't seen (3.28.0); not on the demo site.
           news: volunteer && !req.isDemo ? newsNotice(res.locals.can, volunteer.last_seen_version || null) : null,
         });
@@ -1119,6 +1141,7 @@ app.use("/", recruitsRouter({ csrfProtection, logError }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", congregationRouter({ csrfProtection, logError }));
 app.use("/", whatsNewRouter({ csrfProtection, logError }));
+app.use("/", askRouter({ csrfProtection, logError }));
 app.use("/", detailsCheckRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));

@@ -1,7 +1,8 @@
 /**
  * @file smartSearch.js
  * @description Finding things by what someone means (3.31.0), for Find a Tool
- * (oversightTools.js) and the site map's search (sitemapSearch.js). For each
+ * (oversightTools.js), the site map's search (sitemapSearch.js) and the
+ * dashboard's "What would you like to do?" (dashboardAsk.js, 3.33.0). For each
  * word typed it tries, in order, and stops at the first that finds something:
  *
  *   1. the word itself, whatever its ending ("messaging" finds "Messages"),
@@ -10,7 +11,9 @@
  *      ("sine" finds "Signs")
  *
  * Every word has to match. When nothing has them all, the ones with the most
- * are shown. No page access here, so it can be tested in Node.
+ * are shown. Things can also carry phrases people ask with (3.33.0,
+ * src/config/toolHelp.js): one that has every word typed finds its thing.
+ * No page access here, so it can be tested in Node.
  */
 
 /**
@@ -66,7 +69,8 @@ const JOINED = [
 
 /** Words that say nothing about what is looked for. */
 const EMPTY = new Set(("a an and the to of for from in on at by with my me i we you it is are be do does how what "
-    + "where when who can want need find see show get go open page tool").split(" "));
+    + "where when who can want need find see show get go open page tool "
+    + "someone somebody anyone their them they he she his her this that s").split(" "));
 
 /**
  * A word without its ending: message, messages and messaging come out alike.
@@ -96,6 +100,19 @@ function words(text) {
     let t = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "");
     for (const [pattern, one] of JOINED) t = t.replace(pattern, one);
     return t.split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
+ * The words of what was typed that say something about it; all of them when
+ * none do.
+ *
+ * @param {string} text
+ * @returns {string[]}
+ */
+function useful(text) {
+    const typed = words(text);
+    const kept = typed.filter((w) => !EMPTY.has(w));
+    return kept.length ? kept : typed;
 }
 
 /**
@@ -147,9 +164,10 @@ for (const row of RELATED) {
 }
 
 /**
- * @typedef {{ names: Set<string>, raw: string[], all: Set<string>, allRaw: string[] }} Entry
+ * @typedef {{ names: Set<string>, raw: string[], all: Set<string>, allRaw: string[], asks: Set<string>[] }} Entry
  *   names / raw: the words of its name, as stems and as written.
  *   all / allRaw: those and its description's.
+ *   asks: the phrases people ask for it with, each as its stems.
  */
 
 /**
@@ -157,12 +175,14 @@ for (const row of RELATED) {
  *
  * @param {string} name   Its name, its group and words people may use for it.
  * @param {string} [text] Its description.
+ * @param {string[]} [asks] Phrases people ask for it with.
  * @returns {Entry}
  */
-export function entry(name, text = "") {
+export function entry(name, text = "", asks = []) {
     const raw = words(name);
     const allRaw = [...raw, ...words(text)];
-    return { names: new Set(raw.map(stem)), raw, all: new Set(allRaw.map(stem)), allRaw };
+    return { names: new Set(raw.map(stem)), raw, all: new Set(allRaw.map(stem)), allRaw,
+        asks: asks.map((a) => new Set(useful(a).map(stem))).filter((a) => a.size) };
 }
 
 /**
@@ -201,6 +221,21 @@ function findWord(word, entries) {
 }
 
 /**
+ * How many of the typed words each entry has.
+ *
+ * @param {string[]} asked
+ * @param {Entry[]} entries
+ * @returns {Map<Entry, number>} Without the ones that have none.
+ */
+function countHits(asked, entries) {
+    const hits = new Map();
+    for (const word of asked) {
+        for (const e of findWord(word, entries)) hits.set(e, (hits.get(e) || 0) + 1);
+    }
+    return hits;
+}
+
+/**
  * The entries that fit what was typed.
  *
  * @param {string} query
@@ -208,15 +243,56 @@ function findWord(word, entries) {
  * @returns {Set<Entry>} All of them when nothing was typed.
  */
 export function search(query, entries) {
-    const typed = words(query);
-    const useful = typed.filter((w) => !EMPTY.has(w));
-    const asked = useful.length ? useful : typed;
+    const asked = useful(query);
     if (!asked.length) return new Set(entries);
 
-    const hits = new Map();
-    for (const word of asked) {
-        for (const e of findWord(word, entries)) hits.set(e, (hits.get(e) || 0) + 1);
-    }
+    const hits = countHits(asked, entries);
     const best = Math.max(0, ...hits.values());
-    return new Set([...hits].filter(([, n]) => n === best).map(([e]) => e));
+    // One word is left to the names: it is in too many phrases.
+    const stems = [...new Set(asked.map(stem))];
+    const phrased = stems.length < 2 ? []
+        : entries.filter((e) => e.asks.some((ask) => stems.every((s) => ask.has(s))));
+    const found = phrased.length && best < asked.length ? []
+        : [...hits].filter(([, n]) => n === best).map(([e]) => e);
+    return new Set([...phrased, ...found]);
+}
+
+/** Below this, rank() takes an entry for a coincidence. */
+const LEAST = 0.6;
+
+/**
+ * The entries that fit best, best first (3.33.0). Unlike search(), which
+ * filters a page, this suits a short list: weak fits are left out.
+ *
+ * @param {string} query
+ * @param {Entry[]} entries
+ * @param {number} [most]
+ * @returns {Entry[]} None when nothing was typed.
+ */
+export function rank(query, entries, most = 5) {
+    const asked = useful(query);
+    if (!asked.length) return [];
+    const stems = new Set(asked.map(stem));
+    const starting = asked[asked.length - 1];
+    const hits = countHits(asked, entries);
+
+    const scored = entries.map((e) => {
+        // How alike what was typed and its closest phrase are, 0 to 1. The
+        // last word may still be being typed.
+        const ask = Math.max(0, ...e.asks.map((phrase) => {
+            let shared = 0;
+            for (const s of stems) if (phrase.has(s)) shared++;
+            if (starting.length >= 3 && !phrase.has(stem(starting))
+                && [...phrase].some((s) => s.startsWith(starting))) shared++;
+            return (2 * shared) / (stems.size + phrase.size);
+        }));
+        const named = [...stems].filter((s) => e.names.has(s)).length / stems.size;
+        return { e, score: 1.5 * ask + (hits.get(e) || 0) / asked.length + 0.5 * named };
+    });
+    const best = Math.max(...scored.map((x) => x.score), 0);
+    return scored
+        .filter((x) => x.score >= LEAST && x.score >= best * 0.6)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, most)
+        .map((x) => x.e);
 }

@@ -24,6 +24,10 @@
  * sidebar, the header menu and the site map. Each tool's page must exist, and
  * everyone who sees the tool must be allowed to open it. Always an error.
  *
+ * 3.33.0: also checks src/config/toolHelp.js (every tool has an entry, and the
+ * guide has each section it names) and that the Oversight Guide and its copy
+ * in docs/AI_HELPER_GUIDE.md agree, since the site answers from the copy.
+ *
  * Usage (from the repo root):
  *     npm run audit:routes
  *     node scripts/auditRoutes.js --strict    exit 1 unless every route is "new", "public" or "anySignedIn"
@@ -39,6 +43,8 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TOOL_GROUPS } from "../src/config/tools.js";
+import { PAGE_HELP, TOOL_HELP, TOPICS } from "../src/config/toolHelp.js";
+import { guideDrift, guideSections } from "../lib/guideSections.js";
 import { isKnownPermission, LEGACY_PERMISSION_MAP } from "../src/config/permissions.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -250,6 +256,30 @@ function checkTools(routes) {
 }
 
 /**
+ * What is wrong with toolHelp.js and the guides behind the dashboard's how-to
+ * steps.
+ *
+ * @returns {string[]}
+ */
+function checkHelp() {
+    const read = (name) => readFileSync(join(ROOT, "docs", name), "utf8");
+    const aiGuide = read("AI_HELPER_GUIDE.md");
+    const sections = guideSections(aiGuide);
+    const toolIds = new Set(TOOL_GROUPS.flatMap((g) => g.sections).flatMap((s) => s.tools).map((t) => t.id));
+    const sitePaths = new Set(JSON.parse(readFileSync(join(ROOT, "src", "config", "sitemap.json"), "utf8"))
+        .groups.flatMap((g) => g.pages).map((p) => p.path));
+    const all = [...Object.entries(TOOL_HELP), ...Object.entries(PAGE_HELP), ...TOPICS.map((t) => [t.id, t])];
+    const drift = guideDrift(read("OVERSIGHT_GUIDE.md"), aiGuide);
+    return [
+        ...[...toolIds].filter((id) => !TOOL_HELP[id]).map((id) => `${id}: no entry in toolHelp.js`),
+        ...Object.keys(TOOL_HELP).filter((id) => !toolIds.has(id)).map((id) => `${id}: in toolHelp.js but not a tool`),
+        ...Object.keys(PAGE_HELP).filter((p) => !sitePaths.has(p)).map((p) => `${p}: in toolHelp.js but not in sitemap.json`),
+        ...all.flatMap(([id, { guide }]) => guide.filter((h) => !sections.has(h)).map((h) => `${id}: no "${h}" section in the guide`)),
+        ...(drift ? [drift] : []),
+    ];
+}
+
+/**
  * Escape a value for a Markdown table cell.
  *
  * @param {string} v
@@ -331,9 +361,12 @@ function main() {
     const toolProblems = checkTools(routes);
     console.log(`  Tools list problems: ${toolProblems.length}`);
     for (const p of toolProblems) console.log(`    ${p}`);
+    const helpProblems = checkHelp();
+    console.log(`  Help and guide problems: ${helpProblems.length}`);
+    for (const p of helpProblems) console.log(`    ${p}`);
     console.log("Full table: docs/ROUTE_AUDIT.md");
 
-    if (unknownKeys.length > 0 || toolProblems.length > 0) return 1;
+    if (unknownKeys.length > 0 || toolProblems.length > 0 || helpProblems.length > 0) return 1;
     if (STRICT && routes.some((r) => !["new", "public", "anySignedIn"].includes(r.gate))) {
         console.log("--strict: some routes are not gated by a catalogue permission or declared public / any signed-in.");
         return 1;

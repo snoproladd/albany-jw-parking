@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.31.3 (December 2026).
+Based on site version 3.33.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -192,6 +192,18 @@ cards appear below those:
   messages** on [Department Settings](#department-settings-departmentmanage).
   When your department's Scheduler needs an Enhanced account, these people
   can't be scheduled until they do.
+
+**What would you like to do?** *(3.33.0)* is at the top of the home page for
+everyone who is signed in. Type what you want in your own words, such as
+*someone forgot their password*. Pages that fit appear as you type. Press
+**Ask** and AI picks up to three pages and says what to do on each; if you have
+tools, it adds short steps written from this guide, with a warning before
+anything that sends, deletes or changes access. It offers only pages you can
+open, and it never changes anything or looks up volunteers. Leave out names and
+phone numbers: what you type goes to an AI service when you press Ask. If AI
+doesn't answer, the pages found while typing stay. Each person can ask 20
+questions an hour. The heading and the line under the box are custom messages
+(Department Settings, group *Dashboard*).
 
 ### Tools
 
@@ -783,6 +795,8 @@ routed to the Notes Report for oversight review.
 **Resolving an SMS message:**
 - Open the message card from **All Notes** to see the raw text, AI summary,
   category, and action items.
+- When a message or note gives a date ("July 2"), AI goes by this year's
+  convention days, so enter those in Timelines first *(3.33.0)*.
 - If the AI suggested blackout windows, use the **Scheduling Constraints**
   panel in the Scheduler to review and apply them.
 - When all suggested actions are applied the message is **auto-resolved** and

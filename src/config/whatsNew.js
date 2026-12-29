@@ -22,6 +22,29 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.33.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "What would you like to do?",
+                text: "A new box on your dashboard finds the right page. Type what you want in your own words and pick from the pages that appear, or press Ask to have AI choose. Please leave out people's names.",
+                link: "/",
+            },
+            {
+                title: "How-to steps on your dashboard",
+                text: "When you press Ask, short steps from the site's guide appear under the pages, with a warning before anything that sends, deletes or changes access.",
+                for: ["scheduler.use", "volunteers.view", "campaigns.send", "decently.run", "attendance.checkIn", "notes.view"],
+                link: "/",
+            },
+            {
+                title: "AI reads dates in notes correctly",
+                text: "AI could put a date from a note or text, such as July 2, on the wrong day of the week. It now knows this year's convention days. Look again at suggestions it made earlier from a date.",
+                for: ["notes.view"],
+                link: "/oversight/tools/notes-report",
+            },
+        ],
+    },
+    {
         version: "3.31.2",
         date: "2026-12-29",
         items: [

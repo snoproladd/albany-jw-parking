@@ -11,6 +11,7 @@
 import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
 import { toolsFor } from "../lib/tools.js";
+import { PAGE_HELP, TOOL_HELP } from "../src/config/toolHelp.js";
 import { isKnownPermission } from "../src/config/permissions.js";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -101,7 +102,7 @@ export function sitemapRouter() {
     const filteredGroups = SITEMAP.groups
       .map((group) => ({
         ...group,
-        pages: group.pages.filter(isVisible),
+        pages: group.pages.filter(isVisible).map((page) => ({ ...page, asks: PAGE_HELP[page.path]?.asks })),
       }))
       .filter((group) => group.pages.length > 0)
       .concat((res.locals.hasTools ? toolsFor(can) : []).map((group) => ({
@@ -113,6 +114,7 @@ export function sitemapRouter() {
           path: t.path,
           description: t.desc,
           icon: t.icon,
+          asks: TOOL_HELP[t.id]?.asks,
         })),
       })));
 

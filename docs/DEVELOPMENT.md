@@ -147,7 +147,8 @@ DEMO_DB_USER=<demo-db-user>
 DEMO_DB_PASSWORD=your-demo-db-password
 DEMO_HOSTNAME=parking-demo.local   # or demo.albanyjwparking.org in production
 
-# Azure OpenAI (note analysis, SMS analysis, schedule analyzer)
+# Azure OpenAI (note analysis, SMS analysis, schedule analyzer, dashboard Ask).
+# The deployment may be gpt-4o or a reasoning model (gpt-5 and later).
 AZURE_OPENAI_ENDPOINT=https://<your-openai-resource>.openai.azure.com/
 AZURE_OPENAI_KEY=your-key
 AZURE_OPENAI_DEPLOYMENT=gpt-4o

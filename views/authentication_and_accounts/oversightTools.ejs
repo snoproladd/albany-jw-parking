@@ -81,7 +81,7 @@
                         <% } %>
                         <div class="row g-4 mb-4">
                           <% section.tools.forEach((t) => { %>
-                            <div class="col-12 col-sm-6 col-lg-4" data-ot-tool="<%= `${bt(t.name)} ${group.label} ${section.label || ''}` %>" data-ot-text="<%= bt(t.desc) %>">
+                            <div class="col-12 col-sm-6 col-lg-4" data-ot-tool="<%= `${bt(t.name)} ${group.label} ${section.label || ''}` %>" data-ot-text="<%= bt(t.desc) %>" data-ot-asks="<%= (toolHelp[t.id]?.asks || []).map((a) => bt(a)).join('|') %>">
                               <div class="admin-tool-card h-100">
                                 <div class="admin-tool-icon text-<%= group.tone %>">
                                   <i class="<%= t.icon %>"></i>

@@ -140,6 +140,18 @@ cards appear below those:
   When your department's Scheduler needs an Enhanced account, these people
   can't be scheduled until they do.
 
+**What would you like to do?** *(3.33.0)* is at the top of the home page for
+everyone who is signed in. Type what you want in your own words, such as
+*someone forgot their password*. Pages that fit appear as you type. Press
+**Ask** and AI picks up to three pages and says what to do on each; if you have
+tools, it adds short steps written from this guide, with a warning before
+anything that sends, deletes or changes access. It offers only pages you can
+open, and it never changes anything or looks up volunteers. Leave out names and
+phone numbers: what you type goes to an AI service when you press Ask. If AI
+doesn't answer, the pages found while typing stay. Each person can ask 20
+questions an hour. The heading and the line under the box are custom messages
+(Department Settings, group *Dashboard*).
+
 ### Tools
 
 After logging in, click **Tools** in the navigation bar (it appears once you can
@@ -730,6 +742,8 @@ routed to the Notes Report for oversight review.
 **Resolving an SMS message:**
 - Open the message card from **All Notes** to see the raw text, AI summary,
   category, and action items.
+- When a message or note gives a date ("July 2"), AI goes by this year's
+  convention days, so enter those in Timelines first *(3.33.0)*.
 - If the AI suggested blackout windows, use the **Scheduling Constraints**
   panel in the Scheduler to review and apply them.
 - When all suggested actions are applied the message is **auto-resolved** and
@@ -1547,7 +1561,7 @@ below). Right-clicking a **shift block** (not on a name) opens a shift menu:
   with this crew's Roles box open.
 - **Copy Crew List (N)** *(3.6.0)* — copies everyone placed on this location,
   one line per person with their role, name and phone number (e.g.
-  "K — Cody Lowry — 518-555-0142"), leads first — ready to paste into a
+  "K — Sam Smith — 518-555-0142"), leads first — ready to paste into a
   group text, an email to the lead or a sign-in sheet.
 
 The rendezvous data is preloaded when you select a convention day, so the menu
@@ -2619,7 +2633,7 @@ Plain **X** cells (clean assignment, no conflicts) do not show a context menu.
 
 - **SC cells** (shift conflict) — shows a "Remove from" option for each
   conflicting shift by name and day, so you can pick exactly which assignment
-  to remove. Example: *Remove Jacob Ladd from Friday — "Lot A Ingress"*.
+  to remove. Example: *Remove Sam Smith from Friday — "Lot A Ingress"*.
 - **X/PC cells** (assigned during blackout) — shows "Remove from Shift" and
   "View Volunteer Blackouts".
 - **SC/PC cells** — shows both sets of options above.

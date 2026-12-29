@@ -30,6 +30,12 @@ function buildDashboardTour() {
             text: "What you need day to day: your shifts and, if you help with oversight, what is waiting on you. Everything else is in the menu at the top.",
         },
         {
+            id: "db-ask",
+            title: "What would you like to do?",
+            text: "Type it in your own words. Pages that fit appear as you type. <strong>Ask</strong> looks further with AI and, if you have tools, adds the steps from the guide. It only offers what you can open, and it never changes anything. Please leave out people's names.",
+            attachTo: { element: "#dbAsk", on: "bottom" },
+        },
+        {
             id: "db-news",
             title: "Site updates",
             text: "Appears after an update that changes something for you. <strong>See What's New</strong> explains it; <strong>What's New</strong> at the bottom of every page brings you back to it.",

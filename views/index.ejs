@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="/styles/fontawesome/css/all.css">
     <link rel="stylesheet" type="text/css" href="/styles/styles.css">
     <link rel="stylesheet" type="text/css" href="/styles/index.css">
+    <% if (typeof ask !== 'undefined' && ask) { %>
+    <link rel="stylesheet" type="text/css" href="/styles/dashboardAsk.css">
+    <% } %>
     <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles/fonts.css" />
@@ -101,6 +104,24 @@
               </div>
             </div>
           </div>
+
+          <%# What would you like to do? (3.33.0, dashboardAsk.js) %>
+          <% if (typeof ask !== 'undefined' && ask) { %>
+            <section class="card shadow-sm mb-4 db-ask" id="dbAsk" aria-labelledby="dbAskTitle" data-ai="<%= ask.ai ? '1' : '0' %>">
+              <div class="card-body">
+                <h2 class="h5" id="dbAskTitle"><label for="dbAskInput"><%= ask.title %></label></h2>
+                <form id="dbAskForm" class="input-group" role="search" novalidate>
+                  <input type="search" class="form-control" id="dbAskInput" maxlength="<%= ask.max %>" autocomplete="off" enterkeyhint="go" aria-describedby="dbAskHint">
+                  <% if (ask.ai) { %><button type="submit" class="btn btn-primary" id="dbAskButton">Ask</button><% } %>
+                </form>
+                <p class="form-text mb-0" id="dbAskHint"<% if (!ask.ai) { %> hidden<% } %>><%= ask.hint %></p>
+                <p class="mt-3 mb-0" id="dbAskStatus" role="status" hidden></p>
+                <ul class="list-unstyled db-ask-places" id="dbAskPlaces" hidden></ul>
+                <div class="db-ask-steps" id="dbAskSteps" hidden></div>
+              </div>
+            </section>
+            <script id="dbAskData" type="application/json"><%- JSON.stringify(ask.entries).replace(/</g, '\\u003c') %></script>
+          <% } %>
 
           <%# Updates they haven't seen (3.28.0). %>
           <% if (typeof news !== 'undefined' && news) { %>
@@ -558,6 +579,7 @@
     <script type="module" src="/js/dashboardWeather.js"></script>
     <script type="module" src="/js/dashboardShifts.js"></script>
     <script src="/js/dashboardWhatsNew.js" defer></script>
+    <% if (typeof ask !== 'undefined' && ask) { %><script type="module" src="/js/dashboardAsk.js"></script><% } %>
     <script type="module" src="/js/tours/dashboardTour.js"></script>
     <% if (canViewOversightWidgets) { %>
     <script type="module" src="/js/dashboardOversight.js"></script>

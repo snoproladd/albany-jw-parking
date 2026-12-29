@@ -67,7 +67,7 @@
               <% group.pages.forEach(function(page) { %>
                 <div
                   class="col-12 col-sm-6 col-lg-4 sitemap-card-col"
-                  data-search="<%= bt(page.title) + ' ' + group.label %>" data-text="<%= bt(page.description) + ' ' + page.path %>"
+                  data-search="<%= bt(page.title) + ' ' + group.label %>" data-text="<%= bt(page.description) + ' ' + page.path %>" data-asks="<%= (page.asks || []).map((a) => bt(a)).join('|') %>"
                 >
                   <a href="<%= page.path %>" class="sitemap-card-link">
                     <div class="sitemap-card h-100">

@@ -39,6 +39,10 @@ parking/
 │   ├── mapsSync.js            # Background + on-demand sync: SharePoint "Maps" folder -> maps-files blob container
 │   ├── messaging.js           # Email + SMS delivery helpers (suppressed in demo context)
 │   ├── outbound.js            # Safe mode: who a development copy may text and email
+│   ├── aiClient.js            # The connection to Azure OpenAI, for everything that uses it (3.33.0)
+│   ├── askSite.js             # "What would you like to do?": choosing pages, writing steps (3.33.0)
+│   ├── guideSections.js       # Reading docs/AI_HELPER_GUIDE.md by section (3.33.0)
+│   ├── noteDates.js           # Weekdays of dates in notes and texts (3.33.0)
 │   ├── noteAnalyzer.js        # Azure OpenAI pipeline for volunteer intake note analysis
 │   ├── smsInboundAnalyzer.js  # Azure OpenAI pipeline for freeform inbound SMS analysis
 │   ├── scheduleAnalyzer.js    # Schedule violation rule engine + AI enhancement layer
@@ -57,6 +61,7 @@ parking/
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
 │   ├── congregationRoutes.js  # /oversight/tools/congregations and its API (3.26.0)
+│   ├── askRoutes.js           # /api/ask and /api/ask/steps (3.33.0)
 │   ├── whatsNewRoutes.js      # /whats-new and the dashboard notice (3.28.0; texts in src/config/whatsNew.js)
 │   ├── detailsCheckRoutes.js  # /check-details, sent there by middleware/detailsCheck.js (3.27.0)
 │   ├── googleAuthRoutes.js    # /auth/google... (mounted by accountRoutes.js)
@@ -89,6 +94,7 @@ parking/
 │   ├── permissions.js         # Permission catalogue (81 keys); LEGACY_PERMISSION_MAP for the route audit
 │   ├── sitemap.json           # Site map pages that aren't tools
 │   ├── tools.js               # Every tool, once: header menu, Tools page, sidebar, site map (3.30.0)
+│   ├── toolHelp.js            # What people ask for, and the guide sections that answer it (3.33.0)
 │   ├── whatsNew.js            # What changed in each release, in plain words (3.28.0)
 │   ├── buildings.kml          # Building polygon outlines (Google My Maps KML export)
 │   └── mapOverlays.js         # KML parser — returns overlay data for sign map bootstrap

@@ -30,7 +30,7 @@ import { entry, search } from "./smartSearch.js";
     /** Each card's words. @type {Map<Element, ReturnType<typeof entry>>} */
     const cards = new Map(
       Array.from(document.querySelectorAll(".sitemap-card-col"))
-        .map((col) => [col, entry(col.dataset.search || "", col.dataset.text || "")]),
+        .map((col) => [col, entry(col.dataset.search || "", col.dataset.text || "", (col.dataset.asks || "").split("|"))]),
     );
 
     /**

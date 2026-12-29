@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Find a tool ──────────────────────────────────────────────────
   const search = document.getElementById("otSearch");
   const cards = Array.from(document.querySelectorAll("[data-ot-tool]"))
-    .map((card) => ({ card, words: entry(card.dataset.otTool, card.dataset.otText) }));
+    .map((card) => ({ card, words: entry(card.dataset.otTool, card.dataset.otText, (card.dataset.otAsks || "").split("|")) }));
   search?.addEventListener("input", () => {
     const found = findIn(search.value, cards.map((c) => c.words));
     cards.forEach(({ card, words }) => card.classList.toggle("d-none", !found.has(words)));

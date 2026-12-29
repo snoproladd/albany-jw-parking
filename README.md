@@ -57,12 +57,15 @@ departments share the site, kept apart by SQL Server row-level security.
 
 ### AI Features
 
-Three Azure OpenAI pipelines, each with human confirmation before anything is
-applied:
+Four uses of Azure OpenAI. Nothing is applied without human confirmation:
 
 - **Intake note analysis** — summarizes volunteer registration notes into
   categories, action items, and suggested availability blackouts. Results cached
   by SHA-256 hash for staleness detection.
+- **"What would you like to do?"** — a dashboard box that matches everyday
+  phrases instantly in the browser, then on request has the model choose among
+  the pages the person may open and write how-to steps grounded only in the
+  matching sections of the user guide.
 - **Inbound SMS triage** — classifies freeform replies from volunteers, routes
   them into an actionable queue, and alerts overseers.
 - **Schedule violation analysis** — a deterministic rule engine runs first;

@@ -3,6 +3,35 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.0] — 2026-12-29
+
+"What would you like to do?" on the dashboard. No migration.
+
+### Added
+- **Dashboard box** (`dashboardAsk.js`, `lib/askSite.js`, `routes/askRoutes.js`):
+  pages that fit appear while typing, without a request. Ask (or Enter) lets AI
+  pick up to three and, for people with tools, writes how-to steps from the
+  matching sections of `docs/AI_HELPER_GUIDE.md`. Only pages the person can open
+  are offered. Questions aren't stored or logged; 20 an hour each. The demo has
+  the matches only.
+- `src/config/toolHelp.js`: everyday phrases and guide sections for every tool.
+  Find a Tool and the site map's search use the phrases too.
+- Custom messages `dashboard.ask_title` and `dashboard.ask_hint`.
+- `npm run audit:routes` fails when a tool has no help entry, a guide section it
+  names is gone, or the two guides differ.
+
+### Changed
+- One connection to AI for everything (`lib/aiClient.js`, was three copies). It
+  also works with reasoning models (gpt-5 and later), which refuse `max_tokens`
+  and `temperature`, so a deployment that is upgraded keeps working.
+- Privacy page: what AI is used for.
+
+### Fixed
+- **Dates in notes and texts:** AI wasn't told the year or the convention's days
+  and guessed the weekday of a date such as "July 2". It is now given the days,
+  and the weekday comes from the calendar (`lib/noteDates.js`). A date that isn't
+  a convention day no longer points at one.
+
 ## [3.32.0] — 2026-12-29
 
 One copy runs the background jobs, so the app can run on two servers at once.

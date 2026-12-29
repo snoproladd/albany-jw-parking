@@ -18,6 +18,7 @@ in the relevant EJS template — there are no inline styles anywhere.
 | `styles.css` | Global layout, scroll ownership, entry-card system, nav, shared components |
 | `fonts.css` | `@font-face` rules for the self-hosted Archivo and Georama fonts (files in `public/fonts/`) |
 | `index.css` | Dashboard / home page |
+| `dashboardAsk.css` | "What would you like to do?" on the dashboard |
 | `signs.css` | Sign Map (fixed-position map, info sheet, context menu, geofencing FAB, marker overlays) |
 | `signsPrint.css` | Print-optimized sign map with WYSIWYG preview and `@media print` rules |
 | `scheduler.css` | Drag-and-drop scheduling grid |

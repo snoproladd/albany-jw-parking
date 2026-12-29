@@ -745,7 +745,7 @@ function _showShiftBlockMenu(block, x, y) {
         }));
     }
     // Crew list for this location: one line per person, in seat order
-    // (leads first), e.g. "K — Cody Lowry — 518-555-0142" — for a group
+    // (leads first), e.g. "K — Sam Smith — 518-555-0142" — for a group
     // text, an email to the lead, or a sign-in sheet.
     const lines = [...block.querySelectorAll('.scheduler-dropzone .name-pill')]
         .map((p) => {
