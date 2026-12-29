@@ -22,6 +22,16 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.31.1",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Signed in wherever you start",
+                text: "The site used to keep a separate sign-in for its address with and without www, so a link could ask you to sign in again. Both now lead to the same place. You may need to sign in once more after this update.",
+            },
+        ],
+    },
+    {
         version: "3.30.0",
         date: "2026-12-29",
         items: [

@@ -33,6 +33,7 @@ import {
 } from "./lib/rsvp.js";
 import { sendPhoneConsentMessage, createFinishAccountPath, departmentMessageText } from "./lib/accountMessages.js";
 import { demoContextMiddleware } from "./middleware/demoContext.js";
+import { oneAddress } from "./middleware/oneAddress.js";
 import { resolveDepartmentMiddleware } from "./middleware/resolveDepartment.js";
 import { permissionStampMiddleware } from "./middleware/permissionStamp.js";
 import { isCountingAccount as isCountingAccountSession, expireGrants } from "./lib/positions.js";
@@ -396,6 +397,8 @@ function stopDbUpdate() {
 // Compress text responses (HTML, CSS, JS, JSON). Must come before express.static.
 // Images, PDFs and other already-compressed types are skipped by the default filter.
 app.use(compression());
+// The live site answers with and without "www."; pages open at one (3.31.1).
+app.use(oneAddress);
 app.use(cookieParser());
 // 3.17.0: a Decently import sends the file's rows and the file itself.
 app.use("/oversight/tools/decently-import/process", express.json({ limit: "2mb" }));

@@ -51,7 +51,8 @@ parking/
 │   └── volunteerStatus.js     # Profile completeness checks
 │
 ├── middleware/
-│   └── demoContext.js         # Demo hostname detection + AsyncLocalStorage context wrap
+│   ├── demoContext.js         # Demo hostname detection + AsyncLocalStorage context wrap
+│   └── oneAddress.js          # Live site: pages open at one address, with or without www (3.31.1)
 │
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change

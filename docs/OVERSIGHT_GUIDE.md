@@ -646,6 +646,8 @@ oversight. The sign-in and sign-up pages have a Google button.
 - Google refuses to sign in inside some apps' built-in browsers. Open the site in
   Chrome, Safari or Edge instead, or use the password.
 - For an oversight account, turn on Google's 2-Step Verification.
+- The site has one sign-in with or without `www` in its address: either one opens
+  the same page *(3.31.1)*.
 
 ---
 

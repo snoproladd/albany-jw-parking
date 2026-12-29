@@ -3,6 +3,15 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.31.1] — 2026-12-29
+
+### Fixed
+- **One address for the live site** (`middleware/oneAddress.js`): browsers keep a
+  separate sign-in for the address with and without `www`, so a link could look
+  signed out. A page opened at one now goes to the same page at the site's own
+  address. Forms, `/health`, Twilio's webhooks and the demo are unaffected. No
+  migration.
+
 ## [3.31.0] — 2026-12-29
 
 ### Added
