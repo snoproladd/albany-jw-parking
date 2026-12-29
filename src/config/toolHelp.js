@@ -8,7 +8,8 @@
  *          words ("how", "do", "someone") don't matter.
  *   guide  Headings in docs/AI_HELPER_GUIDE.md that explain it, without the
  *          "(Overseer+)" or "(3.13.0)" after them. The how-to steps are
- *          written from these sections only.
+ *          written from these sections only. A bold line in the guide's
+ *          "Instructions for the AI" counts as a heading too.
  *
  * Every tool in tools.js needs an entry. `npm run audit:routes` fails when one
  * is missing or a heading isn't in the guide.
@@ -21,8 +22,9 @@ export const TOOL_HELP = Object.freeze({
     // Recruiting
     "recruits": {
         asks: ["approve new volunteers", "who asked to serve", "accept or decline a request", "confirm approved volunteers",
-            "volunteers waiting for approval", "copy the sign-up link", "remove someone for the year"],
-        guide: ["Recruits", "Role standards"],
+            "volunteers waiting for approval", "copy the sign-up link", "remove someone for the year",
+            "can't find someone in the scheduler", "someone I approved is missing"],
+        guide: ["How a volunteer gets onto the schedule", "Recruits", "Role standards"],
     },
     "decently-export": { asks: ["send names to Decently", "make the Decently file"], guide: ["Export to Decently"] },
     "decently-import": { asks: ["upload the Decently file", "Decently sent the file back"], guide: ["Import from Decently"] },
@@ -50,8 +52,9 @@ export const TOOL_HELP = Object.freeze({
     // Scheduling
     "scheduler": {
         asks: ["assign volunteers to shifts", "move someone to another shift", "swap two volunteers", "fill an empty shift",
-            "take someone off a shift", "find a replacement", "someone can't make it", "build the schedule", "publish the schedule", "undo a change"],
-        guide: ["Scheduler", "Right-click context menu", "Pool pill behaviour", "Several people at once", "Time-conflict guard",
+            "take someone off a shift", "find a replacement", "someone can't make it", "build the schedule", "publish the schedule", "undo a change",
+            "can't find someone in the scheduler"],
+        guide: ["Scheduler", "How a volunteer gets onto the schedule", "Right-click context menu", "Pool pill behaviour", "Several people at once", "Time-conflict guard",
             "Back-to-back shifts", "Blackout windows", "Schedule Analysis"],
     },
     "volunteer-schedule": {
@@ -142,6 +145,7 @@ export const PAGE_HELP = Object.freeze({
  */
 export const TOPICS = Object.freeze([
     { id: "topic-years", name: "Convention years", desc: "Starting the next convention year (rollover) and looking at past years.", guide: ["Convention Years"] },
+    { id: "topic-onto-schedule", name: "Getting onto the schedule", desc: "Every step before someone can be scheduled, and how to find where a person stopped when they are missing from the Scheduler.", guide: ["How a volunteer gets onto the schedule"] },
     { id: "topic-dashboard", name: "The dashboard", desc: "What each card on the home page shows.", guide: ["Home Dashboard"] },
     { id: "topic-tours", name: "Guided tours", desc: "Starting a page's tour, and turning tour prompts off.", guide: ["Guided Tours"] },
     { id: "topic-details", name: "Yearly details check", desc: "Why volunteers are asked to check their details when they sign in.", guide: ["Yearly Details Check"] },

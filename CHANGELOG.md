@@ -3,6 +3,13 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.2] — 2026-12-29
+
+### Fixed
+- **What would you like to do?** gave up too easily. AI now offers the closest
+  page unless the request has nothing to do with the site, and questions such as
+  why someone is missing from the Scheduler get steps to check. No migration.
+
 ## [3.33.1] — 2026-12-29
 
 ### Fixed
