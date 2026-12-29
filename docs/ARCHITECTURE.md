@@ -54,6 +54,7 @@ parking/
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
 │   ├── congregationRoutes.js  # /oversight/tools/congregations and its API (3.26.0)
+│   ├── whatsNewRoutes.js      # /whats-new and the dashboard notice (3.28.0; texts in src/config/whatsNew.js)
 │   ├── detailsCheckRoutes.js  # /check-details, sent there by middleware/detailsCheck.js (3.27.0)
 │   ├── googleAuthRoutes.js    # /auth/google... (mounted by accountRoutes.js)
 │   ├── accountUpgradeRoutes.js # Home page "Accounts to upgrade" list + send link (3.14.0)

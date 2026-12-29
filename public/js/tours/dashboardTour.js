@@ -30,6 +30,12 @@ function buildDashboardTour() {
             text: "What you need day to day: your shifts and, if you help with oversight, what is waiting on you. Everything else is in the menu at the top.",
         },
         {
+            id: "db-news",
+            title: "Site updates",
+            text: "Appears after an update that changes something for you. <strong>See What's New</strong> explains it; <strong>What's New</strong> at the bottom of every page brings you back to it.",
+            attachTo: { element: "#dbNews", on: "bottom" },
+        },
+        {
             id: "db-decently",
             title: "Volunteers waiting on you",
             text: "Shows when someone new has asked to serve, or people you approved are ready to send to Decently. <strong>Review</strong> opens Recruits and <strong>Export</strong> makes the Decently file. It goes away when nothing is waiting.",

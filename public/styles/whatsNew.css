@@ -1,0 +1,14 @@
+/*
+ * whatsNew.css
+ * The What's New page (3.28.0, whatsNew.ejs).
+ */
+
+.wn-release + .wn-release {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.wn-release dd {
+    margin-bottom: 0.75rem;
+}

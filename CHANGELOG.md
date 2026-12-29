@@ -3,6 +3,18 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.28.0] — 2026-12-29
+
+People see what changed on the site. Migration `whats_new.sql` first.
+
+### Added
+- **What's New** (link in the footer, signed in): each release in plain words,
+  with only what concerns the person reading.
+- **Dashboard notice** after an update, until they open the page or dismiss it.
+  New accounts start at the current version. Not on the demo site.
+- The texts are in `src/config/whatsNew.js`: add an entry with every release
+  that changes something for the people using the site.
+
 ## [3.27.0] — 2026-12-29
 
 Every convention year starts with a new congregation list and with everyone

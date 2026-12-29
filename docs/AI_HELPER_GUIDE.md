@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.27.0 (December 2026).
+Based on site version 3.28.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -3161,6 +3161,14 @@ classification via the **Applies to** column:
 > Both update the same vocabulary list.
 
 ---
+
+### What's New *(everyone, 3.28.0)*
+
+**Path:** the link next to the version number at the bottom of every page
+
+What changed on the site, newest first, showing each person only what concerns
+them. After an update, the dashboard shows a notice until they open the page or
+click **Dismiss**.
 
 ### Yearly Details Check *(3.27.0)*
 

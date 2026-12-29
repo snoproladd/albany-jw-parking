@@ -1,0 +1,66 @@
+<%#
+    whatsNew.ejs — what changed in each release (3.28.0). Rendered by
+    routes/whatsNewRoutes.js; the texts are in src/config/whatsNew.js.
+
+    @param {Array<{ version: string, date: string, isNew: boolean,
+                    items: Array<{ title: string, text: string, link?: string }> }>} releases
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>What's New — <%= brand.siteName %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/whatsNew.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+  </head>
+
+  <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+    <%- include('partials/header') %>
+
+    <main class="container py-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+          <section class="card shadow-lg bt-card-wide">
+            <header class="card-header text-center">
+              <h1 class="h2 my-2">What's New</h1>
+              <p class="mb-0">Changes to the site that affect you, newest first.</p>
+            </header>
+            <div class="card-body">
+              <% if (!releases.length) { %>
+                <p class="mb-0">Nothing yet.</p>
+              <% } %>
+              <% releases.forEach((r) => { %>
+                <section class="wn-release" aria-labelledby="wn-<%= r.version %>">
+                  <h2 class="h5" id="wn-<%= r.version %>">
+                    <%= new Date(`${r.date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }) %>
+                    <span class="small text-muted">Version <%= r.version %></span>
+                    <% if (r.isNew) { %><span class="badge text-bg-primary">New</span><% } %>
+                  </h2>
+                  <dl class="mb-0">
+                    <% r.items.forEach((i) => { %>
+                      <dt><%= bt(i.title) %></dt>
+                      <dd>
+                        <%= bt(i.text) %>
+                        <% if (i.link) { %><a href="<%= i.link %>">Open the page<span class="visually-hidden">: <%= bt(i.title) %></span></a><% } %>
+                      </dd>
+                    <% }) %>
+                  </dl>
+                </section>
+              <% }) %>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <%- include('partials/footer') %>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  </body>
+</html>

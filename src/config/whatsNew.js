@@ -1,0 +1,151 @@
+/**
+ * @file src/config/whatsNew.js
+ * @description What changed in each release, in plain words, for the What's
+ * New page and the dashboard notice (3.28.0, lib/whatsNew.js). Add an entry
+ * with every release that changes something for the people using the site; a
+ * release that doesn't can be left out. CHANGELOG.md has the technical list.
+ *
+ * Newest first. In an item:
+ *   title  A few words; the dashboard notice uses it.
+ *   text   One to three sentences on what they can do or will notice.
+ *   for    Who it is for: permission keys, any one of them. Left out: everyone.
+ *   link   The page it is about, when everyone it is for can open it.
+ *
+ * The repo is public: no names, and nothing about who qualifies for what.
+ */
+
+/**
+ * @typedef {{ title: string, text: string, for?: string[], link?: string }} WhatsNewItem
+ * @typedef {{ version: string, date: string, items: WhatsNewItem[] }} WhatsNewRelease
+ */
+
+/** @type {ReadonlyArray<WhatsNewRelease>} */
+export const WHATS_NEW = Object.freeze([
+    {
+        version: "3.28.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "What's New",
+                text: "This page. After an update that changes something for you, your dashboard says so until you've looked.",
+            },
+        ],
+    },
+    {
+        version: "3.27.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "A yearly check of your details",
+                text: "Once a year, at your first sign-in, you confirm that your contact and other details are still right. If nothing changed, it's one click.",
+            },
+            {
+                title: "Volunteers waiting on you",
+                text: "Your dashboard shows how many new volunteers are waiting for approval, and how many are ready to send to Decently.",
+                for: ["decently.run"],
+                link: "/",
+            },
+            {
+                title: "Who hasn't checked their details",
+                text: "Edit Volunteer marks people who haven't confirmed their details this year, and can show only them. If someone tells you theirs are right, you can mark it for them.",
+                for: ["volunteers.edit"],
+                link: "/editVolunteer",
+            },
+            {
+                title: "Details not checked, on Recruits",
+                text: "A flag on Recruits shows whose details may still be last year's.",
+                for: ["department.approveVolunteers"],
+                link: "/oversight/tools/recruits",
+            },
+            {
+                title: "A new congregation list every year",
+                text: "Starting a convention year clears the list. Put in the new one, or bring last year's back, on the Congregations page. It also lists volunteers whose congregation doesn't match.",
+                for: ["convention.manageCongregations"],
+                link: "/oversight/tools/congregations",
+            },
+        ],
+    },
+    {
+        version: "3.26.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Manage the congregation list",
+                text: "Upload a CSV or add congregations one at a time. You see what changes before anything is saved.",
+                for: ["convention.manageCongregations"],
+                link: "/oversight/tools/congregations",
+            },
+        ],
+    },
+    {
+        version: "3.25.2",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Get old values back",
+                text: "On My Account, Cancel puts a section back as it was, and Undo reverses what you just saved.",
+                for: ["self.editProfile"],
+                link: "/my-account",
+            },
+            {
+                title: "Undo on Edit Volunteer",
+                text: "Cancel and Undo work there too, and a changed phone or email shows what it was before.",
+                for: ["volunteers.edit"],
+                link: "/editVolunteer",
+            },
+        ],
+    },
+    {
+        version: "3.25.1",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Changing your email",
+                text: "A new email address is confirmed from a link we send to it. The old one keeps working until then.",
+                for: ["self.editProfile"],
+                link: "/my-account",
+            },
+            {
+                title: "Phone numbers already in use",
+                text: "When you give someone a phone number another person has, you see whose it is before you save. An email address can't be shared.",
+                for: ["volunteers.edit", "volunteers.create"],
+            },
+        ],
+    },
+    {
+        version: "3.25.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Sign in with Google",
+                text: "Connect a Google account on My Account and sign in without a password. Your password keeps working until you turn it off.",
+                for: ["self.editProfile"],
+                link: "/my-account",
+            },
+        ],
+    },
+    {
+        version: "3.24.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Clearer role standards",
+                text: "Department Settings says in words who may serve in each role, and marks what is missing or unsaved.",
+                for: ["department.manage"],
+                link: "/oversight/tools/department",
+            },
+        ],
+    },
+    {
+        version: "3.23.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "No more temporary passwords",
+                text: "When you create an account, the person sets their own password from a link that works for 7 days.",
+                for: ["volunteers.create"],
+                link: "/oversight/tools/create-volunteer",
+            },
+        ],
+    },
+]);

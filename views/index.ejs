@@ -102,6 +102,17 @@
             </div>
           </div>
 
+          <%# Updates they haven't seen (3.28.0). %>
+          <% if (typeof news !== 'undefined' && news) { %>
+            <section class="alert alert-info d-flex flex-wrap align-items-center gap-2 mb-4" id="dbNews" aria-label="Site updates">
+              <span class="me-auto">
+                <strong>The site was updated.</strong>
+                <%= news.titles.map((t) => bt(t)).join(' · ') %><% if (news.more) { %>, and <%= news.more %> more<% } %>
+              </span>
+              <a href="/whats-new" class="btn btn-primary btn-sm">See What's New</a>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="dbNewsDismiss">Dismiss</button>
+            </section>
+          <% } %>
           <%# Volunteers to approve and to send to Decently (3.27.0), for those who run it. %>
           <%
             const _todo = (typeof decentlyToDo !== 'undefined' && decentlyToDo) || { toReview: 0, toSend: 0 };
@@ -532,6 +543,7 @@
     <script src="/js/crewColors.js" defer></script>
     <script type="module" src="/js/dashboardWeather.js"></script>
     <script type="module" src="/js/dashboardShifts.js"></script>
+    <script src="/js/dashboardWhatsNew.js" defer></script>
     <script type="module" src="/js/tours/dashboardTour.js"></script>
     <% if (canViewOversightWidgets) { %>
     <script type="module" src="/js/dashboardOversight.js"></script>

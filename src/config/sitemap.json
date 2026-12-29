@@ -27,6 +27,13 @@
           "permission": null
         },
         {
+          "title": "What's New",
+          "path": "/whats-new",
+          "description": "What changed on the site, for you, newest first.",
+          "icon": "fa-solid fa-bullhorn",
+          "permission": null
+        },
+        {
           "title": "Privacy Policy",
           "path": "/privacy",
           "description": "How your personal data is collected, stored, and used on this platform.",

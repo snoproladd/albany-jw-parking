@@ -3109,6 +3109,14 @@ classification via the **Applies to** column:
 
 ---
 
+### What's New *(everyone, 3.28.0)*
+
+**Path:** the link next to the version number at the bottom of every page
+
+What changed on the site, newest first, showing each person only what concerns
+them. After an update, the dashboard shows a notice until they open the page or
+click **Dismiss**.
+
 ### Yearly Details Check *(3.27.0)*
 
 At their first sign-in of the convention

@@ -47,7 +47,12 @@
     <% } %>
   </p>
 
-  <p class="footer-text">v<%= typeof appVersion !== 'undefined' ? appVersion : '—' %></p>
+  <p class="footer-text">
+    v<%= typeof appVersion !== 'undefined' ? appVersion : '—' %>
+    <% if (typeof nav !== 'undefined' && nav && nav.isLoggedIn && !nav.isCountingAccount) { %>
+      &middot; <a class="footer-text" href="/whats-new">What's New</a>
+    <% } %>
+  </p>
 </footer>
 
 <% if (typeof nav !== 'undefined' && nav && nav.isLoggedIn) { %>

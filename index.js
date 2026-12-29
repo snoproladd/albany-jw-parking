@@ -72,6 +72,8 @@ import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { congregationRouter } from "./routes/congregationRoutes.js";
 import { detailsCheckRouter } from "./routes/detailsCheckRoutes.js";
 import { needsDetailsCheck } from "./lib/detailsCheck.js";
+import { newsNotice } from "./lib/whatsNew.js";
+import { whatsNewRouter } from "./routes/whatsNewRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -801,6 +803,7 @@ let mapsSyncHandle = null;
         currentDayIndex: 0,
         canViewOversightWidgets: false,
         decentlyToDo: null,
+        news: null,
       };
 
       if (!req.session.userId) {
@@ -874,6 +877,8 @@ let mapsSyncHandle = null;
           currentDayIndex: currentDayIndex >= 0 ? currentDayIndex : 0,
           canViewOversightWidgets,
           decentlyToDo,
+          // Updates they haven't seen (3.28.0); not on the demo site.
+          news: volunteer && !req.isDemo ? newsNotice(res.locals.can, volunteer.last_seen_version || null) : null,
         });
       } catch (err) {
         logError("Home dashboard error:", err);
@@ -1067,6 +1072,7 @@ app.use("/", accountUpgradeRouter({ csrfProtection, logError, senders: accountSe
 app.use("/", recruitsRouter({ csrfProtection, logError }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
 app.use("/", congregationRouter({ csrfProtection, logError }));
+app.use("/", whatsNewRouter({ csrfProtection, logError }));
 app.use("/", detailsCheckRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
