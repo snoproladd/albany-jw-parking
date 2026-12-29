@@ -3,6 +3,15 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.3] — 2026-12-29
+
+### Fixed
+- **Note analysis:** a note analyzed with Analyze All always said "Note has
+  changed since this analysis was run", and one analyzed by itself was analyzed
+  again on every Analyze All. The two compared notes in different ways. Notes
+  analyzed one at a time before this are analyzed once more. No migration.
+- The analysis shows the model that wrote it, instead of always gpt-4o.
+
 ## [3.33.2] — 2026-12-29
 
 ### Fixed
