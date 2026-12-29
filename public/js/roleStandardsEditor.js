@@ -6,21 +6,20 @@
  * /js/crewRoles.js); the roles themselves are drawn by crewRoles.js.
  *
  *   - Department standards: a list of ways in, saved with
- *     PUT /api/department/standards.
+ *     PUT /api/department/standards. 3.24.0: the Save button works only
+ *     when there is something to save, the section header says "Unsaved
+ *     changes", and leaving the page with unsaved changes asks first.
  *   - Roles, by crew: each role has a "Use department standards" switch,
  *     on by default. Turning it off opens the role's own ways in (a copy of
- *     the department's to start from); Save stores them with
- *     PUT /api/department/roles/:id/standards. Turning it back on saves at
- *     once. Deviating is always a choice someone makes here.
+ *     the department's to start from), which replace the department's. Both
+ *     are saved with the role (crewRoles.js), through
+ *     PUT /api/department/roles/:id/standards.
+ *
+ * 3.24.0: the editor says in words who the ways in let serve, marks a way in
+ * that asks for no standing, and confirmWays() asks before one is saved.
  *
  * A way in is a set of conditions that must all hold; a person qualifies
- * through any one way in (public/js/roleStandardsCore.js). The roles
- * themselves (names, seats, requirements) open in the shared roles box
- * (/js/crewRoles.js) through the "Edit roles" buttons, for people who may
- * edit them.
- *
- * Only active roles are listed; retired ones are in the roles box ("Show
- * retired roles").
+ * through any one way in (public/js/roleStandardsCore.js).
  *
  * Data: the page's #roleStandardsJson block ({ ways, roles, canEditRoles }).
  * Built with textContent, so names are never parsed as HTML.
@@ -33,6 +32,8 @@ import {
     MAX_WAYS,
     describeWay,
     normalizeWays,
+    waysInWords,
+    waysToCheck,
 } from "./roleStandardsCore.js";
 
 /** @type {{ ways: any[], roles: any[], canEditRoles: boolean }|null} */
@@ -95,6 +96,43 @@ async function put(url, body) {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.success) throw new Error(out.error || `Couldn't save (${res.status}).`);
     return out;
+}
+
+/**
+ * Ask before saving standards worth a second look (waysToCheck()): no ways
+ * in, or ways in that ask for no standing (3.24.0). Resolves true at once
+ * when there is nothing to point out.
+ *
+ * @param {any[]} ways
+ * @param {string} whose  "the department" or the role's name.
+ * @returns {Promise<boolean>}  Whether to save.
+ */
+export function confirmWays(ways, whose) {
+    const points = waysToCheck(ways);
+    const box = document.getElementById("rsConfirmModal");
+    const yes = document.getElementById("rsConfirmSave");
+    const list = document.getElementById("rsConfirmList");
+    const Modal = window.bootstrap?.Modal;
+    if (!points.length || !box || !yes || !list || !Modal) return Promise.resolve(true);
+
+    const title = document.getElementById("rsConfirmTitle");
+    if (title) title.textContent = `Check the standards for ${whose}`;
+    list.replaceChildren(...points.map((text) => el("li", [], text)));
+
+    return new Promise((resolve) => {
+        let ok = false;
+        const modal = Modal.getOrCreateInstance(box);
+        const accept = () => {
+            ok = true;
+            modal.hide();
+        };
+        yes.addEventListener("click", accept);
+        box.addEventListener("hidden.bs.modal", () => {
+            yes.removeEventListener("click", accept);
+            resolve(ok);
+        }, { once: true });
+        modal.show();
+    });
 }
 
 /**
@@ -172,7 +210,7 @@ export function mountWaysEditor(host, initial, onChange = () => {}) {
     function draw() {
         host.replaceChildren();
         host.classList.add("rs-ways");
-        if (!ways.length) host.append(el("p", ["small", "text-muted", "mb-2"], "No ways in: anyone."));
+        if (!ways.length) host.append(el("p", ["small", "text-muted", "mb-2"], "No ways in yet."));
         ways.forEach((way, i) => {
             if (i > 0) host.append(el("div", ["rs-or"], "or"));
             host.append(wayCard(way, i));
@@ -188,6 +226,10 @@ export function mountWaysEditor(host, initial, onChange = () => {}) {
             });
             host.append(add);
         }
+        // 3.24.0: the whole thing in words, kept up to date.
+        const words = el("p", ["rs-words", "small", "mb-0", "mt-2"]);
+        words.append(el("strong", [], "Who may serve: "), document.createTextNode(waysInWords(ways)));
+        host.append(words);
     }
 
     /**
@@ -205,9 +247,10 @@ export function mountWaysEditor(host, initial, onChange = () => {}) {
         const labels = describeWay(way);
         if (!labels.length) chips.append(el("span", ["rs-chip", "rs-chip--empty"], "No conditions yet"));
         labels.forEach((t) => chips.append(el("span", [t === "Exemplary" || t === "Good standing" ? "rs-chip--standing" : "rs-chip-plain", "rs-chip"], t)));
+        if (labels.length && !way.standing) chips.append(el("span", ["rs-chip", "rs-chip--warn"], "No standing asked"));
         head.append(chips);
         const tools = el("span", ["rs-way-tools"]);
-        const edit = /** @type {HTMLButtonElement} */ (el("button", ["btn", "btn-link", "btn-sm", "p-0"], open === i ? "Done" : "Change"));
+        const edit = /** @type {HTMLButtonElement} */ (el("button", ["btn", "btn-link", "btn-sm", "p-0"], open === i ? "Close" : "Change"));
         edit.type = "button";
         edit.setAttribute("aria-expanded", open === i ? "true" : "false");
         edit.addEventListener("click", () => {
@@ -304,26 +347,63 @@ function initDepartment() {
     const host = document.getElementById("rsDepartmentWays");
     const save = /** @type {HTMLButtonElement|null} */ (document.getElementById("rsDepartmentSave"));
     const status = document.getElementById("rsDepartmentStatus");
+    const badge = document.getElementById("rsDepartmentDirty");
     if (!host || !save || !data) return;
-    const editor = mountWaysEditor(host, data.ways || [], () => showStatus(status, "muted", "Not saved yet."));
+
+    /** Whether the form differs from what is saved (3.24.0). */
+    let dirty = false;
+    /** A save is on its way. */
+    let saving = false;
+    /** The ways as last saved, as the form would give them back. */
+    let savedKey = "";
+
+    /**
+     * Keep the Save button and the header badge in step with the form.
+     *
+     * @returns {void}
+     */
+    const sync = () => {
+        dirty = JSON.stringify(editor.getWays()) !== savedKey;
+        save.disabled = saving || !dirty;
+        save.classList.toggle("btn-primary", dirty);
+        save.classList.toggle("btn-secondary", !dirty);
+        badge?.classList.toggle("d-none", !dirty);
+    };
+
+    const editor = mountWaysEditor(host, data.ways || [], () => {
+        sync();
+        showStatus(status, "muted", dirty ? "Not saved yet." : "");
+    });
+    savedKey = JSON.stringify(editor.getWays());
+    sync();
+
+    window.addEventListener("beforeunload", (e) => {
+        if (dirty) e.preventDefault();
+    });
+
     save.addEventListener("click", async () => {
         const checked = normalizeWays(editor.getWays());
         if (!checked.ok) {
             showStatus(status, "danger", checked.error);
             return;
         }
-        save.disabled = true;
+        if (!(await confirmWays(checked.ways, "the department"))) return;
+        const sentKey = JSON.stringify(editor.getWays());
+        saving = true;
+        sync();
         showStatus(status, "muted", "Saving…");
         try {
             const out = await put("/api/department/standards", { ways: checked.ways });
             if (data) data.ways = out.ways;
-            showStatus(status, "success", "Saved.");
+            savedKey = sentKey;
+            showStatus(status, "success", "Saved. Every role that uses the department standards follows them now.");
             drawCount();
             document.dispatchEvent(new CustomEvent("standards:department-saved"));
         } catch (err) {
             showStatus(status, "danger", err instanceof Error ? err.message : "Couldn't save.");
         } finally {
-            save.disabled = false;
+            saving = false;
+            sync();
         }
     });
 }

@@ -136,7 +136,7 @@ function buildDepartmentSettingsTour() {
     tour.addStep({
         id: "ds-roles-standards",
         title: "Department standards",
-        text: "Who may serve in your department's roles, as <strong>ways in</strong>: everything in a way in must hold (brother or sister, age, assignments, stamina, standing), and a person qualifies through any one of them. A way in that sets no standing doesn't ask for one. Every role uses these unless its switch is off. <strong>Save department standards</strong> keeps them; each role's own standards have their own Save.",
+        text: "Who may serve in your department's roles, as <strong>ways in</strong>: everything in a way in must hold (brother or sister, age, assignments, stamina, standing), and a person qualifies through any one of them. <strong>Who may serve</strong> says the result in words. A way in marked <strong>No standing asked</strong> doesn't ask for one, and saving it asks you to confirm. Every role uses these unless it has its own. <strong>Save department standards</strong> lights up when there's something to save.",
         attachTo: { element: "#rsStandardsBody", on: "top" },
         beforeShowPromise() { return showTab("deptTabRoles"); },
         buttons: navButtons(tour),
@@ -145,7 +145,7 @@ function buildDepartmentSettingsTour() {
     tour.addStep({
         id: "ds-roles-crews",
         title: "Roles, crew by crew",
-        text: "Open a crew to see its roles — the seats on its shifts: a name and short label, a tier (<strong>lead</strong>, <strong>assistant</strong>, <strong>member</strong>), duties, and optionally what it <strong>needs</strong> (a permission or a position). <strong>Edit</strong> a role to change it and its standards; turn <strong>Use department standards</strong> off to give it its own — its own ways in then <strong>replace</strong> the department's for that role, they don't add to them. <strong>Show retired roles</strong> lists old ones, and <strong>Delete checked</strong> removes those not used this year. Nobody is ever told by the app that they don't qualify.",
+        text: "Open a crew to see its roles — the seats on its shifts: a name and short label, a tier (<strong>lead</strong>, <strong>assistant</strong>, <strong>member</strong>), duties, and optionally what it <strong>needs</strong> (a permission or a position). <strong>Edit</strong> a role to change it and its standards; turn <strong>Use department standards</strong> off to give it its own — its own ways in then <strong>replace</strong> the department's for that role, they don't add to them. <strong>Save role and its standards</strong> keeps both. <strong>Show retired roles</strong> lists old ones, and <strong>Delete checked</strong> removes those not used this year. Nobody is ever told by the app that they don't qualify.",
         attachTo: { element: "#rolesAccordion", on: "top" },
         beforeShowPromise() { return showTab("deptTabRoles"); },
         buttons: navButtons(tour),

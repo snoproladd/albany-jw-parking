@@ -3,6 +3,27 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.24.0] — 2026-12-29
+
+Clearer role standards on Department Settings → Roles. No migration.
+
+### Changed
+- The ways-in editor says in words **who may serve**, updated as you change it.
+- A way in that leaves out the yearly level is marked in yellow. Saving
+  changed standards with one, or with no ways in at all, asks first (Save
+  anyway is allowed).
+- **Department standards:** Save works only when there is something to save,
+  the section header shows **Unsaved changes**, and leaving the page with
+  unsaved changes asks first.
+- **A role's own standards** are marked "Own — replaces the department's" in
+  the roles list and spelled out in words. The role form says they replace the
+  department's, and its button is now **Save role and its standards**.
+- Closing a way in is **Close** (was Done, which looked like a save).
+
+### Fixed
+- Sign-up said "Email is valid and available" for an email that already had
+  an unfinished registration; it now says "Email is valid".
+
 ## [3.23.0] — 2026-12-29
 
 Safer account setup and password links. No migration, no new dependencies.

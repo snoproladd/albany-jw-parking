@@ -167,6 +167,54 @@ export function describeWay(way) {
 }
 
 /**
+ * A way in, in words (3.24.0): "a brother aged 20 or over, serving as elder
+ * or ministerial servant, exemplary".
+ *
+ * @param {any} way
+ * @returns {string}
+ */
+export function wayInWords(way) {
+    const has = (v) => v !== null && v !== undefined;
+    let who = way.gender === "male" ? "a brother" : way.gender === "female" ? "a sister" : "anyone";
+    if (has(way.minAge) && has(way.maxAge)) who += ` aged ${way.minAge} to ${way.maxAge}`;
+    else if (has(way.minAge)) who += ` aged ${way.minAge} or over`;
+    else if (has(way.maxAge)) who += ` aged ${way.maxAge} or under`;
+    const parts = [who];
+    if (way.assignments?.length) {
+        parts.push(`serving as ${orList(way.assignments.map((k) => lower(ASSIGNMENTS.find((a) => a.key === k)?.label || k)))}`);
+    }
+    if (has(way.minStamina)) parts.push(`with stamina ${way.minStamina} or more`);
+    if (way.standing) parts.push(way.standing === "exemplary" ? "exemplary" : "in good standing");
+    return parts.join(", ");
+}
+
+/**
+ * A whole set of standards as a sentence (3.24.0): each way in, joined by
+ * "or"; "Anyone." when there are none.
+ *
+ * @param {any[]} ways
+ * @returns {string}
+ */
+export function waysInWords(ways) {
+    if (!ways?.length) return "Anyone.";
+    const text = ways.map(wayInWords).join("; or ");
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+/**
+ * What is worth a second look before saving a set of standards (3.24.0):
+ * no ways in at all, or ways in that ask for no standing. Allowed, only
+ * pointed out.
+ *
+ * @param {any[]} ways
+ * @returns {string[]}  One sentence each; empty when there is nothing to point out.
+ */
+export function waysToCheck(ways) {
+    if (!ways?.length) return ["There are no ways in, so anyone may serve."];
+    return ways.flatMap((way, i) => (way.standing ? [] : [`Way in ${i + 1} (${wayInWords(way)}) asks for no standing.`]));
+}
+
+/**
  * What a person misses of one way in.
  *
  * @param {any} way

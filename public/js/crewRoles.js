@@ -14,7 +14,10 @@
  * permission or a position; the Scheduler won't seat someone without it), a
  * default count (seats a new location gets), a colour (default: the
  * crew's), an order, an active switch, and (3.16.0) its standards: the
- * department's, or its own when "Use department standards" is off.
+ * department's, or its own when "Use department standards" is off. 3.24.0:
+ * the list says in words who a role's own standards let serve, and that they
+ * replace the department's; saving own standards that ask for no standing
+ * asks first.
  *
  * One roles panel (views/partials/rolesPanel.ejs) moves into whichever
  * crew section of the accordion is opened. Reads and saves through
@@ -26,8 +29,8 @@
  * as HTML.
  */
 
-import { mountWaysEditor, getDepartmentWays } from "./roleStandardsEditor.js";
-import { describeWay, normalizeWays } from "./roleStandardsCore.js";
+import { mountWaysEditor, getDepartmentWays, confirmWays } from "./roleStandardsEditor.js";
+import { normalizeWays, waysInWords } from "./roleStandardsCore.js";
 
 const panel = document.getElementById("crewRolesPanel");
 
@@ -67,6 +70,8 @@ if (panel) {
     let formRoleWays = [];
     /** The role in the form (null = adding one). @type {any|null} */
     let formRole = null;
+    /** The form's standards when it was opened, to ask only about changed ones (3.24.0). */
+    let formStandardsStart = "";
 
     const TIER_LABEL = { lead: "Lead", assistant: "Assistant", member: "Member" };
     const TIER_RANK = { lead: 0, assistant: 1, member: 2 };
@@ -283,7 +288,7 @@ if (panel) {
                 String(r.defaultCount),
                 null,
                 r.active ? (r.inUse ? `Active · ${r.inUse} location${r.inUse === 1 ? "" : "s"}` : "Active") : "Retired",
-                standardsText(r),
+                null,
                 null,
             ];
             cells.forEach((text, i) => {
@@ -320,7 +325,7 @@ if (panel) {
                     td.textContent = r.duties || "—";
                 } else if (i === 8) {
                     td.className = "small";
-                    td.textContent = text ?? "";
+                    fillStandards(td, r);
                 } else if (i === 9) {
                     td.className = "text-end";
                     if (editable) {
@@ -661,15 +666,35 @@ if (panel) {
     }
 
     /**
-     * A role's standards in words, for the table (3.16.1).
+     * A role's standards in the table (3.24.0): that it follows the
+     * department's, or a badge and its own standards in words.
      *
+     * @param {HTMLElement} cell
      * @param {any} r
+     * @returns {void}
+     */
+    function fillStandards(cell, r) {
+        if (r.useDepartmentStandards) {
+            cell.classList.add("text-muted");
+            cell.textContent = "Department's";
+            return;
+        }
+        const badge = document.createElement("span");
+        badge.className = "badge rs-own-badge";
+        badge.textContent = "Own — replaces the department's";
+        const words = document.createElement("div");
+        words.className = "rs-own-words";
+        words.textContent = waysInWords(r.ways);
+        cell.append(badge, words);
+    }
+
+    /**
+     * The form's standards as one string, to see whether they changed.
+     *
      * @returns {string}
      */
-    function standardsText(r) {
-        const ways = r.useDepartmentStandards ? getDepartmentWays() : (r.ways || []);
-        const text = ways.length ? ways.map((w) => describeWay(w).join(" · ")).join(" or ") : "anyone";
-        return r.useDepartmentStandards ? `Department's: ${text}` : `Own: ${text}`;
+    function formStandardsKey() {
+        return JSON.stringify([f.useDept.checked, ownEditor ? ownEditor.getWays() : null]);
     }
 
     /**
@@ -708,11 +733,11 @@ if (panel) {
      * @returns {void}
      */
     function drawFormStandards(ownWays) {
-        const dept = getDepartmentWays();
         if (f.deptSummary) {
-            f.deptSummary.textContent = dept.length
-                ? `Department standards: ${dept.map((w) => describeWay(w).join(" · ")).join(" or ")}.`
-                : "Department standards: anyone (none set).";
+            const kept = f.useDept.checked && formRole?.ways?.length
+                ? " This role's own ways in are kept, but not used."
+                : "";
+            f.deptSummary.textContent = `Department standards: ${waysInWords(getDepartmentWays())}${kept}`;
         }
         if (!f.own) return;
         f.own.replaceChildren();
@@ -723,8 +748,8 @@ if (panel) {
         }
         f.own.classList.remove("d-none");
         const p = document.createElement("p");
-        p.className = "small mb-1";
-        p.textContent = "This role's own ways in (instead of the department's):";
+        p.className = "small fw-semibold mb-1";
+        p.textContent = "These replace the department's standards for this role.";
         const host = document.createElement("div");
         f.own.append(p, host);
         ownEditor = mountWaysEditor(host, ownWays);
@@ -771,6 +796,7 @@ if (panel) {
         f.useDept.checked = role ? role.useDepartmentStandards !== false : true;
         formRoleWays = role?.ways?.length ? role.ways : getDepartmentWays();
         drawFormStandards(formRoleWays);
+        formStandardsStart = formStandardsKey();
         formTitle.textContent = role ? `Edit — ${role.name}` : "Add Role";
         f.name.focus();
         form.scrollIntoView({ block: "nearest" });
@@ -808,6 +834,13 @@ if (panel) {
         const checkedWays = normalizeWays(useDepartmentStandards ? (formRole?.ways || []) : (ownEditor ? ownEditor.getWays() : []));
         if (!useDepartmentStandards && !checkedWays.ok) {
             showStatus(checkedWays.error);
+            f.save.disabled = false;
+            return;
+        }
+        // 3.24.0: own standards that were changed and ask for no standing (or
+        // let anyone in) are pointed out first.
+        if (!useDepartmentStandards && checkedWays.ok && (!id || formStandardsKey() !== formStandardsStart)
+            && !(await confirmWays(checkedWays.ways, f.name.value.trim() || "this role"))) {
             f.save.disabled = false;
             return;
         }

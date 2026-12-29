@@ -203,15 +203,16 @@
                                         <button class="accordion-button" type="button" data-bs-toggle="collapse"
                                                 data-bs-target="#rsStandardsBody" aria-expanded="true" aria-controls="rsStandardsBody">
                                             <span class="rs-acc-title">Department standards</span>
+                                            <span class="badge text-bg-warning d-none" id="rsDepartmentDirty">Unsaved changes</span>
                                             <span class="rs-acc-count" id="rsDepartmentCount"></span>
                                         </button>
                                     </h3>
                                     <div id="rsStandardsBody" class="accordion-collapse collapse show">
                                         <div class="accordion-body">
-                                            <p class="small text-muted mb-2">Used by every role whose switch is on. No ways in = anyone.</p>
+                                            <p class="small text-muted mb-2">Used by every role except those with their own standards. No ways in = anyone.</p>
                                             <div id="rsDepartmentWays"></div>
                                             <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
-                                                <button type="button" class="btn btn-secondary btn-sm" id="rsDepartmentSave">
+                                                <button type="button" class="btn btn-secondary btn-sm" id="rsDepartmentSave" disabled>
                                                     <i class="fa-solid fa-floppy-disk me-1" aria-hidden="true"></i>Save department standards
                                                 </button>
                                                 <span id="rsDepartmentStatus" class="small" role="status" aria-live="polite"></span>
@@ -342,6 +343,26 @@
         <%# Crew boxes and the roles panel (3.16.1) sit outside the tabs: a hidden tab would hide them. %>
         <%- include('../partials/crewsModals') %>
         <%- include('../partials/rolesPanel') %>
+
+        <%# Asked before saving standards with no ways in, or with no standing (3.24.0): confirmWays() in /js/roleStandardsEditor.js. %>
+        <div class="modal fade" id="rsConfirmModal" tabindex="-1" aria-labelledby="rsConfirmTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="rsConfirmTitle">Check the standards</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <ul id="rsConfirmList" class="mb-2"></ul>
+                        <p class="mb-0">If that's what you want, save it. Otherwise go back and change it.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" id="rsConfirmSave">Save anyway</button>
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Go back</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <%- include('../partials/footer') %>
 

@@ -2649,10 +2649,20 @@ Conditions: brother or sister, minimum and maximum age (on the first
 convention day), any one of the ticked assignments, minimum stamina, and a
 yearly level that only Volunteer Services sees.
 
-- **Department standards** apply to every role whose **Use department
-  standards** switch is on. Turn a role's switch off to give it its own ways
-  in (they start as a copy of the department's); turning it back on saves at
-  once. A local arrangement is best set up as a role of its own.
+- **Department standards** apply to every role except those with their own.
+  *(3.24.0)* **Who may serve**, under the ways in, says the result in words.
+  **Save department standards** works once something has changed; until you
+  save, the section header shows **Unsaved changes**.
+- **A role's own standards:** open the role (the pen), turn **Use department
+  standards** off and change its ways in, which start as a copy of the
+  department's. They **replace** the department's for that role; they don't
+  add to them. **Save role and its standards** keeps both. The roles list
+  marks such a role **Own — replaces the department's**. Turning the switch
+  back on and saving returns the role to the department's. A local
+  arrangement is best set up as a role of its own.
+- *(3.24.0)* A yellow mark shows a way in that leaves out the yearly level.
+  Saving changed standards with one, or with no ways in (anyone may serve),
+  asks you to confirm.
 - Retired roles are hidden; **Show retired roles** (in a crew's section)
   lists them, and **Delete checked** removes the ticked ones that aren't
   used this year (past years keep the roles they used).

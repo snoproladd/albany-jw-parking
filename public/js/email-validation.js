@@ -326,7 +326,7 @@
         if (emailTaken) {
           setStatusError(emailStatus, "This email is already registered.");
         } else {
-          setStatusSuccess(emailStatus, "✅ Email is valid and available");
+          setStatusSuccess(emailStatus, "✅ Email is valid");
           window.dispatchEvent(new Event("emailValidationUpdated"));
         }
 
