@@ -1,25 +1,18 @@
-// set-local-env.js
-// -----------------------------------------------------------------------------
-// Local development bootstrap.
-// Loaded via `nodemon --require ./set-local-env.js` before the app starts.
-//
-// The Key Vault URL is read from the environment (.env in dev, App Service
-// configuration in production) and is never hardcoded here. See
-// docs/DEVELOPMENT.md for the full list of required variables.
-// -----------------------------------------------------------------------------
+/**
+ * @file set-local-env.js
+ * @description Local development bootstrap, loaded by `npm run dev`
+ * (`nodemon --require ./set-local-env.js`) before the app starts.
+ *
+ * Reads .env and makes sure the app runs as a development copy, which keeps
+ * safe mode on (lib/outbound.js): texts and emails go only to the people in
+ * DEV_ALLOWED_RECIPIENTS. Every setting comes from .env; no Azure Key Vault
+ * is needed (3.24.1). See docs/DEVELOPMENT.md for the settings.
+ */
 
 import "dotenv/config";
 
-const vaultUrl = process.env.AZURE_KEY_VAULT_URL;
-
-if (!vaultUrl) {
-    console.error(
-        "AZURE_KEY_VAULT_URL is not set.\n" +
-        "  Add it to your .env file, for example:\n" +
-        "    AZURE_KEY_VAULT_URL=https://<your-key-vault>.vault.azure.net/\n" +
-        "  See docs/DEVELOPMENT.md for the full list of required variables."
-    );
+if (process.env.NODE_ENV === "production") {
+    console.error("NODE_ENV is \"production\": `npm run dev` is for development copies only. Remove it from .env or the terminal.");
     process.exit(1);
 }
-
-console.log(`Local dev environment set: AZURE_KEY_VAULT_URL = ${vaultUrl}`);
+process.env.NODE_ENV = "development";

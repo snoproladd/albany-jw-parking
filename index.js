@@ -73,6 +73,7 @@ import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
 import { getBaseUrl, resetSmsClient, resetMailTransporter } from "./lib/messaging.js";
+import { describeOutbound } from "./lib/outbound.js";
 import { startAlertScheduler } from "./lib/alertScheduler.js";
 import { startMapsSyncInterval } from "./lib/mapsSync.js";
 import { initRvTokenSecret, verifyRvToken } from "./lib/rvToken.js";
@@ -508,6 +509,7 @@ let mapsSyncHandle = null;
 
 (async () => {
   try {
+    log(describeOutbound());
     await getSqlPool();
 
     // -------------------------

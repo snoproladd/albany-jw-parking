@@ -11,7 +11,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for project structure and
 ### Prerequisites
 
 - Node.js 22+
-- Access to the Azure SQL database (or a local SQL Server instance)
+- A local SQL Server 2025 Express (see "Local SQL Server" below)
 - A `.env` file (see below)
 
 ### Setup
@@ -37,8 +37,35 @@ The app starts at `http://localhost:3000`.
 "dev": "nodemon --require ./set-local-env.js index.js"
 ```
 
-`set-local-env.js` sets `AZURE_KEY_VAULT_URL` for the local environment.
-In dev, secrets fall back to `.env` values when Key Vault is unreachable.
+`set-local-env.js` makes sure the app runs as a development copy. Every
+setting comes from `.env`; no Azure Key Vault is needed (3.24.1).
+
+- `npm run check:env` lists which settings `.env` has (names only).
+- `npm run dev:storage`, in a second window, runs local file storage.
+
+### Safe mode: texts, emails and SharePoint
+
+A development copy uses the real Twilio, email and SharePoint accounts, and its
+database can hold real volunteers. So unless `NODE_ENV=production`
+(`lib/outbound.js`, 3.24.1):
+
+- texts and emails go **only** to the people in `DEV_ALLOWED_RECIPIENTS` (email
+  addresses and phone numbers, comma-separated). Without it nothing is sent.
+  This covers the shift reminders and capacity alerts too;
+- nothing is uploaded to SharePoint unless `DEV_ALLOW_SHAREPOINT=1`;
+- links in emails and texts point to the local site.
+
+The startup log says which mode is on: `Outbound: SAFE MODE …` or
+`Outbound: LIVE …`. The live site must say LIVE. Send only through
+`lib/messaging.js` and `uploadToOneDrive()`, where this is checked.
+
+### Local file storage
+
+Photos, published PDFs, lessons, maps and Decently files live in blob storage.
+Locally that is Azurite, as on the server: put
+`BLOB_CONNECTION_STRING=UseDevelopmentStorage=true` in `.env` and keep
+`npm run dev:storage` running. It creates the containers and keeps the files in
+`C:\SqlBackups\azurite` (or `AZURITE_DIR`). It starts empty.
 
 ---
 
@@ -63,24 +90,26 @@ dates to the same weekdays.
 
 ## Environment Variables
 
-All secrets are loaded from Azure Key Vault in production. In development,
-create a `.env` file at the repo root with the following:
+Create a `.env` file at the repo root with the following (on the server they are
+in the env files next to `compose.yaml`):
 
 ```env
-# SQL (Azure SQL)
-AZSQLServer=your-server.database.windows.net
+# SQL Server (see "Local SQL Server" below)
+AZSQLServer=localhost
 AZSQLDB=your-database-name
 AZSQLPort=1433
-
-# SQL login instead of Azure auth — for a server outside Azure, such as a
-# local SQL Server 2025 Express copy (see "Local SQL Server" below).
-# Leave SQL_AUTH unset to use Azure auth (the default).
-# SQL_AUTH=sql
-# SQL_USER=parking_dev
-# SQL_PASSWORD=your-local-password
+SQL_AUTH=sql
+SQL_USER=parking_dev
+SQL_PASSWORD=your-local-password
 # SQL_INSTANCE=SQLEXPRESS        # only if not listening on a fixed port
-# SQL_TRUST_SERVER_CERT=1        # accept a local server's self-signed certificate
+SQL_TRUST_SERVER_CERT=1          # accept a local server's self-signed certificate
 # SQL_ENCRYPT=0                  # only if the server can't do TLS at all (not needed for Express)
+
+# Safe mode: the only people this copy may text and email
+DEV_ALLOWED_RECIPIENTS=you@example.com, 555-555-0100
+
+# Local file storage (npm run dev:storage)
+BLOB_CONNECTION_STRING=UseDevelopmentStorage=true
 
 # Session
 SESSION_SECRET=a-long-random-string
@@ -112,16 +141,13 @@ DEMO_DB_PASSWORD=your-demo-db-password
 DEMO_HOSTNAME=parking-demo.local   # or demo.albanyjwparking.org in production
 
 # Azure OpenAI (note analysis, SMS analysis, schedule analyzer)
-AzureOpenAIEndpoint=https://<your-openai-resource>.openai.azure.com/
-AzureOpenAIKey=your-key
-AzureOpenAIDeployment=gpt-4o
+AZURE_OPENAI_ENDPOINT=https://<your-openai-resource>.openai.azure.com/
+AZURE_OPENAI_KEY=your-key
+AZURE_OPENAI_DEPLOYMENT=gpt-4o
 
 # SharePoint folder for published files (optional). {year} becomes the
 # active convention year. Default:
 # GRAPH_FOLDER_PATH={year} Convention Parking/Documents for Distribution
-
-# Azure Key Vault (set automatically by set-local-env.js)
-# AZURE_KEY_VAULT_URL=https://<your-key-vault>.vault.azure.net/
 ```
 
 > **Note:** `IONOS_SMTP_USER` (used in some legacy paths) is the same value
@@ -129,11 +155,10 @@ AzureOpenAIDeployment=gpt-4o
 
 ---
 
-## Local SQL Server (branch work)
+## Local SQL Server
 
-The `multi-department` branch must never run migrations against the Azure
-database, so it uses a local SQL Server 2025 Express copy — the same edition
-planned for the personal server. Run the PowerShell below in PowerShell 7 as
+Development uses a local SQL Server 2025 Express, the same version as the live
+server. Run the PowerShell below in PowerShell 7 as
 administrator.
 
 1. **Install SQL Server 2025 Express.** Choose *Custom*, not *Basic* (Basic is
@@ -175,49 +200,11 @@ administrator.
    sqlcmd -S localhost,1433 -E -C -Q "EXEC sp_configure 'contained database authentication', 1; RECONFIGURE;"
    ```
 
-4. **Export the Azure database** to a `.bacpac`. Keep the file **outside the
-   repo** (it holds real volunteer data). Since row-level security is on in
-   production, use `scripts\backupLive.ps1` (see [BACKUP.md](BACKUP.md)): it
-   exports a throwaway copy with row-level security off, because an export of
-   the live database itself misses every department's rows. The command
-   below is what it runs, for a database without row-level security. Pass a
-   connection string — `/SourceServerName` with `/UniversalAuthentication`
-   fails with "Cannot set the AccessToken property if 'Integrated Security'…":
+4. **Restore a backup of the live database** under a name that can't be mistaken
+   for it, as in [BACKUP.md](BACKUP.md#restoring-on-a-development-computer). It
+   brings both the `dbo` and `demo` schemas, with row-level security on.
 
-   ```powershell
-   SqlPackage /Action:Export `
-       /SourceConnectionString:"Server=tcp:<server>.database.windows.net,1433;Initial Catalog=<database>;Authentication=Active Directory Interactive;Encrypt=True;" `
-       /TargetFile:C:\SqlBackups\<database>.bacpac
-   ```
-
-   Use `Authentication=Active Directory Default` instead to sign in with the
-   Azure CLI login.
-
-5. **Import it locally** under a name that can't be mistaken for production
-   (Windows authentication):
-
-   ```powershell
-   SqlPackage /Action:Import `
-       /SourceFile:C:\SqlBackups\<database>.bacpac `
-       /TargetConnectionString:"Server=localhost,1433;Database=<database>_local;Integrated Security=True;TrustServerCertificate=True"
-   ```
-
-   This brings both the `dbo` and `demo` schemas, with containment `PARTIAL`.
-   A backup from `scripts\backupLive.ps1` arrives with row-level security
-   off: turn it back on with `scripts\migrations\department_rls_enable.sql`.
-   Users created `FROM EXTERNAL PROVIDER` (Entra and managed-identity users)
-   are imported as users without logins; they can't sign in locally and need
-   no cleanup.
-
-6. **Set the demo user's password.** A bacpac doesn't carry passwords, so set
-   the contained demo user's password to the `DEMO_DB_PASSWORD` in `.env`:
-
-   ```sql
-   USE [<database>_local];
-   ALTER USER [<demo-db-user>] WITH PASSWORD = 'value-of-DEMO_DB_PASSWORD';
-   ```
-
-7. **Create a login for the app** (development only; `db_owner` lets migrations run):
+5. **Create a login for the app** (development only; `db_owner` lets migrations run):
 
    ```sql
    CREATE LOGIN parking_dev WITH PASSWORD = 'your-local-password', DEFAULT_DATABASE = [<database>_local];
@@ -230,23 +217,9 @@ administrator.
    ERRORLOG gives the reason; for a password mismatch, run `ALTER LOGIN
    parking_dev WITH PASSWORD = '…'` with the value from `.env`.
 
-8. **Point `.env` at it.** Back up the Azure `.env` **outside the repo** first
-   (only `.env` itself is git-ignored), e.g.
-   `Copy-Item .env C:\SqlBackups\.env.azure`. Then set:
+6. **Point `.env` at it**, with the SQL Server settings above.
 
-   ```env
-   AZSQLServer=localhost
-   AZSQLDB=<database>_local
-   AZSQLPort=1433
-   SQL_AUTH=sql
-   SQL_USER=parking_dev
-   SQL_PASSWORD=your-local-password
-   SQL_TRUST_SERVER_CERT=1
-   ```
-
-   To go back to Azure: `Copy-Item C:\SqlBackups\.env.azure .env -Force`.
-
-9. **Demo site locally.** The demo pool connects on the first request to
+7. **Demo site locally.** The demo pool connects on the first request to
    `DEMO_HOSTNAME`, so that name must resolve to this machine (admin PowerShell):
 
    ```powershell
@@ -295,7 +268,7 @@ If `AZURE_KEY_VAULT_URL` is unset or empty, Key Vault is skipped and every
 setting comes from the environment (the startup log says `Key Vault disabled -
 using environment only`). On the server these live in `app.env` and
 `secrets.env` (chmod 600). The names are the keys of `SECRET_MAP` in
-`src/config/azureConfig.js`:
+`src/config/secretMap.js`:
 
 `KICKBOX_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MSG_SID`,
 `AZSQLServer`, `AZSQLDB`, `AZSQLPort`, `SESSION_SECRET`, `IONOS_SMTP_HOST`,

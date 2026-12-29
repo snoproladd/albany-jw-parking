@@ -1,72 +1,55 @@
 # Backups
 
-Azure SQL keeps its own point-in-time backups of the production database
-(restore from the Azure portal: the database → **Restore**). This page is about
-the other kind: a **`.bacpac` file** — a complete, portable copy you keep
-yourself, for example before a risky change, for a local test copy, or to move
-the database to another server.
+The live database runs in SQL Server on the self-hosted server. This page is
+about its backups: native SQL Server `.bak` files, which hold everything,
+row-level security included.
 
-## Why not export the live database directly
-
-Row-level security (`dbo.rls_department`, `demo.rls_department`) hides every
-department's rows from a session that hasn't set a department or scope. A
-SqlPackage export is such a session, so a `.bacpac` exported straight from the
-live database is **missing rows** — and nothing warns you.
+A backup holds real volunteer data: keep it out of the repo and out of shared
+folders.
 
 ## Making a backup
 
-```powershell
-pwsh -ExecutionPolicy Bypass -File scripts\backupLive.ps1
+On the server:
+
+```bash
+sudo /opt/albanyjwparking/sqlbackup.sh
 ```
 
-What it does:
+It writes `albanyregional3-<date>-<time>.bak`, checks the file, and removes ones
+older than 14 days. Run it before any release that changes the database schema.
+Copies are also kept away from the server; look now and then that the newest
+one is recent.
 
-1. Copies the live database on Azure to a throwaway copy
-   (`CREATE DATABASE … AS COPY OF …`) and waits until the copy is online.
-   The live database is only read.
-2. Counts every table on the copy with row-level security on and the system
-   scope set.
-3. Turns row-level security **off on the copy only** and counts again. The two
-   counts must match, or the script stops without exporting.
-4. Exports the copy to `C:\SqlBackups\backups\<database>-<date>-<time>.bacpac`
-   (a browser sign-in window opens for SqlPackage).
-5. Drops the copy — always, also after a failed step, because Azure bills it
-   while it exists — and keeps only the newest 5 backups
-   (`-KeepCount <n>` to change).
+## Restoring on a development computer
 
-Output: `logs\backup\backup-<date>-<time>.log` (git-ignored). If the script
-reports that it couldn't drop the copy, delete it in the Azure portal.
+Restore under a new name, never over a database in use. SQL Server must be the
+same version as the server's or newer.
 
-Needs PowerShell 7, `sqlcmd` (go-sqlcmd) signed in with `az login` as an
-account that may create databases (the server's Entra admin), and SqlPackage.
-The server name comes from `AZSQLServer` in `C:\SqlBackups\.env.azure`.
-
-A `.bacpac` holds real volunteer data: keep it outside the repo and out of
-shared or synced folders.
-
-## Restoring from a backup
-
-1. **Import** the file under a new name (never over the live database):
+1. Put the `.bak` where the local SQL Server can read it, such as its own backup
+   folder, and list the files inside:
 
    ```powershell
-   SqlPackage /Action:Import `
-       /SourceFile:C:\SqlBackups\backups\<file>.bacpac `
-       /TargetConnectionString:"Server=localhost,1433;Database=<new-name>;Integrated Security=True;TrustServerCertificate=True"
+   sqlcmd -S "tcp:localhost,1433" -E -C -Q "RESTORE FILELISTONLY FROM DISK = N'<folder>\<file>.bak'"
    ```
 
-   For Azure, use the server's connection string with
-   `Authentication=Active Directory Interactive`.
+2. Restore it, moving each file listed to a new name:
 
-2. **Turn row-level security back on.** The backup was exported with it off,
-   so the imported database has it off too:
-
-   ```powershell
-   sqlcmd -S "tcp:localhost,1433" -E -d <new-name> -b -i "scripts\migrations\department_rls_enable.sql"
+   ```sql
+   RESTORE DATABASE [<new-name>] FROM DISK = N'<folder>\<file>.bak'
+   WITH MOVE N'<data file>' TO N'<data folder>\<new-name>.mdf',
+        MOVE N'<log file>'  TO N'<data folder>\<new-name>.ldf',
+        CHECKSUM, STATS = 10;
    ```
 
-3. **Users and passwords.** A `.bacpac` carries no passwords: set the demo
-   user's password and create the app's login as in
-   [DEVELOPMENT.md → Local SQL Server](DEVELOPMENT.md#local-sql-server-branch-work).
+3. Connect the app's login (`parking_dev`), as in
+   [DEVELOPMENT.md → Local SQL Server](DEVELOPMENT.md#local-sql-server).
 
-4. To replace production with a restored copy, restore into a new database
-   first, check it, then swap names — the same way as a point-in-time restore.
+4. Delete the extra copy of the `.bak`.
+
+Safe mode keeps a development copy from texting or emailing the volunteers in it
+(see [DEVELOPMENT.md](DEVELOPMENT.md#safe-mode-texts-emails-and-sharepoint)).
+
+## Restoring the live database
+
+Restore into a new database first and check it. Then stop the app, swap the
+names, and start it again. Take a fresh backup before touching anything.

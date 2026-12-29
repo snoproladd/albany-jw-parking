@@ -11,7 +11,7 @@ for the schema reference.
 ```
 parking/
 ├── index.js                   # Server entry point, middleware, top-level routes
-├── set-local-env.js           # Sets AZURE_KEY_VAULT_URL for local dev
+├── set-local-env.js           # Keeps `npm run dev` a development copy
 ├── nodemon.json               # Dev-mode file-watch configuration
 ├── Dockerfile                 # Production container build
 ├── .dockerignore
@@ -29,6 +29,7 @@ parking/
 │   ├── graphClient.js         # Microsoft Graph API client (OneDrive listing, download, upload)
 │   ├── mapsSync.js            # Background + on-demand sync: SharePoint "Maps" folder -> maps-files blob container
 │   ├── messaging.js           # Email + SMS delivery helpers (suppressed in demo context)
+│   ├── outbound.js            # Safe mode: who a development copy may text and email
 │   ├── noteAnalyzer.js        # Azure OpenAI pipeline for volunteer intake note analysis
 │   ├── smsInboundAnalyzer.js  # Azure OpenAI pipeline for freeform inbound SMS analysis
 │   ├── scheduleAnalyzer.js    # Schedule violation rule engine + AI enhancement layer
@@ -67,7 +68,8 @@ parking/
 │   └── validationRoutes.js    # Phone (Twilio) + email (Kickbox) validation
 │
 ├── src/config/
-│   ├── azureConfig.js         # Key Vault + SQL connection bootstrap
+│   ├── azureConfig.js         # Settings + SQL connection bootstrap
+│   ├── secretMap.js           # Setting names
 │   ├── privilegeRules.js      # Registration field incompatibility rules
 │   ├── prodedures.js          # Stored procedure definitions
 │   ├── permissions.js         # Permission catalogue (81 keys); LEGACY_PERMISSION_MAP for the route audit

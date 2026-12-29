@@ -1,6 +1,6 @@
 {
   "name": "albany-jw-parking",
-  "version": "3.24.0",
+  "version": "3.24.1",
   "description": "Volunteer management platform for regional convention parking operations — registration, scheduling, messaging, and oversight tools.",
   "homepage": "https://github.com/snoproladd/albany-jw-parking#readme",
   "bugs": {
@@ -24,6 +24,8 @@
     "dev:sms": "node scripts/devSms.js",
     "dev:full": "concurrently --kill-others -n server,sms -c blue,green \"npm:dev\" \"npm:dev:sms\"",
     "dev": "nodemon --require ./set-local-env.js index.js",
+    "dev:storage": "node scripts/devStorage.js",
+    "check:env": "node scripts/checkEnv.js",
     "audit:routes": "node scripts/auditRoutes.js"
   },
   "overrides": {},

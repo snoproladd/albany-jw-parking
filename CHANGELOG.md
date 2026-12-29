@@ -3,6 +3,25 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.24.1] — 2026-12-29
+
+Development copies: safe mode, and no Azure needed. The live site works as
+before. No migration.
+
+### Added
+- **Safe mode** (`lib/outbound.js`): unless the app runs as production, texts and
+  emails go only to the people in `DEV_ALLOWED_RECIPIENTS`, and nothing is
+  uploaded to SharePoint. The startup log says SAFE MODE or LIVE.
+- `npm run dev:storage`: local file storage (Azurite), with the app's containers.
+- `npm run check:env`: which settings `.env` has, names only.
+
+### Changed
+- `npm run dev` no longer needs `AZURE_KEY_VAULT_URL`, and refuses to run as
+  production.
+- A development copy's links in emails and texts point to itself, not to the
+  live site.
+- `docs/DEVELOPMENT.md` and `docs/BACKUP.md` describe the self-hosted database.
+
 ## [3.24.0] — 2026-12-29
 
 Clearer role standards on Department Settings → Roles. No migration.
