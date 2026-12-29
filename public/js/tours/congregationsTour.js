@@ -68,7 +68,7 @@ function buildCongregationsTour() {
         {
             id: "cg-list",
             title: "The list",
-            text: "Turn <strong>Attending</strong> off to stop offering one; volunteers who have it keep it. <strong>Edit</strong> corrects a name on the volunteers' records too. <strong>Delete</strong> works only when no volunteer has it.",
+            text: "Turn <strong>Attending</strong> off to stop offering one; volunteers who have it keep it. <strong>Edit</strong> corrects a name on the volunteers' records too. The volunteer counts show <strong>this year's</strong> people, those who confirmed their details, asked to serve or are active, beside everyone on file. <strong>Delete</strong> works only when no volunteer has it.",
             attachTo: { element: "#cgTable", on: "top" },
         },
     ];

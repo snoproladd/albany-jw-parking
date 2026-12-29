@@ -3160,6 +3160,9 @@ edit their account.
 - **Edit** corrects a name or state here and on the records of the volunteers who
   have it.
 - **Delete** works only when no volunteer has it.
+- **Volunteer counts:** this year's people (they confirmed their details, asked to
+  serve or are active) beside everyone on file. After a rollover this year's count
+  starts at zero.
 - **Download CSV** gives the whole list in a layout you can change and upload.
 - **A new list every year (3.27.0):** starting a convention year marks every
   congregation not attending, and **Start a New List** does it by hand. Until

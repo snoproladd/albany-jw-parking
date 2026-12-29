@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.30.0 (December 2026).
+Based on site version 3.30.1 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -3213,6 +3213,9 @@ edit their account.
 - **Edit** corrects a name or state here and on the records of the volunteers who
   have it.
 - **Delete** works only when no volunteer has it.
+- **Volunteer counts:** this year's people (they confirmed their details, asked to
+  serve or are active) beside everyone on file. After a rollover this year's count
+  starts at zero.
 - **Download CSV** gives the whole list in a layout you can change and upload.
 - **A new list every year (3.27.0):** starting a convention year marks every
   congregation not attending, and **Start a New List** does it by hand. Until

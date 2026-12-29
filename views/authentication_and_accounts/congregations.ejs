@@ -4,10 +4,11 @@
     public/js/congregations.js.
 
     @param {Array<{ name: string, state: string, attending: boolean,
-                    volunteers: number }>} congregations
+                    thisYear: number, volunteers: number }>} congregations
+                                       thisYear: this year's volunteers; volunteers: everyone on file.
     @param {boolean} listPending       This year's list still has to be put in (3.27.0).
     @param {number} lastCount          How many were attending before the list was started over.
-    @param {Array<{ label: string, listed: boolean, people: string[], similar: string|null }>} unmatched
+    @param {Array<{ label: string, listed: boolean, people: string[], earlier: string[], similar: string|null }>} unmatched
                                        Volunteers whose congregation isn't attending.
     @param {string[]} attendingLabels  "Name, State" of the ones attending.
     @param {string} csrfToken
@@ -119,11 +120,20 @@
                   <p class="small text-muted">
                     <%= bt("Their congregation isn't one of those attending. Change it to the right one, or add it to the list. Until then they're left out of the Decently export, and they're asked to choose again at their next sign-in.") %>
                   </p>
+                  <% let earlierShown = false; %>
                   <% unmatched.forEach((g, i) => { %>
+                    <% if (!g.people.length && !earlierShown) { earlierShown = true; %>
+                      <h3 class="h6 mt-3">Only From Earlier Years</h3>
+                      <p class="small text-muted">Nobody here has come back yet. They're asked to choose if they do, so you can leave these.</p>
+                    <% } %>
                     <div class="cg-unmatched" data-label="<%= g.label %>">
                       <details>
-                        <summary><strong><%= g.label %></strong> (<%= g.people.length %>)</summary>
-                        <ul class="cg-list"><% g.people.forEach((p) => { %><li><%= p %></li><% }) %></ul>
+                        <summary><strong><%= g.label %></strong>
+                          (<%= g.people.length ? `${g.people.length} this year${g.earlier.length ? `, ${g.earlier.length} earlier` : ''}` : g.earlier.length %>)</summary>
+                        <ul class="cg-list">
+                          <% g.people.forEach((p) => { %><li><%= p %></li><% }) %>
+                          <% g.earlier.forEach((p) => { %><li class="text-muted"><%= p %> (earlier year)</li><% }) %>
+                        </ul>
                       </details>
                       <div class="d-flex flex-wrap gap-2">
                         <label class="visually-hidden" for="cgMove<%= i %>"><%= bt('Right congregation for') %> <%= g.label %></label>
@@ -173,7 +183,8 @@
                       <tr>
                         <th scope="col">Name</th>
                         <th scope="col">State</th>
-                        <th scope="col" class="text-end">Volunteers</th>
+                        <th scope="col" class="text-end"><%= listYear %> Volunteers</th>
+                        <th scope="col" class="text-end">All on File</th>
                         <th scope="col">Attending</th>
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                       </tr>
@@ -184,7 +195,8 @@
                           data-attending="<%= c.attending ? 'yes' : 'no' %>">
                           <th scope="row" class="fw-normal"><%= c.name %></th>
                           <td><%= c.state %></td>
-                          <td class="text-end"><%= c.volunteers %></td>
+                          <td class="text-end"><%= c.thisYear %></td>
+                          <td class="text-end text-muted"><%= c.volunteers %></td>
                           <td>
                             <div class="form-check form-switch mb-0">
                               <input type="checkbox" class="form-check-input" role="switch" id="cgAttending<%= i %>"

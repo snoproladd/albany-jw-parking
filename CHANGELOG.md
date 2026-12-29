@@ -3,6 +3,15 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.30.1] — 2026-12-29
+
+### Fixed
+- **Congregations** counted everyone on file as its volunteers, last year's and
+  deleted people included. It now shows this year's (they confirmed their details,
+  asked to serve or are active) beside everyone on file.
+- **Volunteers Not Matched** and the dashboard's count put this year's people
+  first; the dashboard counts only them. No migration.
+
 ## [3.30.0] — 2026-12-29
 
 The tools, regrouped, and the same list everywhere. No migration.

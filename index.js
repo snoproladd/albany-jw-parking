@@ -842,7 +842,7 @@ let mapsSyncHandle = null;
                   return null;
                 })
               : null,
-            // Volunteers whose congregation isn't on the list (3.29.0).
+            // This year's volunteers whose congregation isn't on the list (3.29.0).
             res.locals.can("convention.manageCongregations") && !res.locals.congregationListPending
               ? listUnmatchedVolunteers()
                 .then((groups) => groups.reduce((n, g) => n + g.people.length, 0))
