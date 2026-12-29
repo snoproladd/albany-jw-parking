@@ -1693,6 +1693,9 @@ export function oversightRouter({
         csrfToken: req.csrfToken(),
         rowCount: cached ? cached.ids.length : null,
         hasCache: !!cached,
+        held: req.session.decentlyHeld?.departmentId === res.locals.decently?.departmentId
+          ? req.session.decentlyHeld?.people || []
+          : [],
         requestYear,
         success: req.query.success
           ? decodeURIComponent(req.query.success)
@@ -1719,9 +1722,26 @@ export function oversightRouter({
         // 3.15.0: from recruits.first_year the department's approved
         // requests (Recruits step 1) are what goes to Decently.
         const chain = await isRequestChainYear(exportYear);
-        const rows = chain
+        const found = chain
           ? await getRequestExportRows(exportYear)
           : await getDecentlyExportRows(exportYear);
+        // 3.29.0: Decently uses the same congregation list, so people whose
+        // congregation isn't on it stay behind until it is corrected, unless
+        // whoever runs it includes them.
+        const includeHeld = req.body?.includeHeld === "1";
+        const rows = includeHeld ? found : found.filter((r) => !r.congregation_held);
+        const held = includeHeld ? [] : found.filter((r) => r.congregation_held).map((r) => ({
+          id: r.id,
+          name: [r.firstName, r.lastName, r.suffix].filter(Boolean).join(" "),
+          congregation: r.congregation || null,
+        }));
+        req.session.decentlyHeld = held.length
+          ? { departmentId: res.locals.decently.departmentId, people: held }
+          : null;
+        if (!rows.length && held.length) {
+          req.session.decentlyCache = null;
+          return res.redirect("/oversight/tools/decently-export");
+        }
 
         if (rows.length === 0 && chain) {
           return res.redirect(

@@ -68,7 +68,7 @@ function buildRecruitsTour() {
         steps.push({
             id: "rc-unchecked",
             title: "Details not checked",
-            text: "Everyone confirms their details once a year at their first sign-in. A <strong>Not checked</strong> flag means what you see may be from last year. Tick this to see only those people.",
+            text: "Everyone confirms their details once a year at their first sign-in. A <strong>Not checked</strong> flag means what you see may be from last year. Tick this to see only those people. A <strong>Congregation not on the list</strong> flag means Decently wouldn't recognize it: correct it on Edit Volunteer.",
             attachTo: { element: uncheckedOnly.parentElement, on: "bottom" },
         });
     }

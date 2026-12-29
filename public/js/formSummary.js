@@ -91,9 +91,7 @@
               const comboInput = container.querySelector(
                 "#congregation-combobox",
               );
-              // Typed instead of chosen while the list is waited for (3.27.0).
-              const displayValue =
-                (comboInput ?? container.querySelector("#congregation"))?.value.trim() || "";
+              const displayValue = comboInput?.value.trim() || "";
 
               if (!displayValue) {
                 alert(
@@ -530,8 +528,6 @@
     const wrapper = select.parentElement;
     if (!wrapper) return;
     if (wrapper.querySelector("#congregation-combobox")) return;
-    // They type it (public/js/congregationTyped.js) until the list is in.
-    if (wrapper.querySelector("[data-congregation-typed]")) return;
 
     wrapper.style.position = "relative";
 
@@ -677,8 +673,31 @@
       }
     });
 
+    /**
+     * Keep the box and the choice the same (3.29.0): text that is in the list
+     * is chosen, an empty box chooses none, and anything else goes back to
+     * what is chosen. Before, it looked accepted but wasn't saved.
+     *
+     * @returns {void}
+     */
+    function settle() {
+      const text = input.value.trim().toLowerCase();
+      const match = options.find((o) => o.label.toLowerCase() === text);
+      if (match) {
+        ensureOptionExists(match.value, match.label);
+        select.value = match.value;
+      } else if (!text) {
+        select.value = "";
+      }
+      const chosen = select.options[select.selectedIndex];
+      input.value = chosen?.value ? chosen.text.trim() : "";
+    }
+
     input.addEventListener("blur", () => {
-      setTimeout(closeList, 150);
+      setTimeout(() => {
+        closeList();
+        settle();
+      }, 150);
     });
 
     input.addEventListener("keydown", (e) => {

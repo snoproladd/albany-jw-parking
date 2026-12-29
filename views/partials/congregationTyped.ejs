@@ -1,33 +1,31 @@
 <%#
-    congregationTyped.ejs — typing a congregation while this year's list isn't
-    in yet (3.27.0). Draws nothing once it is. Goes right after the <select>
-    it fills in; behavior in public/js/congregationTyped.js, which the page
-    loads.
+    congregationTyped.ejs — typing a congregation that isn't offered, while
+    this year's list isn't in yet (3.29.0). Until then the pages offer every
+    one the site knows. Draws nothing once the list is in. Goes after the
+    <select> it adds to; behavior in public/js/congregationTyped.js, which the
+    page loads.
 
-    @param {string} current   "Name, State" they have now, or ''.
-    @param {string} [prefix]  In front of the select's values. With one, the
-                              select stays on the page, for its other choices.
+    @param {string} [prefix]  In front of the select's values.
 %>
 <% if (locals.congregationListPending) { %>
-  <%
-    const _typed = String(current || '');
-    const _at = _typed.lastIndexOf(',');
-    const _prefix = locals.prefix || '';
-  %>
-  <div class="mt-2" data-congregation-typed data-prefix="<%= _prefix %>">
-    <p class="form-text mt-0 mb-2">
-      <%= bt("This year's congregation list isn't ready yet. Please type the name and state instead.") %>
-    </p>
-    <div class="row g-2">
-      <div class="col-8">
-        <label class="form-label small" for="congregationTypedName"><%= bt('Congregation name') %></label>
-        <input type="text" class="form-control" id="congregationTypedName" data-typed="name" maxlength="50"
-          autocomplete="off" value="<%= _at < 0 ? _typed : _typed.slice(0, _at) %>" />
+  <div class="mt-2" data-congregation-typed data-prefix="<%= locals.prefix || '' %>">
+    <button type="button" class="btn btn-link btn-sm p-0" data-typed="open" aria-expanded="false" aria-controls="congregationTypedBox">
+      <%= bt('Congregation not listed?') %>
+    </button>
+    <div id="congregationTypedBox" class="d-none mt-2">
+      <div class="row g-2">
+        <div class="col-8">
+          <label class="form-label small" for="congregationTypedName"><%= bt('Congregation name') %></label>
+          <input type="text" class="form-control" id="congregationTypedName" data-typed="name" maxlength="50" autocomplete="off" />
+        </div>
+        <div class="col-4">
+          <label class="form-label small" for="congregationTypedState">State</label>
+          <input type="text" class="form-control" id="congregationTypedState" data-typed="state" maxlength="30" autocomplete="off" />
+        </div>
       </div>
-      <div class="col-4">
-        <label class="form-label small" for="congregationTypedState">State</label>
-        <input type="text" class="form-control" id="congregationTypedState" data-typed="state" maxlength="30"
-          autocomplete="off" value="<%= _at < 0 ? '' : _typed.slice(_at + 1).trim() %>" />
+      <div class="small mt-2" data-typed="similar" role="status"></div>
+      <div class="form-text">
+        <%= bt("This year's congregation list isn't ready yet. If this one isn't on it, you'll be asked to choose again.") %>
       </div>
     </div>
   </div>

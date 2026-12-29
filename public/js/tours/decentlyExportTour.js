@@ -14,6 +14,7 @@ import {
     finishButtons,
     registerTour,
 } from "./tourBase.js";
+import { bt } from "../brand.js";
 
 /**
  * Builds and returns the Decently Export tour.
@@ -37,6 +38,16 @@ function buildDecentlyExportTour() {
             : "Generates a CSV of volunteers to send to Decently this convention year. Everyone goes through Decently again each year. A volunteer is included when their latest reply to one of this year's <strong>recruitment campaigns</strong> is Yes or Maybe, or when they have no reply and joined this year (walk-up or entered by oversight). A No, or <strong>Not approved for parking</strong>, leaves them out.",
         buttons: null,
     });
+
+    if (document.getElementById("decentlyHeld")) {
+        steps.push({
+            id: "de-held",
+            title: "Not in the file",
+            text: bt("Decently uses the same congregation list, so people whose congregation isn't on it are left out. Click a name to correct it, then generate again. <strong>Include Them Anyway</strong> puts them in as they are."),
+            attachTo: { element: "#decentlyHeld", on: "bottom" },
+            buttons: null,
+        });
+    }
 
     if (hasCache) {
         steps.push({

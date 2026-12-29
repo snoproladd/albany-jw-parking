@@ -3,6 +3,30 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.29.0] — 2026-12-29
+
+Fewer misspelled congregations, and none that surprise Decently, which uses the
+same list. No migration.
+
+### Changed
+- While the new congregation list is waited for, people choose from every
+  congregation the site knows. **Congregation not listed?** lets them type one,
+  and offers known names that look or sound alike ("Skodak" finds "Schodack").
+- Once the list is in, someone whose congregation isn't on it has to choose again
+  at their next sign-in, even if they had checked their details.
+- **Decently export** leaves out people whose congregation isn't on the list and
+  names them on the page, with **Include Them Anyway**.
+- When the list is made ready, volunteers' records get its capitals.
+
+### Added
+- The dashboard shows how many approved people can't go to Decently because of
+  their congregation, and convention admins see how many aren't matched.
+- Recruits marks people whose congregation isn't on the list.
+
+### Fixed
+- The congregation search box on My Account and sign-up could show text that
+  wasn't on the list and wasn't saved. It now goes back to what is chosen.
+
 ## [3.28.2] — 2026-12-29
 
 ### Fixed

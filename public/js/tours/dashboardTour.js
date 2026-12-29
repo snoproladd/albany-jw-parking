@@ -38,7 +38,7 @@ function buildDashboardTour() {
         {
             id: "db-decently",
             title: "Volunteers waiting on you",
-            text: "Shows when someone new has asked to serve, or people you approved are ready to send to Decently. <strong>Review</strong> opens Recruits and <strong>Export</strong> makes the Decently file. It goes away when nothing is waiting.",
+            text: "Shows when someone new has asked to serve, or people you approved are ready to send to Decently. <strong>Review</strong> opens Recruits and <strong>Export</strong> makes the Decently file. People whose congregation isn't on the list are counted apart, because Decently uses the same list. It goes away when nothing is waiting.",
             attachTo: { element: "#dbDecentlyToDo", on: "bottom" },
         },
         {

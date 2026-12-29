@@ -99,7 +99,7 @@
                       <option value=""><%= bt('Select congregation...') %></option>
                       <% congregations.forEach((c) => { %><option value="<%= c %>"><%= c %></option><% }) %>
                     </select>
-                    <%- include('../partials/congregationTyped', { current: person.congregation || '' }) %>
+                    <%- include('../partials/congregationTyped') %>
                     <p class="small mb-0 mt-2">
                       <%= bt("Visiting from a congregation that isn't assigned to this convention? Use Change Something.") %>
                     </p>

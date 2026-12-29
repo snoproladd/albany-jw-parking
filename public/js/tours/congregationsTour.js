@@ -32,7 +32,7 @@ function buildCongregationsTour() {
         ...(document.getElementById("cgPending") ? [{
             id: "cg-pending",
             title: "This year's list",
-            text: bt("Each convention year starts a new list. Until it's ready, volunteers type their congregation. Upload the new list, bring back last year's, or add them one by one and click <strong>The List Is Ready</strong>."),
+            text: bt("Each convention year starts a new list. Until it's ready, volunteers choose from every one the site knows, or type theirs. Upload the new list, bring back last year's, or add them one by one and click <strong>The List Is Ready</strong>."),
             attachTo: { element: "#cgPending", on: "bottom" },
         }] : []),
         {
@@ -56,7 +56,7 @@ function buildCongregationsTour() {
         ...(document.getElementById("cgUnmatched") ? [{
             id: "cg-unmatched",
             title: "Volunteers not matched",
-            text: bt("People whose congregation isn't one of those attending, often a different spelling. <strong>Change</strong> corrects it on their records, or add theirs to the list."),
+            text: bt("People whose congregation isn't one of those attending, often a different spelling. They're left out of the Decently export and asked to choose again at their next sign-in. <strong>Change</strong> corrects it on their records, or add theirs to the list."),
             attachTo: { element: "#cgUnmatched", on: "top" },
         }] : []),
         ...(document.getElementById("cgNewList") ? [{

@@ -1,6 +1,8 @@
 // routes/apiRoutes.js
 import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
+import { congregationLabel, similarCongregations } from "../lib/congregationCsv.js";
+import { splitCongregationLabel } from "../lib/congregations.js";
 import * as db from "../lib/dbSync.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 
@@ -73,6 +75,25 @@ router.get("/congregations", publicRoute("registration: congregation list"), asy
   } catch (error) {
     console.error("Error fetching congregations:", error);
     res.status(500).json({ error: "Failed to load congregations" });
+  }
+});
+
+/**
+ * GET /api/congregations/similar?name=&state=
+ * Up to three known congregations that look or sound like what someone typed
+ * (3.29.0, public/js/congregationTyped.js), as "Name, State".
+ */
+router.get("/congregations/similar", publicRoute("registration: congregation spelling help"), async (req, res) => {
+  try {
+    const typed = {
+      name: String(req.query.name ?? "").slice(0, 50),
+      state: String(req.query.state ?? "").slice(0, 30),
+    };
+    const known = (await db.getCongregations()).map(splitCongregationLabel);
+    res.json(similarCongregations(typed, known).map(congregationLabel));
+  } catch (error) {
+    console.error("Error finding similar congregations:", error);
+    res.status(500).json([]);
   }
 });
 

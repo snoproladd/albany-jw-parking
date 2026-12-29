@@ -375,6 +375,10 @@
         if (detail) main.append(el("span", ["rc-detail"], detail));
         extras.forEach((x) => main.append(x));
         if (r.detailsChecked === false) main.append(flag(`Not checked for ${data.year}`, "warn"));
+        // Decently uses the same list (3.29.0); it no longer matters once they've been sent.
+        if (r.congregationHeld && ["requested", "department_ok"].includes(r.status)) {
+            main.append(flag(r.congregation ? `Congregation not on the list: ${r.congregation}` : "No congregation", "warn"));
+        }
         li.append(main);
         const side = el("div", ["rc-row-actions"]);
         actions.forEach((a) => side.append(a));

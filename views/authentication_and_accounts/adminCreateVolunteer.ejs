@@ -161,7 +161,7 @@
                       <% }) %>
                     </optgroup>
                   </select>
-                  <%- include('../partials/congregationTyped', { current: fields.congAssigned === 'yes' ? fields.congregation : '', prefix: 'yes|' }) %>
+                  <%- include('../partials/congregationTyped', { prefix: 'yes|' }) %>
                   <%# Hidden field carries the resolved congregation string for assigned rows %>
                   <input type="hidden" id="congregationHidden" name="congregation" value="<%= fields.congregation %>" />
                 </div>

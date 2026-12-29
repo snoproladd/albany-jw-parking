@@ -62,6 +62,32 @@
                 </div>
               <% } %>
 
+              <%# People left out because of their congregation (3.29.0). %>
+              <% if (held.length) { %>
+                <section class="alert alert-warning" id="decentlyHeld" aria-labelledby="decentlyHeldTitle">
+                  <h2 class="h6" id="decentlyHeldTitle">
+                    <i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i><%= held.length %>
+                    <%= held.length === 1 ? "person isn't" : "people aren't" %> in the file
+                  </h2>
+                  <p class="small mb-2">
+                    <%= bt("Their congregation isn't on this year's list, which Decently uses too, so it might not accept them. Correct it, then generate the file again.") %>
+                  </p>
+                  <ul class="small mb-2">
+                    <% held.forEach((p) => { %>
+                      <li>
+                        <% if (can('volunteers.edit')) { %><a href="/editVolunteer/<%= p.id %>"><%= p.name %></a><% } else { %><%= p.name %><% } %>:
+                        <%= p.congregation || bt('no congregation') %>
+                      </li>
+                    <% }) %>
+                  </ul>
+                  <form action="/oversight/tools/decently-export" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="includeHeld" value="1" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Include Them Anyway</button>
+                  </form>
+                </section>
+              <% } %>
+
               <% if (hasCache) { %>
                 <!-- Ready to download -->
                 <div class="alert alert-success">

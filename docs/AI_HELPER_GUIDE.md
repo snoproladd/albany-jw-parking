@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.28.2 (December 2026).
+Based on site version 3.29.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -3201,11 +3201,15 @@ edit their account.
 - **Download CSV** gives the whole list in a layout you can change and upload.
 - **A new list every year (3.27.0):** starting a convention year marks every
   congregation not attending, and **Start a New List** does it by hand. Until
-  the new list is ready, volunteers type their congregation's name and state,
-  and convention admins see a banner. Uploading a CSV makes it ready, and so do
+  the new list is ready, volunteers choose from every congregation the site
+  knows, or type one under **Congregation not listed?** (known names that look or
+  sound alike are offered), and convention admins see a banner. Uploading a CSV makes it ready, and so do
   **Use Last Year's List** and **The List Is Ready**.
 - **Volunteers Not Matched** lists people whose congregation isn't attending.
-  **Change** moves everyone with that text to the right one.
+  **Change** moves everyone with that text to the right one. The dashboard shows
+  how many there are. Decently uses the same list, so the export leaves them out
+  and names them, and Recruits marks them. They choose again at their next
+  sign-in, or correct them on Edit Volunteer (3.29.0).
 
 ### Magic Links *(Admin)*
 

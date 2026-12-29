@@ -54,7 +54,7 @@
                 <section class="alert alert-warning mb-4" id="cgPending" aria-labelledby="cgPendingHeading">
                   <h2 class="h5" id="cgPendingHeading">The <%= listYear %> List Isn't In Yet</h2>
                   <p>
-                    <%= bt("Upload it, or add the congregations below. Until it's ready, volunteers type their congregation instead of choosing it.") %>
+                    <%= bt("Upload it, or add the congregations below. Until it's ready, volunteers choose from every one the site knows, or type theirs.") %>
                   </p>
                   <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-primary btn-sm" data-ready="now" <%= attendingLabels.length ? '' : 'disabled' %>>
@@ -117,7 +117,7 @@
                 <section class="mb-4" id="cgUnmatched" aria-labelledby="cgUnmatchedHeading">
                   <h2 class="h5" id="cgUnmatchedHeading">Volunteers Not Matched</h2>
                   <p class="small text-muted">
-                    <%= bt("Their congregation isn't one of those attending. Change it to the right one, or add it to the list.") %>
+                    <%= bt("Their congregation isn't one of those attending. Change it to the right one, or add it to the list. Until then they're left out of the Decently export, and they're asked to choose again at their next sign-in.") %>
                   </p>
                   <% unmatched.forEach((g, i) => { %>
                     <div class="cg-unmatched" data-label="<%= g.label %>">

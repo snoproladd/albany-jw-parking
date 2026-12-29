@@ -101,7 +101,7 @@ function buildCreateVolunteerTour() {
     steps.push({
         id: "cv-congregation",
         title: bt("Congregation"),
-        text: bt("Pick from local Albany-area congregations, choose <strong>Not known</strong> if the volunteer will update it themselves later, or <strong>Not assigned</strong> for a visiting volunteer from elsewhere. Until this year's list is ready, type the name and state in the boxes below it."),
+        text: bt("Pick from local Albany-area congregations, choose <strong>Not known</strong> if the volunteer will update it themselves later, or <strong>Not assigned</strong> for a visiting volunteer from elsewhere. Until this year's list is ready, <strong>Congregation not listed?</strong> lets you type one."),
         attachTo: { element: "#congSelect", on: "bottom" },
         buttons: null,
     });

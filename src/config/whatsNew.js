@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.29.0",
+        date: "2026-12-29",
+        items: [
+            {
+                title: "Congregations and Decently",
+                text: "Decently uses the same congregation list, so the export now names people whose congregation isn't on it and leaves them out until it's corrected. Recruits marks them too.",
+                for: ["decently.run"],
+                link: "/oversight/tools/decently-export",
+            },
+        ],
+    },
+    {
         version: "3.28.0",
         date: "2026-12-29",
         items: [

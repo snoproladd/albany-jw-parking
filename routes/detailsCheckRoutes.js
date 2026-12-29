@@ -99,7 +99,6 @@ export function detailsCheckRouter({ csrfProtection, logError = console.error })
             const by = req.session.userEmail || `volunteer ${id}`;
             await withScope("system", () => markDetailsChecked(id, year, by, congregation));
 
-            req.session.detailsCheckedYear = year;
             const next = req.session.afterDetailsCheck;
             req.session.afterDetailsCheck = null;
             return res.redirect(next || "/");

@@ -4,6 +4,9 @@
  * confirmed their details for the active convention year are sent to
  * /check-details from whatever page they open, and on to that page afterwards.
  *
+ * 3.29.0: so are people whose congregation isn't on this year's list, once it
+ * is in, even if they had checked before.
+ *
  * Only pages are redirected, never data requests or saves. My Account stays
  * open so they can correct something; it shows a line about the check from
  * `res.locals.detailsCheck`. Shared counting accounts and the demo site are
@@ -13,6 +16,7 @@
  */
 
 import { getActiveYear } from "../lib/conventionYear.js";
+import { isCongregationListPending } from "../lib/congregations.js";
 import { needsDetailsCheck } from "../lib/detailsCheck.js";
 import { isCountingAccount } from "../lib/positions.js";
 
@@ -47,9 +51,12 @@ export async function detailsCheckMiddleware(req, res, next) {
 
     try {
         const year = await getActiveYear();
-        if (req.session.detailsCheckedYear === year) return next();
-        if (!(await needsDetailsCheck(userId, year))) {
-            req.session.detailsCheckedYear = year;
+        const listReady = !(await isCongregationListPending());
+        // Asked again when the list comes in: theirs may not be on it.
+        const checked = `${year}|${listReady ? "list" : "no list"}`;
+        if (req.session.detailsChecked === checked) return next();
+        if (!(await needsDetailsCheck(userId, year, listReady))) {
+            req.session.detailsChecked = checked;
             return next();
         }
         res.locals.detailsCheck = { year };

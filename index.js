@@ -72,6 +72,7 @@ import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
 import { congregationRouter } from "./routes/congregationRoutes.js";
 import { detailsCheckRouter } from "./routes/detailsCheckRoutes.js";
 import { needsDetailsCheck } from "./lib/detailsCheck.js";
+import { listUnmatchedVolunteers } from "./lib/congregations.js";
 import { newsNotice } from "./lib/whatsNew.js";
 import { whatsNewRouter } from "./routes/whatsNewRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
@@ -804,6 +805,7 @@ let mapsSyncHandle = null;
         canViewOversightWidgets: false,
         decentlyToDo: null,
         news: null,
+        unmatchedCongregations: 0,
       };
 
       if (!req.session.userId) {
@@ -812,7 +814,7 @@ let mapsSyncHandle = null;
 
       try {
         const year = await getActiveYear();
-        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews, decentlyToDo] =
+        const [volunteer, conventionDay, rawOversightStructure, allDays, volunteerCrews, decentlyToDo, unmatchedCongregations] =
           await Promise.all([
             db.getOwnVolunteerRecord(req.session.userId),
             db.getVolunteerDashboardDay(year),
@@ -833,6 +835,15 @@ let mapsSyncHandle = null;
                   return null;
                 })
               : null,
+            // Volunteers whose congregation isn't on the list (3.29.0).
+            res.locals.can("convention.manageCongregations") && !res.locals.congregationListPending
+              ? listUnmatchedVolunteers()
+                .then((groups) => groups.reduce((n, g) => n + g.people.length, 0))
+                .catch((err) => {
+                  logError("Home dashboard congregations error:", err);
+                  return 0;
+                })
+              : 0,
           ]);
 
         let shifts = [];
@@ -877,6 +888,7 @@ let mapsSyncHandle = null;
           currentDayIndex: currentDayIndex >= 0 ? currentDayIndex : 0,
           canViewOversightWidgets,
           decentlyToDo,
+          unmatchedCongregations,
           // Updates they haven't seen (3.28.0); not on the demo site.
           news: volunteer && !req.isDemo ? newsNotice(res.locals.can, volunteer.last_seen_version || null) : null,
         });
@@ -1391,7 +1403,7 @@ app.use(
           // 3.27.0: the yearly details check, next after a Yes. null hides it.
           detailsYear: invitation.response === "yes"
             ? await getActiveYear()
-              .then(async (year) => ((await needsDetailsCheck(invitation.volunteer_id, year)) ? year : null))
+              .then(async (year) => ((await needsDetailsCheck(invitation.volunteer_id, year, false)) ? year : null))
               .catch((err) => {
                 logError("invite/respond details check error:", err);
                 return null;

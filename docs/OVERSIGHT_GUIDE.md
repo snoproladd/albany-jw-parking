@@ -3148,11 +3148,15 @@ edit their account.
 - **Download CSV** gives the whole list in a layout you can change and upload.
 - **A new list every year (3.27.0):** starting a convention year marks every
   congregation not attending, and **Start a New List** does it by hand. Until
-  the new list is ready, volunteers type their congregation's name and state,
-  and convention admins see a banner. Uploading a CSV makes it ready, and so do
+  the new list is ready, volunteers choose from every congregation the site
+  knows, or type one under **Congregation not listed?** (known names that look or
+  sound alike are offered), and convention admins see a banner. Uploading a CSV makes it ready, and so do
   **Use Last Year's List** and **The List Is Ready**.
 - **Volunteers Not Matched** lists people whose congregation isn't attending.
-  **Change** moves everyone with that text to the right one.
+  **Change** moves everyone with that text to the right one. The dashboard shows
+  how many there are. Decently uses the same list, so the export leaves them out
+  and names them, and Recruits marks them. They choose again at their next
+  sign-in, or correct them on Edit Volunteer (3.29.0).
 
 ### Magic Links *(Admin)*
 
