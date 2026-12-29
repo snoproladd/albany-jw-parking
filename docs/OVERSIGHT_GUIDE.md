@@ -581,6 +581,18 @@ RSVP response and the date you responded.
 
 Click **Finalize Changes** after editing to save all sections at once.
 
+### Getting old values back *(3.25.2)*
+
+On My Account and Edit Volunteer:
+
+- **CANCEL**, next to SAVE, puts a section back to what it showed before **EDIT**.
+- **Was: …** appears under an email or phone number you've changed. **Put back**
+  restores it.
+- **Undo**, after **Finalize Changes**, saves the earlier values again. It works
+  until you leave the page or open another volunteer.
+
+Edit Volunteer also asks before saving an emptied email or phone number.
+
 ### Changing an email or phone number *(3.25.1)*
 
 - **Your own email:** save the new one on My Account. We email it a link that works

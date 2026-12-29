@@ -475,6 +475,41 @@ document.addEventListener("DOMContentLoaded", () => {
   // adjusts fields on load (privilege rules, phone and date formatting) has run.
   rememberSavedValues();
 
+  // Cancel, "Was" and Undo (3.25.2, editRestore.js)
+  const restore = window.EditRestore?.create({
+    root,
+    lockSection(sec) {
+      setSectionEditing(sec, false);
+      updateVisitingCongregationVisibility();
+      updateFinalizeState();
+      updateVolunteerPickerState();
+    },
+    saveAgain(sections) {
+      sections.forEach(({ sec, name }) => cacheSection(sec, name));
+      finalizeBtn.disabled = false;
+      finalizeBtn.click();
+    },
+  });
+
+  /**
+   * Ask before a section is saved with an emptied email or phone (3.25.2):
+   * that is usually a slip, and texts, emails and signing in depend on them.
+   *
+   * @param {HTMLElement} sec
+   * @returns {boolean} Whether to go on.
+   */
+  function confirmEmptied(sec) {
+    const emptied = [
+      { input: sec.querySelector("#email"), was: "currentEmail", label: "email" },
+      { input: sec.querySelector("#phone"), was: "currentPhone", label: "phone number" },
+    ].filter(({ input, was }) => input && !input.value.trim() && input.dataset[was]);
+    if (!emptied.length) return true;
+    return confirm(
+      `Save without ${emptied.map(({ label }) => `${/^e/.test(label) ? "an" : "a"} ${label}`).join(" and ")}? ` +
+        `It was ${emptied.map(({ input, was }) => input.dataset[was]).join(" and ")}.`,
+    );
+  }
+
   // ---------------------------------------------------------------------
   // Collapse guard — prevent opening/closing while a section is in edit mode
   // ---------------------------------------------------------------------
@@ -642,6 +677,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const isEditing = sec.dataset.editing === "true";
 
     if (isEditing) {
+      if (sectionName === "contact" && !confirmEmptied(sec)) return;
+
       // SAVE — cache it for finalize only if it actually changed
       cacheSection(sec, sectionName);
       if (
@@ -828,6 +865,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="alert alert-success">
                         Your changes have been saved.
                     </div>`;
+        if (restore) finalizeStatus.append(restore.undoButton());
         finalizeBtn.textContent = "Finalize Changes";
         finalizeBtn.disabled = true;
       } catch (err) {

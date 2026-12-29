@@ -69,7 +69,7 @@ function buildMyAccountTour() {
         steps.push({
             id: "ma-edit-save",
             title: "EDIT becomes SAVE",
-            text: "Click <strong>EDIT</strong> to unlock a section's fields. The same button becomes <strong>SAVE</strong> — click it again to stage your changes and lock the section back up, which also collapses it automatically. Some sections block the save until required fields are valid, like a working email or a complete visiting-congregation address.",
+            text: "Click <strong>EDIT</strong> to unlock a section's fields. The same button becomes <strong>SAVE</strong> — click it again to stage your changes and lock the section back up, which also collapses it automatically. <strong>CANCEL</strong> puts everything in the section back as it was. Some sections block the save until required fields are valid, like a working email or a complete visiting-congregation address.",
             attachTo: { element: ".summary-edit-btn", on: "left" },
             buttons: null,
         });

@@ -83,7 +83,7 @@ function buildFullTour() {
   tour.addStep({
     id: "contact",
     title: "Contact information",
-    text: "The <strong>Contact</strong> section holds the volunteer's phone number and email — the app uses these for SMS and email campaigns. Each section has an <strong>EDIT</strong> button; click it to unlock the fields before making changes.",
+    text: "The <strong>Contact</strong> section holds the volunteer's phone number and email — the app uses these for SMS and email campaigns. Each section has an <strong>EDIT</strong> button; click it to unlock the fields before making changes. <strong>CANCEL</strong> puts a section back as it was, and <strong>Undo</strong> appears after you finalize.",
     attachTo: {
       element: 'button[data-bs-target="#collapseContact"]',
       on: "bottom",

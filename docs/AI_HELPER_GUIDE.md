@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.25.1 (December 2026).
+Based on site version 3.25.2 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -633,6 +633,18 @@ all invitations sent to you for the current convention year, including your
 RSVP response and the date you responded.
 
 Click **Finalize Changes** after editing to save all sections at once.
+
+### Getting old values back *(3.25.2)*
+
+On My Account and Edit Volunteer:
+
+- **CANCEL**, next to SAVE, puts a section back to what it showed before **EDIT**.
+- **Was: …** appears under an email or phone number you've changed. **Put back**
+  restores it.
+- **Undo**, after **Finalize Changes**, saves the earlier values again. It works
+  until you leave the page or open another volunteer.
+
+Edit Volunteer also asks before saving an emptied email or phone number.
 
 ### Changing an email or phone number *(3.25.1)*
 

@@ -187,6 +187,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // User clicked SAVE — cache section and mark dirty
         cacheSection(sec, section);
         hasCachedChanges = true;
+        // Edited again after a save: the leave-page warning is back on.
+        hasFinalized = false;
 
         // Auto-collapse after saving
         const collapseEl = sec.closest(".accordion-collapse");
@@ -205,6 +207,28 @@ document.addEventListener("DOMContentLoaded", () => {
       // Keep password button visibility in sync with contact edit state
       syncPasswordButtonVisibility();
     }, 20);
+  });
+
+  // -----------------------------------------------------------------------
+  // Cancel, "Was" and Undo (3.25.2, editRestore.js)
+  // -----------------------------------------------------------------------
+
+  const restore = window.EditRestore?.create({
+    root,
+    lockSection(sec) {
+      sec.dataset.editing = "false";
+      sec.classList.add("summary-locked");
+      const btn = sec.querySelector(".summary-edit-btn");
+      if (btn) btn.textContent = "EDIT";
+      prevState.set(sec, false);
+      updateFinalizeState();
+      syncPasswordButtonVisibility();
+    },
+    saveAgain(sections) {
+      sections.forEach(({ sec, name }) => cacheSection(sec, name));
+      finalizeBtn.disabled = false;
+      finalizeBtn.click();
+    },
   });
 
   // -----------------------------------------------------------------------
@@ -328,6 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     Your changes have been saved.
                 </div>`;
       if (data.emailPending) showEmailPending(data.emailPending);
+      if (restore) finalizeStatus.append(restore.undoButton());
       finalizeBtn.textContent = "Finalize Changes";
       finalizeBtn.disabled = true;
     } catch (err) {

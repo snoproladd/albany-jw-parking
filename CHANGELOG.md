@@ -3,6 +3,21 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.25.2] — 2026-12-29
+
+Getting old values back on My Account and Edit Volunteer. No migration.
+
+### Added
+- **CANCEL** next to a section's SAVE puts back what it showed before.
+- An email or phone that has changed shows **Was: …** under it, with **Put back**.
+- **Undo** after Finalize Changes saves the earlier values again, until the page
+  is left.
+- Edit Volunteer asks before saving a section with an emptied email or phone.
+
+### Fixed
+- **Finalize Changes** on My Account sent a second, empty save, whose "saved"
+  message could cover up a refusal from the real one.
+
 ## [3.25.1] — 2026-12-29
 
 Contact details are checked when they change, not only when an account is made.
