@@ -3,6 +3,15 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.31.0] — 2026-12-29
+
+### Added
+- **Find a tool** and the site map's search understand other words for the same
+  thing ("texting" finds messages and alerts, "cars" the Parking Counter), word
+  endings ("messaging" finds Messages), misspellings ("shedule") and words that
+  sound alike ("sine" finds Signs). "Sign in" isn't taken for signs. The words are
+  in `public/js/smartSearch.js`. No migration.
+
 ## [3.30.1] — 2026-12-29
 
 ### Fixed

@@ -67,7 +67,7 @@
               <% group.pages.forEach(function(page) { %>
                 <div
                   class="col-12 col-sm-6 col-lg-4 sitemap-card-col"
-                  data-search="<%= (bt(page.title) + ' ' + bt(page.description) + ' ' + page.path).toLowerCase() %>"
+                  data-search="<%= bt(page.title) + ' ' + group.label %>" data-text="<%= bt(page.description) + ' ' + page.path %>"
                 >
                   <a href="<%= page.path %>" class="sitemap-card-link">
                     <div class="sitemap-card h-100">
@@ -95,6 +95,6 @@
   <%- include('partials/footer') %>
 
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-  <script src="/js/sitemapSearch.js" defer></script>
+  <script type="module" src="/js/sitemapSearch.js"></script>
 </body>
 </html>

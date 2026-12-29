@@ -53,7 +53,7 @@ departments share the site, kept apart by SQL Server row-level security.
 | Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history, and a dashboard notice of who is waiting on review or can't be exported yet |
 | Accounts | Sign in with Google beside passwords, set-password links instead of temporary passwords, a yearly check of everyone's details at their first sign-in, email changes confirmed by link, Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
 | Onboarding | Shepherd.js guided tours across 38 pages with per-user dismissal tracking, updated with every release; a What's New page and dashboard notice that show each person only the changes that concern them |
-| Navigation | One catalogue of tools behind the header menu, the Tools page with its search and sidebar, and the site map, checked in CI against each page's address and permission |
+| Navigation | One catalogue of tools behind the header menu, the Tools page with its sidebar and a search that understands synonyms, word endings, misspellings and sound-alikes, and the site map, checked in CI against each page's address and permission |
 
 ### AI Features
 

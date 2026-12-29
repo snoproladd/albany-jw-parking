@@ -223,6 +223,7 @@ parking/
 │   │   ├── notesReport.js             # Notes Report: SMS cards, archived panel, AI analysis badges
 │   │   ├── oversightStructure.js      # Oversight structure admin tree
 │   │   ├── oversightTools.js          # Operations hub page
+│   │   ├── smartSearch.js             # Matching for Find a Tool and the site map: related words, endings, typos (3.31.0)
 │   │   ├── permissionMatrix.js        # Permission matrix editor
 │   │   ├── reports.js                 # Reports page
 │   │   ├── shiftAlerts.js             # Shift alert configuration

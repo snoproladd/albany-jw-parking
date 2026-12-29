@@ -1,9 +1,11 @@
 /**
  * @file oversightTools.js
- * @description Tools hub page: Find a Tool, the mobile section jump, the
+ * @description Tools hub page: Find a Tool (matching in smartSearch.js), the mobile section jump, the
  * sidebar's current group (3.30.0), and the Recruits card's "waiting on you"
  * count (3.15.0).
  */
+
+import { entry, search as findIn } from "./smartSearch.js";
 
 /**
  * Show how many recruits' requests wait on the person (GET
@@ -46,19 +48,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Find a tool ──────────────────────────────────────────────────
   const search = document.getElementById("otSearch");
+  const cards = Array.from(document.querySelectorAll("[data-ot-tool]"))
+    .map((card) => ({ card, words: entry(card.dataset.otTool, card.dataset.otText) }));
   search?.addEventListener("input", () => {
-    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let shown = 0;
-    document.querySelectorAll("[data-ot-tool]").forEach((card) => {
-      const match = words.every((w) => card.dataset.otTool.includes(w));
-      card.classList.toggle("d-none", !match);
-      if (match) shown++;
-    });
+    const found = findIn(search.value, cards.map((c) => c.words));
+    cards.forEach(({ card, words }) => card.classList.toggle("d-none", !found.has(words)));
     // A group or section with nothing left goes too.
     document.querySelectorAll("[data-ot-block]").forEach((block) => {
       block.classList.toggle("d-none", !block.querySelector("[data-ot-tool]:not(.d-none)"));
     });
-    document.getElementById("otNoResults")?.classList.toggle("d-none", shown > 0);
+    document.getElementById("otNoResults")?.classList.toggle("d-none", found.size > 0);
   });
 
   // ── Sidebar: opening a group goes to it; the one in view is marked ──

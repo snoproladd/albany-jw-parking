@@ -43,7 +43,7 @@ function buildOversightToolsTour() {
         steps.push({
             id: 'ot-search',
             title: 'Find a tool',
-            text: 'Type part of a name or what you want to do, such as <em>text</em> or <em>print</em>. Only the matching tools stay.',
+            text: 'Type part of a name or what you want to do. Your own words are fine: <em>texting</em> finds the messages and alerts, <em>cars</em> finds the Parking Counter, and small misspellings still work.',
             attachTo: { element: '#otSearch', on: 'bottom' },
             buttons: null,
         });

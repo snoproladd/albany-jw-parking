@@ -146,7 +146,9 @@ After logging in, click **Tools** in the navigation bar (it appears once you can
 use at least one tool). Click a group to see its tools; the menu opens at the
 group you're in, with the current tool marked. **All Tools** at the top goes to
 the Tools page, which has the same groups with a description of each tool, a
-sidebar, and a **Find a tool** box. Which tools appear depends on your positions
+sidebar, and a **Find a tool** box. It understands other words for the same thing
+(*texting* finds messages and alerts), word endings, and small misspellings (3.31.0).
+Which tools appear depends on your positions
 and permissions.
 
 | Group | Tools |
@@ -219,7 +221,8 @@ A full index of every page on the platform is available at `/sitemap` (also
 linked in the footer).
 Pages are filtered to your current access level — you will only see entries
 you can actually navigate to. Use the search box at the top to filter by page
-name, description, or path. The sitemap is useful for orientation and as a
+name, description, or path; it matches words the same way as **Find a tool**. The
+sitemap is useful for orientation and as a
 quick-jump reference when you know the name of a tool but can't remember where
 it sits in the navigation.
 

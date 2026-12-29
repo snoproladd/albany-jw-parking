@@ -81,7 +81,7 @@
                         <% } %>
                         <div class="row g-4 mb-4">
                           <% section.tools.forEach((t) => { %>
-                            <div class="col-12 col-sm-6 col-lg-4" data-ot-tool="<%= `${bt(t.name)} ${bt(t.desc)} ${group.label} ${section.label || ''}`.toLowerCase() %>">
+                            <div class="col-12 col-sm-6 col-lg-4" data-ot-tool="<%= `${bt(t.name)} ${group.label} ${section.label || ''}` %>" data-ot-text="<%= bt(t.desc) %>">
                               <div class="admin-tool-card h-100">
                                 <div class="admin-tool-icon text-<%= group.tone %>">
                                   <i class="<%= t.icon %>"></i>
@@ -116,7 +116,7 @@
   <%- include('../partials/footer') %>
 
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-  <script src="/js/oversightTools.js" defer></script>
+  <script type="module" src="/js/oversightTools.js"></script>
   <script type="module" src="/js/tours/oversightToolsTour.js"></script>
 </body>
 </html>

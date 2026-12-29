@@ -27,7 +27,7 @@ export const WHATS_NEW = Object.freeze([
         items: [
             {
                 title: "Tools, regrouped",
-                text: "The Tools menu, the Tools page and its sidebar now show the same tools in the same groups, and nothing is missing from the menu. On the Tools page, Find a Tool searches them.",
+                text: "The Tools menu, the Tools page and its sidebar now show the same tools in the same groups, and nothing is missing from the menu. On the Tools page, Find a Tool searches them by name or by what you want to do, in your own words.",
                 for: ["scheduler.use", "volunteers.view", "campaigns.send", "decently.run", "attendance.checkIn", "notes.view"],
                 link: "/oversight/tools",
             },
