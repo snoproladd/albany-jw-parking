@@ -3,6 +3,12 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.31.3] — 2026-12-29
+
+### Fixed
+- **Login:** the Google button stayed on the page beside "Login Successful!". No
+  migration.
+
 ## [3.31.2] — 2026-12-29
 
 ### Fixed

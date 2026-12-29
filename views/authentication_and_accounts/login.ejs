@@ -39,8 +39,11 @@
               </div>
             <% } %>
             <div id="login-status"></div>
-            <%- include('../partials/googleButton', { href: '/auth/google', label: 'Sign in with Google', or: 'after' }) %>
-            <form action="/login" method="POST" id="account-form" novalidate>
+            <%# Just signed in (3.31.3): only "Login Successful!" shows until loginSuccess.js moves on. %>
+            <% if (!loginSuccess) { %>
+              <%- include('../partials/googleButton', { href: '/auth/google', label: 'Sign in with Google', or: 'after' }) %>
+            <% } %>
+            <form action="/login" method="POST" id="account-form" novalidate<%= loginSuccess ? ' hidden' : '' %>>
               <!-- CSRF token -->
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 
