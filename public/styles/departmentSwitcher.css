@@ -19,7 +19,12 @@
 
 .dept-switcher-menu .dept-switcher-status {
     font-size: 0.875rem;
-    color: var(--bs-secondary-color, #6c757d);
+    color: #d5dbe5;
+}
+
+/* Light enough to read on the menu's dark blue. */
+.dept-switcher-menu .dept-switcher-error {
+    color: #ffb4b4;
 }
 
 .dept-switcher-menu .dept-switcher-current {

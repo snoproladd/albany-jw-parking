@@ -3,6 +3,13 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.28.2] — 2026-12-29
+
+### Fixed
+- The department menu said "Could not load departments" when the session had
+  ended. It now says you're signed out, with a link to sign in, and its messages
+  can be read on the dark menu. No migration.
+
 ## [3.28.1] — 2026-12-29
 
 ### Fixed

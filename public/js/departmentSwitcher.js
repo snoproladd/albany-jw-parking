@@ -36,9 +36,26 @@
         menu.replaceChildren();
         const li   = document.createElement('li');
         const span = document.createElement('span');
-        span.className = 'dropdown-item-text dept-switcher-status' + (isError ? ' text-danger' : '');
+        span.className = 'dropdown-item-text dept-switcher-status' + (isError ? ' dept-switcher-error' : '');
         span.textContent = text;
         li.appendChild(span);
+        menu.appendChild(li);
+    }
+
+    /**
+     * Say they're signed out, with a link to sign in. The session can end
+     * while a page stays open.
+     *
+     * @returns {void}
+     */
+    function showSignedOut() {
+        showStatus("You're signed out.", true);
+        const li   = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'dropdown-item';
+        link.href = '/login';
+        link.textContent = 'Sign in again';
+        li.appendChild(link);
         menu.appendChild(li);
     }
 
@@ -98,6 +115,11 @@
                 headers: { Accept: 'application/json' },
                 credentials: 'same-origin',
             });
+            // Signed out, the server sends the sign-in page instead of a list.
+            if (res.redirected) {
+                showSignedOut();
+                return;
+            }
             const data = await res.json();
             if (!res.ok || !data.success) {
                 showStatus(data.message || 'Could not load departments.', true);
@@ -133,6 +155,11 @@
                 credentials: 'same-origin',
                 body: JSON.stringify({ departmentId }),
             });
+            if (res.redirected) {
+                loaded = false;
+                showSignedOut();
+                return;
+            }
             const data = await res.json();
             if (!res.ok || !data.success) {
                 loaded = false;
