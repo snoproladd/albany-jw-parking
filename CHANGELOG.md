@@ -3,6 +3,11 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.28.1] — 2026-12-29
+
+### Fixed
+- Check Your Details and What's New were off-center on wide screens. No migration.
+
 ## [3.28.0] — 2026-12-29
 
 People see what changed on the site. Migration `whats_new.sql` first.

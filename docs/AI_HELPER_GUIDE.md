@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.28.0 (December 2026).
+Based on site version 3.28.1 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
