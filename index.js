@@ -69,6 +69,7 @@ import { departmentSettingsRouter } from "./routes/departmentSettingsRoutes.js";
 import { accountUpgradeRouter } from "./routes/accountUpgradeRoutes.js";
 import { recruitsRouter } from "./routes/recruitsRoutes.js";
 import { customMessagesRouter } from "./routes/customMessagesRoutes.js";
+import { congregationRouter } from "./routes/congregationRoutes.js";
 import { positionsRouter } from "./routes/positionsRoutes.js";
 import { capacityAlertRouter } from "./routes/capacityAlertRoutes.js";
 import { lessonsLearnedRouter } from "./routes/lessonsLearnedRoutes.js";
@@ -1047,6 +1048,7 @@ app.use("/", departmentSettingsRouter({ csrfProtection, logError }));
 app.use("/", accountUpgradeRouter({ csrfProtection, logError, senders: accountSenders }));
 app.use("/", recruitsRouter({ csrfProtection, logError }));
 app.use("/", customMessagesRouter({ csrfProtection, logError }));
+app.use("/", congregationRouter({ csrfProtection, logError }));
 app.use("/", capacityAlertRouter({ csrfProtection, logError }));
 app.use("/", conventionYearRouter({ csrfProtection, logError }));
 app.use(

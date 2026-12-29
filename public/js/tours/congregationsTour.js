@@ -1,0 +1,84 @@
+/**
+ * @fileoverview congregationsTour.js
+ * Shepherd.js tour for the Congregations page
+ * (/oversight/tools/congregations, 3.26.0).
+ *
+ * @module congregationsTour
+ */
+
+import {
+    createTour,
+    navButtons,
+    startButtons,
+    finishButtons,
+    registerTour,
+} from "./tourBase.js";
+import { bt } from "../brand.js";
+
+/**
+ * Builds and returns the Congregations tour.
+ *
+ * @returns {Shepherd.Tour}
+ */
+function buildCongregationsTour() {
+    const tour = createTour();
+
+    const steps = [
+        {
+            id: "cg-welcome",
+            title: bt("Congregations"),
+            text: bt("The congregations attending. Volunteers choose from this list when they sign up or edit their account. Only convention admins can change it."),
+        },
+        {
+            id: "cg-add",
+            title: "Add one",
+            text: "Type the name and state. The state can be written out or as two letters.",
+            attachTo: { element: "#cgAddForm", on: "bottom" },
+        },
+        {
+            id: "cg-upload",
+            title: "Upload a CSV",
+            text: "Choose a file and you'll see what is new, what is already there and which rows have a problem. Nothing is saved until you click <strong>Save These Changes</strong>. An upload never renames or deletes.",
+            attachTo: { element: "#cgFile", on: "bottom" },
+        },
+        {
+            id: "cg-download",
+            title: "Download",
+            text: "The whole list, in the same layout an upload reads. Handy for making many changes in a spreadsheet.",
+            attachTo: { element: "#cgDownload", on: "left" },
+        },
+        {
+            id: "cg-list",
+            title: "The list",
+            text: "Turn <strong>Attending</strong> off to stop offering one; volunteers who have it keep it. <strong>Edit</strong> corrects a name on the volunteers' records too. <strong>Delete</strong> works only when no volunteer has it.",
+            attachTo: { element: "#cgTable", on: "top" },
+        },
+    ];
+
+    steps.forEach((step, i) => {
+        tour.addStep({
+            ...step,
+            buttons: i === 0
+                ? startButtons(tour)
+                : i === steps.length - 1
+                    ? finishButtons(tour)
+                    : navButtons(tour),
+        });
+    });
+
+    return tour;
+}
+
+/**
+ * Attaches the tour to #tourTriggerBtn on the Congregations page.
+ *
+ * @returns {void}
+ */
+export function initCongregationsTour() {
+    const btn = document.getElementById("tourTriggerBtn");
+    if (!btn) return;
+    btn.addEventListener("click", () => buildCongregationsTour().start());
+    registerTour("congregations", buildCongregationsTour);
+}
+
+initCongregationsTour();

@@ -217,6 +217,21 @@
                 </div>
                 <% } %>
 
+              <% if (can('convention.manageCongregations')) { %>
+              <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="admin-tool-card h-100">
+                    <div class="admin-tool-icon text-warning">
+                      <i class="fa-solid fa-people-roof"></i>
+                    </div>
+                    <h3 class="admin-tool-title"><%= bt('Congregations') %></h3>
+                    <p class="admin-tool-desc"><%= bt('The congregations attending, which volunteers choose from. Add them one at a time or upload a CSV.') %></p>
+                    <a href="/oversight/tools/congregations" class="btn btn-warning admin-tool-btn">
+                      Open <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </a>
+                  </div>
+                </div>
+              <% } %>
+
               <% if (can('bugReports.manage')) { %>
               <div class="col-12 col-sm-6 col-lg-4">
                   <div class="admin-tool-card h-100">

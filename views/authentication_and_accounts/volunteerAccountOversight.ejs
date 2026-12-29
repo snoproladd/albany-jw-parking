@@ -564,6 +564,10 @@
                                           <select name="congregation" class="form-select">
                                             <option value=""><%= bt("Select congregation…") %></option>
 
+                                            <%# Theirs stays even when it is no longer offered (3.26.0). %>
+                                            <% if (targetUser.assignedToConv && targetUser.congregation && !congregations.includes(targetUser.congregation)) { %>
+                                              <option value="<%= targetUser.congregation %>" selected><%= targetUser.congregation %></option>
+                                            <% } %>
                                             <% congregations.forEach(c=> { %>
                                               <option value="<%= c %>" <%=targetUser.assignedToConv &&
                                                 targetUser.congregation===c ? 'selected' : '' %>>
@@ -578,20 +582,20 @@
                                           <div class="col">
                                             <label class="form-label small">Visiting City</label>
                                             <input type="text" name="congregationOtherCity" class="form-control"
-                                              value="<%= targetUser.congregationOtherCity || '' %>">
+                                              value="<%= visitingCity %>">
                                           </div>
 
                                           <div class="col">
                                             <label class="form-label small">State</label>
                                             <input type="text" name="congregationOtherState" maxlength="2"
                                               class="form-control"
-                                              value="<%= targetUser.congregationOtherState || '' %>">
+                                              value="<%= visitingState %>">
                                           </div>
 
                                           <div class="col">
                                             <label class="form-label small">Language</label>
                                             <input type="text" name="congregationOtherLang" class="form-control"
-                                              value="<%= targetUser.congregationOtherLang || '' %>">
+                                              value="<%= visitingLang %>">
                                           </div>
                                         </div>
 

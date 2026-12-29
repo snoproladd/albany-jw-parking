@@ -548,6 +548,10 @@
                               <select id="congregation" name="congregation" class="form-select">
                                 <option value=""><%= bt("Select congregation...") %></option>
 
+                                <%# Theirs stays even when it is no longer offered (3.26.0). %>
+                                <% if (user.assignedToConv && user.congregation && !(congregations || []).includes(user.congregation)) { %>
+                                  <option value="<%= user.congregation %>" selected><%= user.congregation %></option>
+                                <% } %>
                                 <% if (Array.isArray(congregations)) { %>
                                   <% congregations.forEach(c => { %>
                                     <option value="<%= c %>"

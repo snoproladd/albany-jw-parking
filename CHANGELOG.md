@@ -3,6 +3,27 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.26.0] — 2026-12-29
+
+The list of congregations people choose from can be managed on the site.
+Migration `congregations_manage.sql` first.
+
+### Added
+- **Congregations** (Tools → Administration, convention admins only): add, edit,
+  attending or not, delete, and download the list.
+- **Upload a CSV**, with a preview of what is new, already there or has a problem.
+  Nothing is saved until confirmed; an upload never renames or deletes.
+- Correcting a name also corrects it on the records of the volunteers who have it.
+- Permission `convention.manageCongregations`.
+
+### Changed
+- Pages offer only the congregations attending. Someone whose own is no longer
+  offered still sees it.
+
+### Fixed
+- Edit Volunteer showed the visiting city, state and language blank, so saving
+  that section could clear them.
+
 ## [3.25.2] — 2026-12-29
 
 Getting old values back on My Account and Edit Volunteer. No migration.

@@ -20,6 +20,8 @@ parking/
 ├── lib/
 │   ├── googleAuth.js          # Sign in with Google: talks to Google, checks the ID token (3.25.0)
 │   ├── googleAccounts.js      # Which Google account belongs to which person (3.25.0)
+│   ├── congregationCsv.js     # Reading an uploaded congregation list (3.26.0)
+│   ├── congregations.js       # The congregation list, for the Congregations page (3.26.0)
 │   ├── contactChecks.js       # Is an email or phone already someone else's? (3.25.1)
 │   ├── emailChange.js         # Confirming a new email on My Account (3.25.1)
 │   ├── accountMessages.js     # Phone-sharing consent message + finish-your-account links (3.14.0)
@@ -50,6 +52,7 @@ parking/
 │
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
+│   ├── congregationRoutes.js  # /oversight/tools/congregations and its API (3.26.0)
 │   ├── googleAuthRoutes.js    # /auth/google... (mounted by accountRoutes.js)
 │   ├── accountUpgradeRoutes.js # Home page "Accounts to upgrade" list + send link (3.14.0)
 │   ├── recruitsRoutes.js      # Recruits: yearly requests, review steps, Decently log API (3.15.0)

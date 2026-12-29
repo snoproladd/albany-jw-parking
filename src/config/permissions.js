@@ -95,7 +95,8 @@ const PERMISSION_TIERS = Object.freeze({
         "departments.assignPositions", "departments.approveVolunteers",
         "departments_own.messages.manage", "crews_all.messages.manage"],
     5: ["departments_all.messages.manage", "convention.manageDays", "convention.manageEvents", "convention.sendCampaigns",
-        "convention.manageStanding", "convention.startYear", "convention.manageAdmins", "convention.testSms"],
+        "convention.manageStanding", "convention.startYear", "convention.manageAdmins", "convention.testSms",
+        "convention.manageCongregations"],
 });
 
 /**
@@ -458,6 +459,9 @@ export const PERMISSION_CATALOG = Object.freeze([
     def("convention.manageStanding", "Manage volunteer standing (convention)",
         "Receive flag alerts, see every flag reason, set and clear flags, and blacklist or lift a blacklist.",
         "convention", { scope: "convention", sensitive: true }),
+    def("convention.manageCongregations", "Manage congregations",
+        "Add, correct and upload the congregations attending, which volunteers choose from.",
+        "convention", { scope: "convention" }),
     def("convention.startYear", "Start the next convention year",
         "Close the convention year and start the next.",
         "convention", { scope: "convention", replaces: ["canStartConventionYear"] }),

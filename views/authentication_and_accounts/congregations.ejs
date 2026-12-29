@@ -1,0 +1,201 @@
+<%#
+    congregations.ejs — the congregations attending (3.26.0). Convention admins
+    only. Rendered by routes/congregationRoutes.js; behavior in
+    public/js/congregations.js.
+
+    @param {Array<{ name: string, state: string, attending: boolean,
+                    volunteers: number }>} congregations
+    @param {string} csrfToken
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= bt('Congregations') %> — <%= brand.siteName %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/congregations.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+    <meta name="csrf-token" content="<%= csrfToken %>" />
+  </head>
+
+  <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+    <%- include('../partials/header') %>
+
+    <main class="container-fluid py-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+
+          <section class="card shadow-lg admin-console-card">
+            <header class="card-header text-center">
+              <h1 class="h2 my-2">
+                <i class="fa-solid fa-people-roof me-2" aria-hidden="true"></i><%= bt('Congregations') %>
+              </h1>
+              <p class="mb-0">
+                <%= bt('The congregations attending. Volunteers choose from these when they sign up or edit their account.') %>
+              </p>
+            </header>
+
+            <div class="card-body py-4">
+              <div id="cgStatus" role="status" aria-live="polite"></div>
+
+              <div class="row g-4 mb-4">
+                <section class="col-12 col-lg-6" aria-labelledby="cgAddHeading">
+                  <h2 class="h5" id="cgAddHeading">Add One</h2>
+                  <form id="cgAddForm" class="row g-2 align-items-end" novalidate>
+                    <div class="col-12 col-sm-7">
+                      <label for="cgAddName" class="form-label">Name</label>
+                      <input type="text" id="cgAddName" class="form-control" maxlength="100" autocomplete="off" />
+                    </div>
+                    <div class="col-6 col-sm-2">
+                      <label for="cgAddState" class="form-label">State</label>
+                      <input type="text" id="cgAddState" class="form-control" maxlength="30" value="NY" autocomplete="off" />
+                    </div>
+                    <div class="col-6 col-sm-3">
+                      <button type="submit" class="btn btn-primary w-100">Add</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="col-12 col-lg-6" aria-labelledby="cgUploadHeading">
+                  <h2 class="h5" id="cgUploadHeading">Upload a CSV</h2>
+                  <label for="cgFile" class="form-label">
+                    With the columns <strong><%= bt('Congregation') %></strong> and <strong>State</strong>. You'll see what
+                    changes before anything is saved.
+                  </label>
+                  <input type="file" id="cgFile" class="form-control" accept=".csv,text/csv,text/plain" />
+                </section>
+              </div>
+
+              <%# Filled by congregations.js once a file is read. %>
+              <section id="cgPreview" class="cg-preview mb-4 d-none" aria-labelledby="cgPreviewHeading" tabindex="-1">
+                <h2 class="h5" id="cgPreviewHeading">Preview: Nothing Is Saved Yet</h2>
+                <div id="cgPreviewBody"></div>
+                <div class="form-check my-3" id="cgMissingBox">
+                  <input type="checkbox" class="form-check-input" id="cgMarkMissing" />
+                  <label class="form-check-label" for="cgMarkMissing" id="cgMissingLabel"></label>
+                  <details class="mt-1">
+                    <summary>Which ones</summary>
+                    <ul id="cgMissingList" class="cg-list"></ul>
+                  </details>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-primary" id="cgImport">Save These Changes</button>
+                  <button type="button" class="btn btn-outline-secondary" id="cgCancelPreview">Cancel</button>
+                </div>
+              </section>
+
+              <section aria-labelledby="cgListHeading">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                  <h2 class="h5 mb-0 me-auto" id="cgListHeading">The List <span class="text-muted small" id="cgCount"></span></h2>
+                  <a href="/oversight/tools/congregations/download" class="btn btn-outline-secondary btn-sm" id="cgDownload">
+                    <i class="fa-solid fa-download me-1" aria-hidden="true"></i>Download CSV
+                  </a>
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-12 col-sm-8">
+                    <label for="cgSearch" class="visually-hidden">Search</label>
+                    <input type="search" id="cgSearch" class="form-control" placeholder="Search by name or state" autocomplete="off" />
+                  </div>
+                  <div class="col-12 col-sm-4">
+                    <label for="cgFilter" class="visually-hidden">Show</label>
+                    <select id="cgFilter" class="form-select">
+                      <option value="all">All</option>
+                      <option value="yes">Attending</option>
+                      <option value="no">Not attending</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table align-middle" id="cgTable">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">State</th>
+                        <th scope="col" class="text-end">Volunteers</th>
+                        <th scope="col">Attending</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% congregations.forEach((c, i) => { %>
+                        <tr data-name="<%= c.name %>" data-state="<%= c.state %>" data-volunteers="<%= c.volunteers %>"
+                          data-attending="<%= c.attending ? 'yes' : 'no' %>">
+                          <th scope="row" class="fw-normal"><%= c.name %></th>
+                          <td><%= c.state %></td>
+                          <td class="text-end"><%= c.volunteers %></td>
+                          <td>
+                            <div class="form-check form-switch mb-0">
+                              <input type="checkbox" class="form-check-input" role="switch" id="cgAttending<%= i %>"
+                                data-action="attending" <%= c.attending ? 'checked' : '' %> />
+                              <label class="visually-hidden" for="cgAttending<%= i %>"><%= c.name %> is attending</label>
+                            </div>
+                          </td>
+                          <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-action="edit">Edit</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-action="delete"
+                              <%= c.volunteers ? 'disabled title="Volunteers have it"' : '' %>>Delete</button>
+                          </td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+                <p id="cgNone" class="text-muted d-none">Nothing matches.</p>
+              </section>
+
+              <div class="mt-3">
+                <a href="/oversight/tools" class="btn btn-outline-secondary btn-sm">
+                  <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to Tools
+                </a>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+
+    <%# Edit and Delete %>
+    <div class="modal fade" id="cgModal" tabindex="-1" aria-labelledby="cgModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="cgModalForm" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="cgModalTitle"></h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div id="cgModalError" class="alert alert-danger d-none" role="alert"></div>
+            <div class="row g-2" id="cgModalFields">
+              <div class="col-8">
+                <label for="cgEditName" class="form-label">Name</label>
+                <input type="text" id="cgEditName" class="form-control" maxlength="100" autocomplete="off" />
+              </div>
+              <div class="col-4">
+                <label for="cgEditState" class="form-label">State</label>
+                <input type="text" id="cgEditState" class="form-control" maxlength="30" autocomplete="off" />
+              </div>
+            </div>
+            <p id="cgModalNote" class="mt-3 mb-0"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="cgModalSave"></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <%- include('../partials/footer') %>
+
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/congregations.js" defer></script>
+    <script type="module" src="/js/tours/congregationsTour.js"></script>
+  </body>
+</html>

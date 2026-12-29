@@ -366,6 +366,10 @@
                                 <%= bt("Select congregation...") %>
                               </option>
 
+                              <%# Theirs stays even when it is no longer offered (3.26.0). %>
+                              <% if (volunteer.assignedToConv && volunteer.congregation && !(congregations || []).includes(volunteer.congregation)) { %>
+                                <option value="<%= volunteer.congregation %>" selected><%= volunteer.congregation %></option>
+                              <% } %>
                               <% if (Array.isArray(congregations)) { %>
                                 <% congregations
                                     .filter(c => c && c.trim() !== "")  // REMOVE blanks

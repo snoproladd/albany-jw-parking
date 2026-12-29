@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.25.2 (December 2026).
+Based on site version 3.26.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -108,6 +108,7 @@ permissions, which your department can change (see
    - [Convention Years](#convention-years-convention-admins)
    - [Oversight Structure](#oversight-structure-admin)
    - [System Variables](#system-variables-assistant-admin)
+   - [Congregations](#congregations-convention-admin-3260)
    - [Magic Links](#magic-links-admin)
 10. [Positions Reference](#10-positions-reference)
 
@@ -3158,6 +3159,27 @@ classification via the **Applies to** column:
 > Both update the same vocabulary list.
 
 ---
+
+### Congregations *(Convention admin, 3.26.0)*
+
+**Path:** Tools → Administration → Congregations
+
+The congregations attending, which volunteers choose from when they sign up or
+edit their account.
+
+- **Add One:** name and state.
+- **Upload a CSV:** with the columns **Congregation** and **State**, in any order
+  (without headings, name first and state second). A preview shows what is new,
+  what is already there, rows with a problem, and new names that look like one
+  already listed. Nothing is saved until **Save These Changes**. An upload never
+  renames or deletes. From an Excel workbook, use Save As → CSV first.
+- **Mark the ones that aren't in this file as not attending** is off unless you
+  tick it.
+- **Attending** off stops offering a congregation. Volunteers who have it keep it.
+- **Edit** corrects a name or state here and on the records of the volunteers who
+  have it.
+- **Delete** works only when no volunteer has it.
+- **Download CSV** gives the whole list in a layout you can change and upload.
 
 ### Magic Links *(Admin)*
 

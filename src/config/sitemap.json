@@ -186,6 +186,14 @@
           "permission": "volunteers.sendSignInLinks"
         },
         {
+          "title": "Congregations",
+          "path": "/oversight/tools/congregations",
+          "description": "The congregations attending, which volunteers choose from. Add them one at a time or upload a CSV.",
+          "icon": "fa-solid fa-people-roof",
+          "permission": "convention.manageCongregations",
+          "tourId": "congregations"
+        },
+        {
           "title": "Bug Reports",
           "path": "/oversight/tools/bug-reports",
           "description": "Review bugs submitted by volunteers, update their status and log the fix.",
