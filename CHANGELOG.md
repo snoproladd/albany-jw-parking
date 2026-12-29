@@ -3,6 +3,13 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.26.1] — 2026-12-29
+
+### Fixed
+- Congregation names are limited to 50 characters, which is what the database
+  holds. A longer one is now marked in the preview of an upload; before, it
+  would have stopped the whole upload. No migration.
+
 ## [3.26.0] — 2026-12-29
 
 The list of congregations people choose from can be managed on the site.
