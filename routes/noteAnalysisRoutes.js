@@ -15,6 +15,7 @@
  * @module routes/noteAnalysisRoutes
  */
 
+import { blackoutTimes } from "../lib/noteDates.js";
 import express from "express";
 import * as db from "../lib/dbSync.js";
 import { analyzeNote, computeNoteHash } from "../lib/noteAnalyzer.js";
@@ -181,8 +182,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
                     dayHint:         b.dayHint     || null,
                     timeHint:        b.timeHint    || null,
                     conventionDayId: resolved.conventionDayId,
-                    startMins:       resolved.startMins,
-                    endMins:         resolved.endMins,
+                    ...blackoutTimes(b, resolved),
                   });
                 } catch (sugErr) {
                   logError(`createAiBlackoutSuggestion (batch, vol ${volunteer.id}):`, sugErr);
@@ -307,8 +307,7 @@ export function noteAnalysisRouter({ csrfProtection, logError }) {
                 dayHint:         b.dayHint     || null,
                 timeHint:        b.timeHint    || null,
                 conventionDayId: resolved.conventionDayId,
-                startMins:       resolved.startMins,
-                endMins:         resolved.endMins,
+                ...blackoutTimes(b, resolved),
               });
             } catch (sugErr) {
               logError("createAiBlackoutSuggestion (single analyze):", sugErr);

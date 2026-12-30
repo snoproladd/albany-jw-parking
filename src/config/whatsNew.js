@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.33.5",
+        date: "2026-12-30",
+        items: [
+            {
+                title: "AI reads times in notes correctly",
+                text: "When a note or text says something like \"July 3 at 200\", the suggested blackout now has the time filled in. Your shift hours decide between AM and PM. If either could be right, you're asked to choose.",
+                for: ["notes.view"],
+                link: "/oversight/tools/notes-report",
+            },
+        ],
+    },
+    {
         version: "3.33.0",
         date: "2026-12-29",
         items: [

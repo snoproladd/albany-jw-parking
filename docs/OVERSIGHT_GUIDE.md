@@ -743,7 +743,10 @@ routed to the Notes Report for oversight review.
 - Open the message card from **All Notes** to see the raw text, AI summary,
   category, and action items.
 - When a message or note gives a date ("July 2"), AI goes by this year's
-  convention days, so enter those in Timelines first *(3.33.0)*.
+  convention days, so enter those in Timelines first *(3.33.0)*. A time ("at 200",
+  "leave by 3") is filled in too, and that day's shifts decide between AM and PM.
+  If it says **AM or PM?** or the end is blank, fill in the time in the
+  Scheduler before you apply the blackout *(3.33.5)*.
 - If the AI suggested blackout windows, use the **Scheduling Constraints**
   panel in the Scheduler to review and apply them.
 - When all suggested actions are applied the message is **auto-resolved** and

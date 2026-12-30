@@ -44,6 +44,7 @@
  *  - DB writes still occur in demo so the schema can be exercised.
  */
 
+import { blackoutTimes } from "../lib/noteDates.js";
 import express from "express";
 import { publicRoute } from "../middleware/publicRoute.js";
 import {
@@ -750,8 +751,7 @@ export function smsWebhookRouter({
                   dayHint: b.dayHint || null,
                   timeHint: b.timeHint || null,
                   conventionDayId: resolved.conventionDayId,
-                  startMins: resolved.startMins,
-                  endMins: resolved.endMins,
+                  ...blackoutTimes(b, resolved),
                 });
               } catch (sugErr) {
                 log("[smsWebhook] createAiBlackoutSuggestion error:", sugErr);

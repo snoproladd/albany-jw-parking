@@ -1494,6 +1494,7 @@ function renderAiSection(volunteerId) {
             <span class="nr-ai-blackout-type">${escHtml(b.type)}</span>
             <span class="nr-ai-blackout-desc">${escHtml(b.description)}</span>
             ${b.dayHint ? `<span class="nr-ai-blackout-hint">${escHtml(b.dayHint)}</span>` : ""}
+            ${timeWords(b) ? `<span class="nr-ai-blackout-hint">${escHtml(timeWords(b))}</span>` : ""}
             ${b.timeHint ? `<span class="nr-ai-blackout-hint">${escHtml(b.timeHint)}</span>` : ""}
         </div>
     `.trim(),
@@ -1522,6 +1523,24 @@ function renderAiSection(volunteerId) {
       );
     });
   });
+}
+
+/**
+ * The times worked out for a suggested blackout (3.33.5).
+ *
+ * @param {{ startMins?: number|null, endMins?: number|null, timeUnclear?: boolean }} b
+ * @returns {string} Empty when the volunteer gave no time.
+ */
+function timeWords(b) {
+  if (b.timeUnclear) return "AM or PM?";
+  if (b.startMins == null) return "";
+  const clock = (mins) => {
+    const h = Math.floor(mins / 60) % 24;
+    return `${h % 12 || 12}:${String(mins % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  };
+  if (b.startMins === 0) return `until ${clock(b.endMins)}`;
+  if (b.endMins == null) return `at ${clock(b.startMins)}`;
+  return b.endMins === 1440 ? `from ${clock(b.startMins)}` : `${clock(b.startMins)} to ${clock(b.endMins)}`;
 }
 
 /**

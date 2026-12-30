@@ -43,6 +43,7 @@ parking/
 │   ├── askSite.js             # "What would you like to do?": choosing pages, writing steps (3.33.0)
 │   ├── guideSections.js       # Reading docs/AI_HELPER_GUIDE.md by section (3.33.0)
 │   ├── noteDates.js           # Weekdays of dates in notes and texts (3.33.0)
+│   ├── noteTimes.js           # Times in notes and texts, AM or PM (3.33.5)
 │   ├── noteAnalyzer.js        # Azure OpenAI pipeline for volunteer intake note analysis
 │   ├── smsInboundAnalyzer.js  # Azure OpenAI pipeline for freeform inbound SMS analysis
 │   ├── scheduleAnalyzer.js    # Schedule violation rule engine + AI enhancement layer

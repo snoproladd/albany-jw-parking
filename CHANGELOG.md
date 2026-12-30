@@ -3,6 +3,15 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.5] — 2026-12-30
+
+### Fixed
+- **Times in notes and texts:** a suggested blackout for a time ("July 3 at 200",
+  "leave by 3") never had one, and AI guessed or asked about AM and PM. The time
+  is now worked out from the volunteer's words, with that day's shifts deciding
+  between AM and PM (`lib/noteTimes.js`). If both fit, the time is left for the
+  reviewer. The Notes Report shows it. No migration.
+
 ## [3.33.4] — 2026-12-30
 
 ### Changed
