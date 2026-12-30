@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.34.0",
+        date: "2026-12-30",
+        items: [
+            {
+                title: "To-Do List",
+                text: "One list of what your department's oversight has to do this year, with due dates, who is on each item and running notes. The next few also show on your dashboard. Turn an item into a lesson for next year, or tick Do this every year to be offered it again.",
+                for: ["todos.view"],
+                link: "/oversight/tools/todos",
+            },
+        ],
+    },
+    {
         version: "3.33.5",
         date: "2026-12-30",
         items: [

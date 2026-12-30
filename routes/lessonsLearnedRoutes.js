@@ -65,6 +65,7 @@ import {
     generateLessonsLearnedPDF,
 } from '../lib/publishLessonsLearned.js';
 import { getActiveYear } from "../lib/conventionYear.js";
+import { getTodo, setTodoLesson } from "../lib/todos.js";
 
 /**
  * Multer config for lesson photo uploads: in-memory, 20 MB cap, images only.
@@ -399,6 +400,15 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
                     notes:           notes.trim(),
                     submittedBy:     req.session.userId,
                 });
+                // 3.34.0: started from a to-do, which then says so.
+                const todoId = Number(req.body.todoId);
+                if (Number.isInteger(todoId) && todoId > 0 && sessionHasPermission(req.session, 'todos.view')) {
+                    try {
+                        if (await getTodo(todoId)) await setTodoLesson(todoId, id);
+                    } catch (todoErr) {
+                        logError('[POST /api/lessons-learned] to-do not marked:', todoErr);
+                    }
+                }
                 const lesson = await getLessonById(id);
                 return res.status(201).json({ success: true, lesson });
             } catch (err) {

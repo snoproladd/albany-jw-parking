@@ -928,12 +928,46 @@
         document.getElementById('ll-new-notes').value = `From ${l.year}: ${l.notes}`;
     }
 
+    /**
+     * Opened with ?todo= from the To-Do List (3.34.0): open New Lesson for
+     * this year with the item's text and notes. Nothing is saved until Submit.
+     *
+     * @returns {Promise<void>}
+     */
+    async function startFromTodo() {
+        const url = new URL(window.location.href);
+        const id = Number(url.searchParams.get('todo'));
+        if (!Number.isInteger(id) || id <= 0) return;
+        // A reload shouldn't open it again.
+        url.searchParams.delete('todo');
+        window.history.replaceState(null, '', url);
+
+        const { todo } = await apiFetch(`/api/todos/${id}`).catch(() => ({}));
+        if (!todo || !meta.activeYear) return;
+        openNewModal();
+        fromTodo = todo.id;
+        const yearSel = /** @type {HTMLSelectElement} */ (document.getElementById('ll-new-year'));
+        if (!Array.from(yearSel.options).some((o) => Number(o.value) === meta.activeYear)) {
+            yearSel.add(new Option(String(meta.activeYear), String(meta.activeYear)), 1);
+        }
+        yearSel.value = String(meta.activeYear);
+        document.getElementById('ll-new-notes').value = [
+            todo.year === meta.activeYear ? todo.title : `From ${todo.year}: ${todo.title}`,
+            todo.details,
+            ...todo.notes.map((n) => `- ${n.note}`),
+        ].filter(Boolean).join('\n');
+    }
+
     // ─────────────────────────────────────────────
     //  New lesson
     // ─────────────────────────────────────────────
 
+    /** The to-do the new lesson is made from (3.34.0), so it can say so. @type {number|null} */
+    let fromTodo = null;
+
     /** Open the new lesson modal. */
     function openNewModal() {
+        fromTodo = null;
         document.getElementById('ll-new-year').value    = '';
         document.getElementById('ll-new-dept').value    = '';
         document.getElementById('ll-new-dept-other').value = '';
@@ -973,6 +1007,7 @@
                     departmentId:    deptSel && deptSel !== 'other' ? deptSel : null,
                     departmentOther: deptSel === 'other' ? deptOther : null,
                     notes,
+                    todoId: fromTodo,
                 },
             });
 
@@ -1714,6 +1749,7 @@
         attachListeners();
         await loadFilterOptions();
         await Promise.all([loadLessons(), loadLastYear()]);
+        await startFromTodo();
     }
 
     if (document.readyState === 'loading') {

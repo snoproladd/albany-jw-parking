@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>To-Do List — <%= brand.siteName %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <%- include('../partials/metaDescription') %>
+    <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
+    <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles/fonts.css" />
+    <link rel="stylesheet" href="/styles/todos.css" />
+    <meta name="csrf-token" content="<%= csrfToken %>" />
+  </head>
+
+  <%#
+    To-Do List (3.34.0, routes/todoRoutes.js). What the department's oversight
+    has to do in a year. The lists are drawn by public/js/todos.js from
+    GET /api/todos. A past year has no forms or buttons.
+
+    @param {{ year: number, activeYear: number, today: string, me: { id: number, name: string },
+              canManage: boolean, canLessons: boolean, limits: object }} todos
+  %>
+  <% const _open = todos.year === todos.activeYear; %>
+  <body class="min-vh-100 bg-body-tertiary" data-authed="true">
+    <%- include('../partials/header') %>
+
+    <main class="container py-4">
+      <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+          <header class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 page-header-glass">
+            <h1 class="h4 mb-0" id="todosTitle">
+              <i class="fa-solid fa-list-check me-2" aria-hidden="true"></i>To-Do List · <%= todos.year %>
+            </h1>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <%- include('../partials/yearPicker') %>
+              <a href="/oversight/tools" class="btn btn-secondary btn-sm">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Tools
+              </a>
+            </div>
+          </header>
+
+          <% if (_open) { %>
+          <form class="card shadow-sm mb-3" id="tdAdd" novalidate>
+            <div class="card-body">
+              <label class="form-label fw-semibold" for="tdAddTitle">What needs to be done?</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="tdAddTitle" maxlength="<%= todos.limits.title %>" autocomplete="off">
+                <button type="button" class="btn btn-outline-secondary" id="tdAddMore">Details&hellip;</button>
+                <button type="submit" class="btn btn-primary">Add</button>
+              </div>
+              <p class="form-text mb-0">Everyone in your department's oversight sees this list. Use Details to set a due date or who is on it.</p>
+            </div>
+          </form>
+          <% } %>
+
+          <p class="alert alert-danger" id="tdError" role="alert" hidden></p>
+
+          <% if (_open) { %>
+          <section class="card shadow-sm mb-3" id="tdLeftOver" aria-labelledby="tdLeftOverTitle" hidden>
+            <div class="card-body">
+              <h2 class="h5" id="tdLeftOverTitle">From <%= todos.activeYear - 1 %></h2>
+              <p class="text-muted small mb-2">Left open last year, or marked to do every year. Nothing comes over by itself.</p>
+              <ul class="list-unstyled mb-0" id="tdLeftOverList"></ul>
+            </div>
+          </section>
+          <% } %>
+
+          <section class="card shadow-sm" aria-label="Items">
+            <div class="card-header d-flex flex-wrap gap-2" id="tdFilters" role="group" aria-label="Show">
+              <button type="button" class="btn btn-sm btn-outline-primary active" data-td-show="open" aria-pressed="true">Open <span class="badge text-bg-light" data-td-count="open">0</span></button>
+              <button type="button" class="btn btn-sm btn-outline-primary" data-td-show="mine" aria-pressed="false">Mine <span class="badge text-bg-light" data-td-count="mine">0</span></button>
+              <button type="button" class="btn btn-sm btn-outline-primary" data-td-show="done" aria-pressed="false">Done <span class="badge text-bg-light" data-td-count="done">0</span></button>
+            </div>
+            <div class="card-body">
+              <p class="text-muted mb-0" id="tdEmpty" role="status">Loading&hellip;</p>
+              <ul class="list-unstyled mb-0" id="tdList"></ul>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <% if (_open) { %>
+    <div class="modal fade" id="tdEdit" tabindex="-1" aria-labelledby="tdEditTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" id="tdEditForm" novalidate>
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="tdEditTitle">New to-do</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="alert alert-danger py-2" id="tdEditError" role="alert" hidden></p>
+            <div class="mb-3">
+              <label class="form-label" for="tdTitle">What needs to be done?</label>
+              <input type="text" class="form-control" id="tdTitle" maxlength="<%= todos.limits.title %>" autocomplete="off">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="tdDetails">Details <span class="text-muted">(optional)</span></label>
+              <textarea class="form-control" id="tdDetails" rows="3" maxlength="<%= todos.limits.details %>"></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-sm-5">
+                <label class="form-label" for="tdDue">Due <span class="text-muted">(optional)</span></label>
+                <input type="date" class="form-control" id="tdDue">
+              </div>
+              <div class="col-sm-7">
+                <label class="form-label" for="tdWho">Who is on it <span class="text-muted">(optional)</span></label>
+                <select class="form-select" id="tdWho"></select>
+              </div>
+            </div>
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input" id="tdYearly">
+              <label class="form-check-label" for="tdYearly">Do this every year</label>
+              <div class="form-text">When next year starts, it is offered again.</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="tdSave">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="tdDelete" tabindex="-1" aria-labelledby="tdDeleteTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="tdDeleteTitle">Delete this item?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="fw-semibold mb-2" id="tdDeleteName"></p>
+            <p class="mb-0">Its notes go too, and this can't be undone. If it's finished, mark it done instead.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep it</button>
+            <button type="button" class="btn btn-danger" id="tdDeleteYes">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <%- include('../partials/footer') %>
+
+    <script type="application/json" id="todosJson"><%- JSON.stringify(todos).replace(/</g, '\\u003c') %></script>
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script type="module" src="/js/todos.js"></script>
+    <script type="module" src="/js/tours/todosTour.js"></script>
+  </body>
+</html>

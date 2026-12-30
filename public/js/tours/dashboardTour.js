@@ -54,6 +54,12 @@ function buildDashboardTour() {
             attachTo: { element: shifts, on: "top" },
         },
         {
+            id: "db-todos",
+            title: "To-Do List",
+            text: "What your department's oversight still has to do: how many items are open, overdue and yours, and the next three. <strong>Open</strong> takes you to the whole list.",
+            attachTo: { element: "#dbTodosCard", on: "top" },
+        },
+        {
             id: "db-accounts",
             title: "Accounts to finish",
             text: "People who still have to finish their account before they can be scheduled.",

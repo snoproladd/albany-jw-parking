@@ -3,6 +3,28 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.34.0] — 2026-12-30
+
+The To-Do List. **Run `scripts/migrations/oversight_todos.sql` before
+deploying.** It only adds, so the version before it keeps working.
+
+### Added
+- **To-Do List** (Tools → Department, `/oversight/tools/todos`): what a
+  department's oversight has to do in a year, shared by everyone in it. Due
+  dates, who is on it, running notes, done and undone, and a Mine list.
+  `routes/todoRoutes.js`, `lib/todos.js`, tables `oversight_todos` and
+  `oversight_todo_notes` under row-level security.
+- **Dashboard card** with what is open, overdue and yours, and the next three.
+- **To Lessons Learned** starts a lesson from an item.
+- **New years:** a panel offers what last year left open and what is done every
+  year. Nothing comes over by itself, and past years are read-only.
+- Permissions `todos.view` (Overseer and up) and `todos.manage` (Assistant Admin
+  and up).
+
+### Changed
+- `docs/DEVELOPMENT.md` and the build summary describe the two app servers and
+  how they are deployed.
+
 ## [3.33.5] — 2026-12-30
 
 ### Fixed

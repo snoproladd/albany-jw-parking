@@ -62,4 +62,4 @@ jobs:
         run: |
           echo "Built \`$IMAGE:$TAG_SUFFIX-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Deploy on the server: \`/opt/albanyjwparking/deploy.sh $TAG_SUFFIX-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deploy from the desktop, in the Server folder: \`.\\Deploy-AlbanyJWParking.ps1 $TAG_SUFFIX-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"

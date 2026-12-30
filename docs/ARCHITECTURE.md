@@ -43,6 +43,7 @@ parking/
 │   ├── askSite.js             # "What would you like to do?": choosing pages, writing steps (3.33.0)
 │   ├── guideSections.js       # Reading docs/AI_HELPER_GUIDE.md by section (3.33.0)
 │   ├── noteDates.js           # Weekdays of dates in notes and texts (3.33.0)
+│   ├── todos.js               # To-Do List queries (3.34.0)
 │   ├── noteTimes.js           # Times in notes and texts, AM or PM (3.33.5)
 │   ├── noteAnalyzer.js        # Azure OpenAI pipeline for volunteer intake note analysis
 │   ├── smsInboundAnalyzer.js  # Azure OpenAI pipeline for freeform inbound SMS analysis
@@ -62,6 +63,7 @@ parking/
 ├── routes/
 │   ├── accountRoutes.js       # Login, My Account, password change
 │   ├── congregationRoutes.js  # /oversight/tools/congregations and its API (3.26.0)
+│   ├── todoRoutes.js          # To-Do List page and /api/todos (3.34.0)
 │   ├── askRoutes.js           # /api/ask and /api/ask/steps (3.33.0)
 │   ├── whatsNewRoutes.js      # /whats-new and the dashboard notice (3.28.0; texts in src/config/whatsNew.js)
 │   ├── detailsCheckRoutes.js  # /check-details, sent there by middleware/detailsCheck.js (3.27.0)

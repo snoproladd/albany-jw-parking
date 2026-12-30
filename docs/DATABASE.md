@@ -272,6 +272,14 @@ Schema highlights:
 - `lessons_learned_reports` — one row per convention year tracking the consolidated
   published PDF. Fields: `year PK`, `blob_name`, `share_url`, `published_by FK`,
   `published_at`. Upserted on each individual lesson publish and on batch-publish.
+- `oversight_todos` *(3.34.0, `oversight_todos.sql`)* — the To-Do List. Fields: `department_id FK`
+  (row-level security), `year`, `title`, `details`, `due_date DATE`, `repeat_yearly BIT`,
+  `assigned_to FK` (set null) and `assigned_name`, `done_at` / `done_by_name`, `lesson_id`
+  (the lesson it became), `carried_from` (last year's item, once each), `created_by` /
+  `created_by_name`. Names are stored because a convention admin outside the department
+  can't be looked up from inside it.
+- `oversight_todo_notes` *(3.34.0)* — running notes per item. Fields: `todo_id FK (ON DELETE CASCADE)`,
+  `department_id FK`, `note`, `created_by_name`, `created_at`.
 - `parking_counts` — volunteer tally records. Fields: `volunteer_id FK`, `location_task_id FK`,
   `convention_day_id FK`, `count INT`, `is_final BIT`, `is_manual BIT`, `sub_location_id INT
   NULL FK → location_sub_locations (ON DELETE SET NULL)`, `recorded_at DATETIME2 DEFAULT

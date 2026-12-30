@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.33.5 (December 2026).
+Based on site version 3.34.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -22,6 +22,7 @@ You are helping an **Assistant Admin of the Parking department** use the convent
 - **Delete a shift or location**: a shift takes its assignments, attendance and invitations with it, with no undo.
 - **Deactivate someone or remove them for the year**: explain what happens to their shifts. Deactivating clears their scheduled spots; Remove for the year on Recruits leaves them in place.
 - **Change someone's positions**: it applies on that person's next page load.
+- **Delete a to-do item**: its notes go with it, with no undo. Suggest marking it done instead.
 - **Revoke a magic link**: the printed QR code stops working for good.
 
 **Privacy**
@@ -106,6 +107,7 @@ permissions, which your department can change (see
 8. [Decently Sync](#8-decently-sync)
 9. [Administration](#9-administration)
    - [Convention Years](#convention-years-convention-admins)
+   - [To-Do List](#to-do-list-overseer-3340)
    - [Oversight Structure](#oversight-structure-admin)
    - [System Variables](#system-variables-assistant-admin)
    - [Congregations](#congregations-convention-admin-3260)
@@ -3071,6 +3073,38 @@ for the active year — **<year> Convention Parking/Documents for
 Distribution**. The Maps page reads from the same folder. Until the new
 year's folder has files, Maps keeps showing the last maps it synced.
 
+### To-Do List *(Overseer+, 3.34.0)*
+
+**Path:** Tools → Department → To-Do List
+
+What your department's oversight has to do this year. Everyone in oversight
+sees the same list. The dashboard shows how many items are open, overdue and
+yours, with the next three.
+
+- **Add something:** type it under **What needs to be done?** and press **Add**.
+  **Details…** also lets you set a due date, choose who is on it, and tick
+  **Do this every year**.
+- **Open an item** by clicking its title. There you can read its details, **Add
+  note** ("called, waiting to hear back"), **Edit** or **Delete** it.
+- **Done:** tick the box. Untick it on the **Done** tab to open it again.
+- **Mine** shows the open items you are on. What is due soonest comes first.
+- **To Lessons Learned** starts a new lesson with the item's text and notes
+  filled in. Nothing is saved until you press **Submit** there.
+
+Anyone who sees the list can add items and notes and mark things done. You can
+edit and delete your own items; changing someone else's needs
+`todos.manage` (Assistant Admin+). Deleting takes the item's notes with it and
+can't be undone, so mark finished items done instead.
+
+**At the start of a new year** the list is empty. A **From 2026** panel (named
+for the year) shows what was left open last year and what is done every year.
+**Bring into** adds one to this year's list as a new open item, without its old
+due date or person. Nothing comes over by itself. Past years can be read with
+the year picker but not changed.
+
+The site doesn't text or email anyone about the list. It is separate from the
+action items on the Notes Report, which belong to one volunteer's note.
+
 ### Oversight Structure *(Admin)*
 
 **Path:** Tools → Department → Layers of Oversight
@@ -3320,7 +3354,7 @@ always shows the real picture.
 | **Volunteer** | 1 Basic | Own schedule and account, schedules, maps, the Sign Library and Sign Map (view), blackouts. Everyone who finishes registering gets it |
 | **Desk** | 2 Lead | Volunteer, plus attendance check-in and creating volunteer accounts |
 | **Keyman** | 2 Lead | Volunteer, plus leading a shift (crew roles that need *Lead shifts*), volunteer info, attendance, contact directory, meet-up points, submitting lessons |
-| **Overseer** | 3 Oversight | Keyman, plus editing volunteers, notes, Timelines, the Scheduler, locations, signs and the Sign Map, campaigns, shift and capacity alerts |
+| **Overseer** | 3 Oversight | Keyman, plus editing volunteers, notes, Timelines, the Scheduler, locations, signs and the Sign Map, campaigns, shift and capacity alerts, the To-Do List |
 | **Assistant Admin** | 4 Admin | Overseer, plus publishing schedules, positions for people, archiving volunteers, Decently, System Variables |
 | **Admin** | 4 Admin | Assistant Admin, plus editing positions themselves and Schedule Analysis Rules; the department's admin |
 | **Sign Placement** | 2 Lead | Managing signs and publishing the sign map (`signs.manage`, `signs.publishMap`) |

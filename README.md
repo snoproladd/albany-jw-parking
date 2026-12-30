@@ -49,10 +49,11 @@ departments share the site, kept apart by SQL Server row-level security.
 | Capacity | Phone-first tally UI with heartbeat and offline persistence, edge-triggered threshold alerts, stacked-area capacity charts |
 | Rendezvous | Per-shift meeting points with GPS and photo, appended to shift alert SMS, public HMAC-gated detail pages |
 | Reporting | Conflict grid, slot fill rate, crew attendance, contact directory, garage capacity, lessons-learned PDF workflow |
+| To-do list | Shared list per department and year with due dates, owners and running notes; items carry into the next year by choice or become lessons learned |
 | Convention years | Dated prompt to start the next year, carry-forward of locations, shift structure and signs, read-only past-year views with one year picker (Scheduler, Timelines, reports and more), per-year SharePoint folder |
 | Recruitment | Yearly requests to serve per department with department and convention review, role standards per department and role, department sign-up links, recruitment campaigns, export/import history, and a dashboard notice of who is waiting on review or can't be exported yet |
 | Accounts | Sign in with Google beside passwords, set-password links instead of temporary passwords, a yearly check of everyone's details at their first sign-in, email changes confirmed by link, Standard (no password) accounts switchable convention-wide, per-department "Enhanced account to schedule" gate, finish-your-account links from invitations and the dashboard, once-a-year phone-sharing consent message |
-| Onboarding | Shepherd.js guided tours across 38 pages with per-user dismissal tracking, updated with every release; a What's New page and dashboard notice that show each person only the changes that concern them |
+| Onboarding | Shepherd.js guided tours across 39 pages with per-user dismissal tracking, updated with every release; a What's New page and dashboard notice that show each person only the changes that concern them |
 | Navigation | One catalogue of tools behind the header menu, the Tools page with its sidebar and a search that understands synonyms, word endings, misspellings and sound-alikes, and the site map, checked in CI against each page's address and permission |
 
 ### AI Features

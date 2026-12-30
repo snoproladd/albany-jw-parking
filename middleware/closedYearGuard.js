@@ -29,7 +29,7 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /**
  * @typedef {"year"|"day"|"session"|"shift"|"assignment"|"location"|"subLocation"
  *   |"capacityRule"|"rendezvous"|"alertSchedule"|"slot"|"blackout"|"batch"
- *   |"invitation"|"meeting"|"lesson"} RefKind
+ *   |"invitation"|"meeting"|"lesson"|"todo"} RefKind
  */
 
 /**
@@ -178,6 +178,12 @@ const RULES = [
       refs: (req) => [["year", b(req, "year")], ...each("lesson", b(req, "ids"))] },
     { methods: ["PUT", "DELETE", "PATCH", "POST"], path: /^\/api\/lessons-learned\/(\d+)(?:\/[a-z-]+(?:\/\d+)?)?$/,
       refs: (req, m) => [["lesson", m[1]], ["year", b(req, "year")]] },
+
+    // ── To-Do List (3.34.0); /carry adds to this year, so it isn't here ──
+    { methods: ["PUT", "DELETE"], path: /^\/api\/todos\/(\d+)$/,
+      refs: (req, m) => [["todo", m[1]]] },
+    { methods: ["POST"], path: /^\/api\/todos\/(\d+)\/(?:done|notes)$/,
+      refs: (req, m) => [["todo", m[1]]] },
 ];
 
 /**

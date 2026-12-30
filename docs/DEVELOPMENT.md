@@ -242,9 +242,17 @@ administrator.
 
 ## Deployment
 
-The app runs on the self-hosted server (`/opt/albanyjwparking` on the web VM)
-with Docker Compose: `app`, `valkey` and `caddy`. GitHub Actions only builds
-images; the server pulls and deploys.
+The app runs on two identical self-hosted servers, web-a and web-b
+(`/opt/albanyjwparking`, Docker Compose, the `app` service only). A front door
+shares visits between them and checks `/health`. SQL Server, file storage and
+Valkey are on a separate data server. GitHub Actions only builds images; the
+servers pull and deploy.
+
+Both copies run at once, and briefly run different versions during a deploy:
+- A migration must work with the version before it, and is run first.
+- Anything kept in memory (rate limits, caches) is per copy.
+- One copy at a time runs the background jobs (`lib/jobsLeader.js`).
+- A setting has to be changed on both servers.
 
 ### Pipeline summary (`main.yml`)
 
@@ -256,14 +264,22 @@ images; the server pulls and deploys.
 
 No Azure login and no repository secrets: it signs in with `GITHUB_TOKEN`.
 
-### Deploying on the server
+### Deploying
 
-`deploy/deploy.sh` is installed as `/opt/albanyjwparking/deploy.sh`. The app
+From the desktop, in the Server folder (home network or VPN):
+
+```powershell
+.\Deploy-AlbanyJWParking.ps1 test-<full commit SHA>
+```
+
+It runs `deploy.sh` on web-b, then web-a, and stops if one fails.
+
+`deploy/deploy.sh` is installed on both as `/opt/albanyjwparking/deploy.sh`. The app
 service in `compose.yaml` uses `image: ${APP_IMAGE}`, set in `.env`.
 
 ```bash
-/opt/albanyjwparking/deploy.sh test-<sha>   # or prod-<sha>
-/opt/albanyjwparking/deploy.sh --list       # history, for rollback
+sudo /opt/albanyjwparking/deploy.sh test-<sha>   # or prod-<sha>
+sudo /opt/albanyjwparking/deploy.sh --list       # history, for rollback
 ```
 
 It pulls the tag, recreates only `app`, waits up to 2 minutes for `/health`,

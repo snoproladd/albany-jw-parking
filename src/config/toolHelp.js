@@ -101,6 +101,11 @@ export const TOOL_HELP = Object.freeze({
     "day-staffing": { asks: ["which crew needs help today", "where to move people"], guide: [] },
     "garage-capacity": { asks: ["how full are the garages", "how many cars came", "how much parking is left"], guide: ["Garage Capacity"] },
     // Department
+    "todos": {
+        asks: ["add a to-do", "what do I still have to do", "what needs to be done", "remind me to do something", "assign a task to someone",
+            "make a checklist", "what is overdue", "what did we leave open last year"],
+        guide: ["To-Do List"],
+    },
     "department-settings": {
         asks: ["change our messages", "rename the department", "change who can fill a role", "change the welcome message"],
         guide: ["Department Settings", "Role standards"],

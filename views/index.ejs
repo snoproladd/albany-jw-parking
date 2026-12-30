@@ -381,6 +381,32 @@
             </div>
           </div>
 
+          <% } %>
+
+          <%# To-Do List (3.34.0, dashboardTodos.js) %>
+          <% if (can('todos.view')) { %>
+          <div class="row g-4">
+            <div class="col-12">
+              <section class="card shadow-sm db-insight-card" id="dbTodosCard" aria-labelledby="dbTodosTitle">
+                <header class="card-header">
+                  <div class="d-flex align-items-center justify-content-between gap-2">
+                    <h2 class="h5 mb-0" id="dbTodosTitle">
+                      <i class="fa-solid fa-list-check me-2 text-success" aria-hidden="true"></i>To-Do List
+                    </h2>
+                    <a href="/oversight/tools/todos" class="btn btn-sm btn-outline-secondary db-insight-open-btn">
+                      <i class="fa-solid fa-up-right-from-square me-1" aria-hidden="true"></i>Open
+                    </a>
+                  </div>
+                </header>
+                <div class="card-body db-insight-body" id="dbTodosBody">
+                  <p class="text-muted mb-0">Loading&hellip;</p>
+                </div>
+              </section>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (canViewOversightWidgets) { %>
           <%# Notes Report + Conflict Analysis row %>
           <div class="row g-4">
 
@@ -581,6 +607,7 @@
     <script src="/js/dashboardWhatsNew.js" defer></script>
     <% if (typeof ask !== 'undefined' && ask) { %><script type="module" src="/js/dashboardAsk.js"></script><% } %>
     <script type="module" src="/js/tours/dashboardTour.js"></script>
+    <% if (can('todos.view')) { %><script type="module" src="/js/dashboardTodos.js"></script><% } %>
     <% if (canViewOversightWidgets) { %>
     <script type="module" src="/js/dashboardOversight.js"></script>
     <script type="module" src="/js/dashboardAccounts.js"></script>

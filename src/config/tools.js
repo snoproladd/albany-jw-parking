@@ -173,6 +173,8 @@ export const TOOL_GROUPS = Object.freeze([
     {
         id: "department", label: "Department", icon: "fa-solid fa-building-flag", tone: "success",
         sections: [{ label: null, tools: [
+            tool("todos", "To-Do List", "fa-solid fa-list-check", `${T}/todos`, "todos.view",
+                "What oversight has to do this year, who is on it and when it's due. Keep notes on each item, and turn one into a lesson for next year."),
             tool("department-settings", "Department Settings", "fa-solid fa-building-flag", `${T}/department`, "department.manage",
                 "The department's name, description and icon, its messages, roles and standards, and its setup at a glance."),
             tool("crews", "Crews", "fa-solid fa-tags", `${T}/department#crews`, "department.manage",
