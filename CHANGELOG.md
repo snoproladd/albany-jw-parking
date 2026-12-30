@@ -25,6 +25,11 @@ deploying.** It only adds, so the version before it keeps working.
 - `docs/DEVELOPMENT.md` and the build summary describe the two app servers and
   how they are deployed.
 
+### Fixed
+- **Lessons Learned reports page:** the year list was blank, so a past year's
+  report couldn't be picked. It lists the years again, and sits in the page
+  header where it can be read.
+
 ## [3.33.5] — 2026-12-30
 
 ### Fixed

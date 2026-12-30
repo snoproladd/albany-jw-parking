@@ -901,13 +901,15 @@ export function lessonsLearnedRouter({ csrfProtection, logError, serverPort, gra
                 const years  = await getLessonsLearnedYears();
                 const year   = Number(req.query.year) || await getActiveYear();
                 const report = await getLessonsLearnedReport(year);
+                // A year without convention days yet still has to be listed.
+                const allYears = [...new Set([...years, year])].sort((a, b) => b - a);
                 return res.render('lessonsLearnedResources', {
                     csrfToken:  req.csrfToken(),
                     // "Generate report" follows its route (lessons.publish,
                     // Overseer and up; phase 3d-6, decided).
                     isAdmin:    res.locals.can('lessons.publish'),
                     year,
-                    years:      years.map((r) => r.year),
+                    years:      allYears,
                     report:     report || null,
                     nav:        res.locals.nav,
                 });

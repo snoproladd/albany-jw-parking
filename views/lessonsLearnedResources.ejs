@@ -8,6 +8,7 @@
     <link href="/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="/styles/fontawesome/css/all.css" />
     <link rel="stylesheet" type="text/css" href="/styles/styles.css" />
+    <link rel="stylesheet" href="/styles/yearPicker.css" />
     <link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/georama-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles/fonts.css" />
@@ -22,7 +23,7 @@
         <div class="col-12 col-lg-8">
 
           <%# Page header %>
-          <div class="d-flex align-items-center gap-3 mb-4 page-header-glass">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4 page-header-glass">
             <div>
               <h1 class="h3 mb-1">
                 <i class="fa-solid fa-lightbulb me-2"></i>Lessons Learned
@@ -31,21 +32,18 @@
                 Published convention-year reports, consolidated from all accepted lessons.
               </p>
             </div>
-          </div>
-
-          <%# Year picker %>
-          <% if (years.length > 1) { %>
-            <div class="d-flex align-items-center gap-2 mb-4">
-              <label class="form-label mb-0 fw-semibold small text-uppercase text-muted" for="yearPicker">Year</label>
-              <form method="GET" action="/lessons-learned" class="d-flex align-items-center gap-2">
-                <select id="yearPicker" name="year" class="form-select form-select-sm w-auto">
+            <%# Year picker (lessonsLearnedResources.js) %>
+            <% if (years.length > 1) { %>
+              <form method="GET" action="/lessons-learned" class="page-year-picker">
+                <label class="page-year-picker-label" for="yearPicker">Year</label>
+                <select id="yearPicker" name="year" class="form-select form-select-sm page-year-picker-select">
                   <% years.forEach(y => { %>
                     <option value="<%= y %>" <%= y === year ? 'selected' : '' %>><%= y %></option>
                   <% }) %>
                 </select>
               </form>
-            </div>
-          <% } %>
+            <% } %>
+          </div>
 
           <%# Report card %>
           <div class="card shadow-sm">
@@ -87,7 +85,7 @@
 
               <% } else { %>
                 <div class="text-muted py-3 text-center">
-                  <i class="fa-solid fa-file-circle-question fa-2x mb-2 d-block text-secondary"></i>
+                  <i class="fa-solid fa-file-circle-question fa-2x mb-2 d-block mx-auto text-secondary"></i>
                   No published report for <%= year %>.
                   <% if (!isAdmin) { %>
                     <br /><span class="small">Contact an administrator to generate one.</span>

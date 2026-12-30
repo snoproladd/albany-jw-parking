@@ -31,6 +31,12 @@ export const WHATS_NEW = Object.freeze([
                 for: ["todos.view"],
                 link: "/oversight/tools/todos",
             },
+            {
+                title: "Lessons Learned reports by year",
+                text: "The year list on the Lessons Learned page works again, so you can open a past year's report.",
+                for: ["lessons.viewAll"],
+                link: "/lessons-learned",
+            },
         ],
     },
     {
