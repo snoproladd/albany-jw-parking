@@ -3037,9 +3037,9 @@ yours, with the next three.
 - **To Lessons Learned** starts a new lesson with the item's text and notes
   filled in. Nothing is saved until you press **Submit** there.
 
-Anyone who sees the list can add items and notes and mark things done. You can
-edit and delete your own items; changing someone else's needs
-`todos.manage` (Assistant Admin+). Deleting takes the item's notes with it and
+Overseers and up can add items and notes, mark things done, and edit, assign or
+delete anyone's items (`todos.manage`). Someone given only `todos.view` can
+edit and delete just their own. Deleting takes the item's notes with it and
 can't be undone, so mark finished items done instead.
 
 **At the start of a new year** the list is empty. A **From 2026** panel (named

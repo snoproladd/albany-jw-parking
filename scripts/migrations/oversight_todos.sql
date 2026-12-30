@@ -7,9 +7,8 @@
 --    Both have row-level security (rls_department, filter + block).
 --
 -- 2. Permissions, for positions:
---      todos.view     to every position holding lessons.viewAll (Overseer and up)
---      todos.manage   to every position holding positions.assign (Assistant
---                     Admin and up), with todos.view
+--      todos.view and todos.manage   to every position holding
+--                     lessons.viewAll or positions.assign (Overseer and up)
 --    The last result lists who holds them: check it.
 --
 -- Names are kept beside the ids: a convention admin who isn't in the
@@ -138,6 +137,7 @@ INSERT INTO ' + @s + N'.position_permissions (position_id, department_id, permis
 SELECT DISTINCT pp.position_id, pp.department_id, m.to_key
 FROM   ' + @s + N'.position_permissions pp
 JOIN   (VALUES (N''lessons.viewAll'', N''todos.view''),
+               (N''lessons.viewAll'', N''todos.manage''),
                (N''positions.assign'', N''todos.view''),
                (N''positions.assign'', N''todos.manage'')) m(from_key, to_key)
        ON m.from_key = pp.permission_key COLLATE DATABASE_DEFAULT

@@ -18,8 +18,7 @@ deploying.** It only adds, so the version before it keeps working.
 - **To Lessons Learned** starts a lesson from an item.
 - **New years:** a panel offers what last year left open and what is done every
   year. Nothing comes over by itself, and past years are read-only.
-- Permissions `todos.view` (Overseer and up) and `todos.manage` (Assistant Admin
-  and up).
+- Permissions `todos.view` and `todos.manage` (both Overseer and up).
 
 ### Changed
 - `docs/DEVELOPMENT.md` and the build summary describe the two app servers and
