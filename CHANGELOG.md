@@ -21,6 +21,10 @@ Paste a list of recipients in the Campaign Center. No migration.
 ### Changed
 - `public/js/smartSearch.js` exports its spelling and sound helpers.
 
+### Fixed
+- **Campaign Center volunteer list:** clicking someone's name selected them and
+  unselected them again; only the rest of the row worked. The name works now.
+
 ## [3.34.0] — 2026-12-30
 
 The To-Do List. **Run `scripts/migrations/oversight_todos.sql` before

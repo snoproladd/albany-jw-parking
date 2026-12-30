@@ -416,6 +416,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const li = ev.target.closest(".mc-volunteer-item");
     if (!li || li.hidden) return;
     if (ev.target.classList.contains("mc-checkbox")) return;
+    // The name is the checkbox's label: without this, the browser then clicks
+    // the checkbox too, which undid the choice (3.35.0).
+    ev.preventDefault();
     const visible = getVisibleItems();
     handleItemClick(ev, li, visible.indexOf(li));
   });
