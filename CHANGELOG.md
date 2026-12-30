@@ -3,6 +3,13 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.33.4] — 2026-12-30
+
+### Changed
+- AI requests have a time limit: notes and texts 60 seconds, tried twice, and a
+  schedule analysis 3 minutes. Before, one could hang for half an hour.
+- The log shows how long each AI request took and its size, never its text.
+
 ## [3.33.3] — 2026-12-29
 
 ### Fixed
