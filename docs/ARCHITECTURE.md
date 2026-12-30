@@ -218,6 +218,8 @@ parking/
 │   │   ├── bugReport.js               # Bug report submission form
 │   │   ├── bugReports.js              # Bug reports list/management
 │   │   ├── campaignCenter.js          # Campaign messaging centre
+│   │   ├── recipientPaste.js          # Reading a pasted list and finding its people, no DOM (3.35.0)
+│   │   ├── recipientPasteModal.js     # Campaign Center's Paste a list window (3.35.0)
 │   │   ├── crewMatrix.js              # Crew assignment matrix
 │   │   ├── decentlyImport.js          # Decently data import
 │   │   ├── invitationTracker.js       # Campaign invitation tracker

@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.35.0",
+        date: "2026-12-30",
+        items: [
+            {
+                title: "Paste a list of recipients",
+                text: "In the Campaign Center, press Paste a list under Who gets it? and paste names, one on each line, such as a crew list copied from the Scheduler. You see who was found and choose where it isn't certain before anyone is added.",
+                for: ["campaigns.send"],
+                link: "/oversight/tools/campaigns",
+            },
+        ],
+    },
+    {
         version: "3.34.0",
         date: "2026-12-30",
         items: [

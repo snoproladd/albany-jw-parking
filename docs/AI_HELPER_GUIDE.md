@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.34.0 (December 2026).
+Based on site version 3.35.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -1018,6 +1018,23 @@ volunteers by email and text. A campaign is sent in five steps, top to bottom:
    The reply comes from the snapshot taken when the year was closed (their
    latest reply to a recruitment campaign, or to any campaign that asked
    for a reply if none was flagged).
+
+   **Paste a list** *(3.35.0)* adds people from a list instead: paste them,
+   one on each line, and press **Check names**. It reads the Scheduler's
+   **Copy Crew List** and **Copy names**, "Last, First", and lines with a
+   phone number or email. Nobody is added until you press **Add**:
+   - **Choose one** — more than one person has the name, only a similar name
+     was found, or the name and phone belong to different people. Pick the
+     person, look for someone else, or skip the line.
+   - **Not found** — nobody on this page fits. Look them up by hand, or leave
+     them out. They may not have finished registering, or may not be in the
+     department.
+   - **Found** — certain matches, ticked. Untick anyone who shouldn't get it.
+
+   **Copy the lines left out** copies the rest, to follow up on. The people
+   are added to anyone already selected, even if the filters hide them. The
+   button isn't shown for a Reminder, which goes to the people who haven't
+   answered.
 4. **Message** — subject and body with a live preview and the number of
    SMS segments. Merge fields: `{{firstName}}`, `{{lastName}}`, and
    `{{rsvpLink}}` (the person's own answer link; required when a reply is

@@ -121,7 +121,7 @@ function useful(text) {
  * @param {string} word
  * @returns {string}
  */
-function sound(word) {
+export function sound(word) {
     const s = word
         .replace(/sch|sc(?![eiy])/g, "sk").replace(/ph/g, "f")
         .replace(/igh/g, "i").replace(/gh/g, "").replace(/gn/g, "n")
@@ -138,7 +138,7 @@ function sound(word) {
  * @param {string} b
  * @returns {number}
  */
-function lettersApart(a, b) {
+export function lettersApart(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
     for (let i = 1; i <= a.length; i++) {

@@ -87,7 +87,10 @@ function buildCampaignTour() {
     steps.push({
         id: 'mc-send-list',
         title: '3. Who gets it?',
-        text: 'Everyone selected, as chips. Remove someone with the × on their chip, or <strong>Clear all</strong>.',
+        text: 'Everyone selected, as chips. Remove someone with the × on their chip, or <strong>Clear all</strong>.' +
+            (document.getElementById('mcPasteListBtn')?.offsetParent
+                ? ' <strong>Paste a list</strong> adds people from names you copied, such as the Scheduler\'s <strong>Copy Crew List</strong>: one person on each line. You see who was found, and choose where it isn\'t certain, before anyone is added.'
+                : ''),
         attachTo: { element: '#mcSendListCard', on: 'bottom' },
         buttons: null,
     });

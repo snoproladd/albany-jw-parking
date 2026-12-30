@@ -523,16 +523,24 @@
                     <h2 class="mc-step-title mb-0" id="mcStepWhoTitle"><span class="mc-step-num" aria-hidden="true">3</span>Who gets it?
                         <span class="badge bg-primary ms-2" id="mcSendListCount">0</span>
                     </h2>
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0" id="mcClearSendList">
-                        Clear all
-                    </button>
+                    <div class="mc-who-actions">
+                        <%# Paste a list (3.35.0): recipientPasteModal.js. Not for a
+                            Reminder, which goes to the people who haven't answered. %>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="mcPasteListBtn">
+                            <i class="fa-solid fa-paste me-1" aria-hidden="true"></i>Paste a list
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm text-danger p-0" id="mcClearSendList">
+                            Clear all
+                        </button>
+                    </div>
                 </div>
                 <div class="mc-chip-area" id="mcChipArea">
                     <span class="mc-empty-hint" id="mcEmptyHint">
                         <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>
-                        Select volunteers from the list to add them here.
+                        Select volunteers from the list, or paste a list, to add them here.
                     </span>
                 </div>
+                <p class="small mt-2 mb-0 d-none" id="mcPasteNote" role="status"></p>
                 <p class="text-muted small mt-2 mb-0" id="mcWhoNote"></p>
             </section>
 
@@ -795,10 +803,46 @@
         </div>
     </div>
 
+    <%# ── Paste a list (3.35.0): paste, check, choose, add ───────────────────── %>
+    <div class="modal fade" id="mcPasteModal" tabindex="-1" aria-hidden="true" aria-labelledby="mcPasteTitle">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h2 class="modal-title h6" id="mcPasteTitle">Paste a list</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="mcPasteStep">
+                        <label class="form-label" for="mcPasteText">One person on each line</label>
+                        <textarea class="form-control" id="mcPasteText" rows="10" maxlength="60000"
+                            spellcheck="false" autocomplete="off" aria-describedby="mcPasteHelp"></textarea>
+                        <p class="form-text mb-0" id="mcPasteHelp">
+                            Works with the Scheduler's <strong>Copy Crew List</strong> and <strong>Copy names</strong>,
+                            and with "Last, First". A phone number or email on the line helps tell people apart.
+                            You'll see who was found before anyone is added.
+                        </p>
+                    </div>
+                    <div id="mcPasteReview" class="d-none">
+                        <p class="mb-3" id="mcPasteSummary" tabindex="-1"></p>
+                        <div id="mcPasteResults"></div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <span class="small text-muted me-auto" id="mcPasteHint" role="status"></span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="mcPasteCancelBtn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary btn-sm d-none" id="mcPasteBackBtn">Back</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="mcPasteCheckBtn" disabled>Check names</button>
+                    <button type="button" class="btn btn-primary btn-sm d-none" id="mcPasteAddBtn" disabled>Add</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <%- include('../partials/footer') %>
 
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <script src="/js/campaignCenter.js" defer></script>
+    <script type="module" src="/js/recipientPasteModal.js"></script>
     <script type="module" src="/js/tours/campaignTour.js"></script>
 
 </body>

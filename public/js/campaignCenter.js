@@ -11,7 +11,8 @@
  *       or Announcement (PURPOSES), with the campaign name, campaign or
  *       parent picker, and answer settings each one needs.
  *    2. Event (invitable shifts, day → shift), or the picked campaign's.
- *    3. Who gets it (the send list chips).
+ *    3. Who gets it (the send list chips). Paste a list (3.35.0) is
+ *       recipientPasteModal.js, which hands over ids with "mc:add-people".
  *    4. Message: template dropdown and manager, channels, merge fields
  *       (event fields only with an event), text length and segments.
  *    5. Review: the first recipient's filled-in message (POST
@@ -92,6 +93,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Step 3 — recipients
   const whoNote = document.getElementById("mcWhoNote");
+  const pasteListBtn = document.getElementById("mcPasteListBtn");
+  const pasteNote = document.getElementById("mcPasteNote");
 
   // Step 4 — templates and message
   const templateSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById("mcTemplateSelect"));
@@ -507,10 +510,41 @@ function updateChipAreaVisibility() {
   });
 
   clearSendListBtn?.addEventListener("click", () => {
+    pasteNote?.classList.add("d-none");
     getAllItems().forEach((li) => setItemSelected(li, false));
     lastClickedIndex = -1;
     updateSelectionCount();
     updateSendButton();
+  });
+
+  // Paste a list (3.35.0): add the people chosen in its window to whoever is
+  // selected already, whether or not the filters show them.
+  root.addEventListener("mc:add-people", (ev) => {
+    const { ids, leftOut } = /** @type {CustomEvent<{ ids: number[], leftOut: number }>} */ (ev).detail;
+    const items = new Map(getAllItems().map((li) => [Number(li.dataset.id), li]));
+    let added = 0;
+    let already = 0;
+    ids.forEach((id) => {
+      const li = items.get(id);
+      if (!li) return;
+      if (selectedIds.has(id)) {
+        already++;
+      } else {
+        setItemSelected(li, true);
+        added++;
+      }
+    });
+    lastClickedIndex = -1;
+    updateSelectionCount();
+    updateSendButton();
+    if (pasteNote) {
+      pasteNote.textContent = "From your list: " + [
+        `${added} added`,
+        already ? `${already} already selected` : "",
+        leftOut ? `${leftOut} left out` : "",
+      ].filter(Boolean).join(", ") + ".";
+      pasteNote.classList.remove("d-none");
+    }
   });
 
   // =========================================================
@@ -759,6 +793,9 @@ function updateChipAreaVisibility() {
     draftFromWrap?.classList.toggle("d-none", cfg.mode !== "new");
     existingBatchWrap?.classList.toggle("d-none", cfg.picker !== "existing");
     parentBatchWrap?.classList.toggle("d-none", cfg.picker !== "parent");
+    // A Reminder goes to the people who haven't answered (3.35.0).
+    pasteListBtn?.classList.toggle("d-none", next === "remind");
+    if (changed) pasteNote?.classList.add("d-none");
 
     if (changed && responseNeededChk) responseNeededChk.checked = cfg.responseDefault;
     syncRecruitmentState();

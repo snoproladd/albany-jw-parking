@@ -3,6 +3,24 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.35.0] — 2026-12-30
+
+Paste a list of recipients in the Campaign Center. No migration.
+
+### Added
+- **Paste a list** (Campaign Center, step 3): paste people, one on each line, and
+  see who was found before anyone is added. Reads the Scheduler's Copy Crew List
+  and Copy names, "Last, First", and lines with a phone or an email. Only a
+  certain match is ticked. Two people with one name, a similar name, or a name
+  and phone that don't belong together are left for you to choose. Not shown for
+  a Reminder. `public/js/recipientPaste.js` (reading and matching),
+  `public/js/recipientPasteModal.js` (the window).
+- `scripts/testRecipientPaste.js` checks the reading and matching; it needs no
+  database.
+
+### Changed
+- `public/js/smartSearch.js` exports its spelling and sound helpers.
+
 ## [3.34.0] — 2026-12-30
 
 The To-Do List. **Run `scripts/migrations/oversight_todos.sql` before

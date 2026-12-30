@@ -75,7 +75,7 @@ export const TOOL_HELP = Object.freeze({
     // Messages
     "campaigns": {
         asks: ["send an email to everyone", "text everyone", "text all volunteers", "invite volunteers", "ask who can come",
-            "start recruiting", "announce something", "message a group"],
+            "start recruiting", "announce something", "message a group", "paste a list of names", "message a crew list"],
         guide: ["Campaign Center", "Answering invitations"],
     },
     "invitation-tracker": { asks: ["who hasn't replied", "who said yes", "who said no", "send a reminder to people who haven't answered"], guide: ["Invitation Tracker", "Answering invitations"] },
