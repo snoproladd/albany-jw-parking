@@ -23,6 +23,7 @@ import { initSchedulerState, restoreSchedulerState } from "./schedulerState.js";
 import { startFixLanding } from "./schedulerFix.js";
 import { initSchedulerNav } from "./schedulerNav.js";
 import { initSelection } from "./schedulerSelection.js";
+import { initFilterPanel, refreshFilterCount } from "./schedulerFilters.js";
 
 // ─────────────────────────────────────────────
 //  Attendance poller
@@ -139,6 +140,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDomEvents();
   initSchedulerState();
   initSchedulerNav();
+  initFilterPanel();
   await initDomActions();
   // Multi-select (3.13.0): after the pool exists.
   initSelection();
@@ -146,4 +148,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   // tab's saved day and today's.
   if (startFixLanding()) return;
   if (!restoreSchedulerState()) _autoSelectTodayIfInConvention();
+  refreshFilterCount();
 });

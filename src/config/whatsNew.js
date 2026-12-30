@@ -31,6 +31,12 @@ export const WHATS_NEW = Object.freeze([
                 for: ["campaigns.send"],
                 link: "/oversight/tools/scheduler",
             },
+            {
+                title: "More room for names in the Scheduler",
+                text: "Click Filters and sort above the volunteer pool to hide the filters or bring them back. A badge says how many are on. On a small screen the whole sidebar now scrolls, so the names are no longer squeezed.",
+                for: ["scheduler.use"],
+                link: "/oversight/tools/scheduler",
+            },
         ],
     },
     {

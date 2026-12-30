@@ -14,6 +14,13 @@ Message people straight from the Scheduler. No migration.
   Scheduler. Shown to people who can send campaigns, and not on a past year.
 - Campaign Center reads the people from the end of the address (`#people=`),
   which the browser doesn't send to the server, then removes it.
+- **Filters and sort** in the Scheduler's sidebar can be hidden to leave more room
+  for the names. The button says how many filters are on, and the choice is
+  remembered in that browser (`public/js/schedulerFilters.js`).
+
+### Fixed
+- **Scheduler sidebar on a short window:** the list of names was squeezed to a few
+  rows. It now keeps about ten, and the whole sidebar scrolls.
 
 ## [3.35.0] — 2026-12-30
 

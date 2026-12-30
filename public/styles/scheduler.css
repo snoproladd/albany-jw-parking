@@ -105,8 +105,33 @@
    Volunteer pool
 ───────────────────────────────────────────── */
 
+/* Shows and hides the filters (3.36.0, schedulerFilters.js). */
+.sched-filters-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.15rem 0;
+    border: 0;
+    background: none;
+    color: var(--bs-body-color);
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.sched-filters-toggle .fa-chevron-down {
+    margin-left: auto;
+    transition: transform 0.15s;
+}
+
+.sched-filters-toggle[aria-expanded="false"] .fa-chevron-down {
+    transform: rotate(-90deg);
+}
+
+/* Takes the space left over, but never less than about ten rows of names: on a
+   short window the whole sidebar scrolls instead (3.36.0). */
 .scheduler-pool {
-    flex: 1 1 0;
+    flex: 1 0 18rem;
     overflow-y: auto;
     padding: 0.4rem 0.75rem 0.75rem;
     display: grid;

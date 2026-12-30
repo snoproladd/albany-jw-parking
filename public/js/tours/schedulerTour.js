@@ -63,8 +63,8 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-filters",
     title: "Filter the pool",
-    text: "Filter volunteers by position, crew (or <strong>No crew</strong>), or how many times they've already been used today. Sorting by <strong>Usage (least first)</strong> is handy for spreading the load evenly.",
-    attachTo: { element: "#vol-department-filter", on: "right" },
+    text: "Filter volunteers by position, crew (or <strong>No crew</strong>), or how many times they've already been used today. Sorting by <strong>Usage (least first)</strong> is handy for spreading the load evenly. Click <strong>Filters and sort</strong> to hide or show them; a badge says how many filters are on.",
+    attachTo: { element: "#volFiltersToggle", on: "right" },
     buttons: null,
   });
 

@@ -1479,6 +1479,10 @@ color-coding renders correctly.
    - Filter by **Gender** to narrow to Male or Female volunteers.
    - **Sort** by last name, **Responsibility** (highest position first) or
      crew (crew order). Filters and the day are remembered per browser tab.
+   - Click **Filters and sort** *(3.36.0)* to hide the filters and leave more
+     room for the names, or to bring them back. They keep working while hidden,
+     and a badge on the button says how many are on. On a short window the
+     whole sidebar scrolls, and the names keep a scroll bar of their own.
    - Pills of people in a position above Volunteer carry a small position badge
      showing their highest operational position (hover it to see every position
      they hold).

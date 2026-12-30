@@ -110,6 +110,14 @@
             placeholder="Search by name…"
             autocomplete="off"
           />
+          <%# Filters and sort, which can be hidden (3.36.0, /js/schedulerFilters.js) %>
+          <button type="button" class="sched-filters-toggle" id="volFiltersToggle"
+                  aria-expanded="true" aria-controls="volFilters">
+            <i class="fa-solid fa-filter" aria-hidden="true"></i>Filters and sort
+            <span class="badge text-bg-primary d-none" id="volFiltersCount"></span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div id="volFilters" class="d-flex flex-column gap-2">
           <select id="vol-rank-filter" aria-label="Filter by position" data-action="filter" class="form-select form-select-sm">
             <option value="">Everyone</option>
             <% (locals.positionOptions || []).forEach(function (p) { %>
@@ -142,6 +150,7 @@
             <option value="department">Sort: Department</option>
             <option value="usage">Sort: Usage (least first)</option>
           </select>
+          </div>
         </div>
       </div>
 

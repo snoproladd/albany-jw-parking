@@ -253,6 +253,7 @@ parking/
 │   │   ├── scheduler.js               # Core scheduler grid + state
 │   │   ├── schedulerConflicts.js      # Volunteer conflict detection
 │   │   ├── schedulerChains.js         # Back-to-back / long-stretch badges, drop note, banner count (3.12.0)
+│   │   ├── schedulerFilters.js        # Shows / hides the pool's filters and sort (3.36.0)
 │   │   ├── schedulerSelection.js      # Multi-select: picking, group drag, selection menu, batch undo (3.13.0)
 │   │   ├── dashboardAccounts.js       # Home page "Accounts to upgrade" card (3.14.0)
 │   │   ├── conventionAccounts.js      # System Variables "Accounts" switch (3.14.0)
