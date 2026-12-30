@@ -48,6 +48,8 @@ import {
     timelinesShiftHref,
     crewRolesHref,
     crewAssignmentsHref,
+    canMessagePeople,
+    messagePeopleHref,
     sendSchedule,
     showToast,
 } from './schedulerNav.js';
@@ -765,6 +767,16 @@ function _showShiftBlockMenu(block, x, y) {
                     'info',
                 ))
                 .catch(() => {});
+        }));
+    }
+    // The same people in Campaign Center (3.36.0); someone in two seats once.
+    const seatedIds = [...new Set(
+        [...block.querySelectorAll('.scheduler-dropzone .name-pill')].map((p) => Number(p.dataset.id)).filter(Boolean),
+    )];
+    if (seatedIds.length && canMessagePeople()) {
+        links.push(_item('fa-solid fa-envelope-open-text', `Message this crew (${seatedIds.length})…`, [], () => {
+            _dismissMenu();
+            openInNewTab(messagePeopleHref(seatedIds));
         }));
     }
     if (links.length) {

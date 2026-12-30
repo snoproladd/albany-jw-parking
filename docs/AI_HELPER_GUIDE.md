@@ -1,6 +1,6 @@
 # Albany Parking Volunteer Site: AI Helper Guide
 
-Based on site version 3.35.0 (December 2026).
+Based on site version 3.36.0 (December 2026).
 
 **If you're the person using this:** give this whole file to your AI (attach it to a chat, or add it to a Project, custom GPT, Gem or notebook so it stays loaded), then ask questions in plain words. Never give the AI volunteers' personal details; see "Privacy" below.
 
@@ -1035,6 +1035,10 @@ volunteers by email and text. A campaign is sent in five steps, top to bottom:
    are added to anyone already selected, even if the filters hide them. The
    button isn't shown for a Reminder, which goes to the people who haven't
    answered.
+
+   From the Scheduler there is nothing to copy: **Message these people** or
+   **Message this crew** *(3.36.0)* in its right-click menus opens this page
+   on Announcement with them selected.
 4. **Message** — subject and body with a live preview and the number of
    SMS segments. Merge fields: `{{firstName}}`, `{{lastName}}`, and
    `{{rsvpLink}}` (the person's own answer link; required when a reply is
@@ -1638,6 +1642,9 @@ below). Right-clicking a **shift block** (not on a name) opens a shift menu:
   one line per person with their role, name and phone number (e.g.
   "K — Sam Smith — 518-555-0142"), leads first — ready to paste into a
   group text, an email to the lead or a sign-in sheet.
+- **Message this crew (N)…** *(3.36.0; needs `campaigns.send`)* — opens
+  Campaign Center in a new tab with everyone placed on this location already
+  selected. See "Message these people" under picking several people.
 
 The rendezvous data is preloaded when you select a convention day, so the menu
 knows instantly whether an RV exists.
@@ -1768,9 +1775,16 @@ them a link from the home page's **Accounts to upgrade** card.
     rest of the group (an overlap answer of Place Anyway applies only where the
     next person's overlap is allowed too).
 - **Right-click a picked name** for the group's menu: **Return all to pool**
-  (placed names), **Highlight on Grid**, **Copy names**, **Text / Email their
+  (placed names), **Highlight on Grid**, **Copy names**, **Message these
+  people…** *(3.36.0; needs `campaigns.send`)*, **Text / Email their
   schedules…** (one confirm; people without a phone / email are left out),
   **Add to crew…** (pool names; needs `crews.assign`), **Clear selection**.
+  - **Message these people** opens Campaign Center in a new tab, on
+    **Announcement**, with them already selected in step 3. Write the message,
+    review it and send it there; nothing is sent from the Scheduler. A line
+    under the names says how many were added, and how many aren't on Campaign
+    Center's list. To ask for an answer, such as for a meeting, switch to
+    **New invitation**; the people stay selected. Not offered on a past year.
 - **Undo** takes back a whole group action in one step, and **Redo** puts it
   back; several group actions undo one after another.
 

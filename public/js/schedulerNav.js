@@ -75,6 +75,28 @@ export function crewAssignmentsHref(crewId) {
 }
 
 /**
+ * Whether to offer "Message these people" (3.36.0): someone who can send
+ * campaigns, and not on a closed year, since campaigns belong to this one.
+ *
+ * @returns {boolean}
+ */
+export function canMessagePeople() {
+  return can("campaigns.send") && document.body.dataset.readOnly !== "true";
+}
+
+/**
+ * Campaign Center with these people selected (3.36.0, campaignCenter.js
+ * "#people="). They are after the #, so they aren't sent to the server or
+ * logged; the page takes them out of the address once it has read them.
+ *
+ * @param {number[]} volunteerIds
+ * @returns {string}
+ */
+export function messagePeopleHref(volunteerIds) {
+  return `/oversight/tools/campaigns#people=${volunteerIds.join(",")}`;
+}
+
+/**
  * Show a short message at the bottom of the screen for a few seconds.
  *
  * @param {string} text

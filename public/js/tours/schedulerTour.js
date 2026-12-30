@@ -147,7 +147,7 @@ function buildSchedulerTour() {
   steps.push({
     id: "sc-multi-select",
     title: "Several people at once",
-    text: "<strong>Ctrl+click</strong> (Cmd on a Mac) names to pick several people, <strong>Shift+click</strong> for a range, or turn on <strong>Select</strong> here and click names. Drag any one of them and the whole group goes: they fill the empty seats of that role first (you choose who takes lead or assistant seats when there are more people than seats), then the location's other seats. Each person still gets the usual checks, with <strong>Do the same for the next…</strong> to answer once. Right-click a picked name to return them all to the pool, highlight them, copy their names, send their schedules or add them to a crew. <strong>Undo</strong> takes back the whole group in one step.",
+    text: "<strong>Ctrl+click</strong> (Cmd on a Mac) names to pick several people, <strong>Shift+click</strong> for a range, or turn on <strong>Select</strong> here and click names. Drag any one of them and the whole group goes: they fill the empty seats of that role first (you choose who takes lead or assistant seats when there are more people than seats), then the location's other seats. Each person still gets the usual checks, with <strong>Do the same for the next…</strong> to answer once. Right-click a picked name to return them all to the pool, highlight them, copy their names, write to them in Campaign Center (<strong>Message these people</strong>, if you can send campaigns), send their schedules or add them to a crew. <strong>Undo</strong> takes back the whole group in one step.",
     attachTo: { element: "#schedSelectBar", on: "right" },
     buttons: null,
   });

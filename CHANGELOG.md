@@ -3,6 +3,18 @@
 All notable changes to this project will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [3.36.0] — 2026-12-30
+
+Message people straight from the Scheduler. No migration.
+
+### Added
+- **Message these people…** in the Scheduler's menu for several picked names, and
+  **Message this crew…** in a location's menu. Either opens Campaign Center in a
+  new tab, on Announcement, with those people selected. Nothing is sent from the
+  Scheduler. Shown to people who can send campaigns, and not on a past year.
+- Campaign Center reads the people from the end of the address (`#people=`),
+  which the browser doesn't send to the server, then removes it.
+
 ## [3.35.0] — 2026-12-30
 
 Paste a list of recipients in the Campaign Center. No migration.

@@ -22,6 +22,18 @@
 /** @type {ReadonlyArray<WhatsNewRelease>} */
 export const WHATS_NEW = Object.freeze([
     {
+        version: "3.36.0",
+        date: "2026-12-30",
+        items: [
+            {
+                title: "Message people from the Scheduler",
+                text: "Pick several names in the Scheduler, right-click one and choose Message these people, or right-click a location and choose Message this crew. Campaign Center opens on Announcement with them already selected. Nothing is sent until you write the message and press Send there.",
+                for: ["campaigns.send"],
+                link: "/oversight/tools/scheduler",
+            },
+        ],
+    },
+    {
         version: "3.35.0",
         date: "2026-12-30",
         items: [

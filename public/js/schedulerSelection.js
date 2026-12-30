@@ -23,7 +23,7 @@
  *   - Each person goes through the usual checks (crew, role, overlap) in
  *     turn; each box offers "Do the same for the next N".
  *   - Right-click a selected name for: Return all to pool, Highlight on
- *     grid, Copy names, Text / Email their schedules, Add to crew.
+ *     grid, Copy names, Message these people, Text / Email their schedules, Add to crew.
  *   - Every group action is one undo step (schedulerHistory.js batches).
  */
 
@@ -32,7 +32,7 @@ import { beginBatch, endBatch } from "./schedulerHistory.js";
 import { placeOnSeat, unplacePill, noteCrewAdded } from "./schedulerDomActions.js";
 import { roleOfDz, pillFirstLast } from "./schedulerRoles.js";
 import { getCrews } from "./schedulerCrews.js";
-import { showToast, can } from "./schedulerNav.js";
+import { showToast, can, canMessagePeople, messagePeopleHref, openInNewTab } from "./schedulerNav.js";
 import { highlightVolunteer } from "./schedulerChains.js";
 
 // ─────────────────────────────────────────────
@@ -733,6 +733,9 @@ export function selectionMenu(pill) {
     }
     items.push({ icon: "fa-solid fa-eye", label: "Highlight on Grid", action: _highlightGroup });
     items.push({ icon: "fa-regular fa-copy", label: `Copy names (${n})`, action: () => { _copyNames(); } });
+    if (canMessagePeople()) {
+        items.push({ icon: "fa-solid fa-envelope-open-text", label: `Message these people (${n})…`, action: () => { openInNewTab(messagePeopleHref(_people().map((p) => p.id))); } });
+    }
     if (can("schedules.sendToVolunteer")) {
         items.push({ icon: "fa-solid fa-comment-sms", label: "Text their schedules…", action: () => { _sendSchedules("sms"); } });
         items.push({ icon: "fa-solid fa-envelope", label: "Email their schedules…", action: () => { _sendSchedules("email"); } });

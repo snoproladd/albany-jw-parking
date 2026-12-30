@@ -43,7 +43,7 @@ departments share the site, kept apart by SQL Server row-level security.
 |---|---|
 | Scheduling | Drag-and-drop grid, auto-routing drops, conflict detection, back-to-back and long-stretch callouts, multi-select group moves, undo/redo, persisted column layout, PDF publish |
 | Availability | Interactive SVG blackout timeline with session-boundary snapping |
-| Messaging | Twilio SMS campaigns, recipients pasted as a list of names with every uncertain match confirmed, T-15 shift alerts (shifts starting close together share one text), end-of-shift hand-off texts, who works with / before / after you on schedules (phone sharing set by each volunteer), customizable message wording per department and crew, inbound reply routing, email via SMTP |
+| Messaging | Twilio SMS campaigns, recipients pasted as a list of names with every uncertain match confirmed or picked straight from the Scheduler, T-15 shift alerts (shifts starting close together share one text), end-of-shift hand-off texts, who works with / before / after you on schedules (phone sharing set by each volunteer), customizable message wording per department and crew, inbound reply routing, email via SMTP |
 | Attendance | Check-in kiosk, SMS reply codes, attendance reporting |
 | Signage | Sign template library and builder, Google Maps placement, traffic arrows, Street View camera persistence, printable WYSIWYG field maps |
 | Capacity | Phone-first tally UI with heartbeat and offline persistence, edge-triggered threshold alerts, stacked-area capacity charts |

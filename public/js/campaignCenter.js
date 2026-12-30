@@ -520,17 +520,25 @@ function updateChipAreaVisibility() {
     updateSendButton();
   });
 
-  // Paste a list (3.35.0): add the people chosen in its window to whoever is
-  // selected already, whether or not the filters show them.
-  root.addEventListener("mc:add-people", (ev) => {
-    const { ids, leftOut } = /** @type {CustomEvent<{ ids: number[], leftOut: number }>} */ (ev).detail;
+  /**
+   * Add people to whoever is selected already, whether or not the filters
+   * show them, and say what happened under the names.
+   *
+   * @param {number[]} ids
+   * @param {string} from  Where they come from, e.g. "From your list".
+   * @param {number} [leftOut]  Lines of a pasted list nobody was chosen for.
+   * @returns {void}
+   */
+  function addPeople(ids, from, leftOut = 0) {
     const items = new Map(getAllItems().map((li) => [Number(li.dataset.id), li]));
     let added = 0;
     let already = 0;
+    let notListed = 0;
     ids.forEach((id) => {
       const li = items.get(id);
-      if (!li) return;
-      if (selectedIds.has(id)) {
+      if (!li) {
+        notListed++;
+      } else if (selectedIds.has(id)) {
         already++;
       } else {
         setItemSelected(li, true);
@@ -541,14 +549,36 @@ function updateChipAreaVisibility() {
     updateSelectionCount();
     updateSendButton();
     if (pasteNote) {
-      pasteNote.textContent = "From your list: " + [
+      pasteNote.textContent = `${from}: ` + [
         `${added} added`,
         already ? `${already} already selected` : "",
         leftOut ? `${leftOut} left out` : "",
+        notListed ? `${notListed} not on this page's list` : "",
       ].filter(Boolean).join(", ") + ".";
       pasteNote.classList.remove("d-none");
     }
+  }
+
+  // Paste a list (3.35.0): the people chosen in its window.
+  root.addEventListener("mc:add-people", (ev) => {
+    const { ids, leftOut } = /** @type {CustomEvent<{ ids: number[], leftOut: number }>} */ (ev).detail;
+    addPeople(ids, "From your list", leftOut);
   });
+
+  /**
+   * The people the Scheduler's "Message these people" sent along (3.36.0,
+   * "#people=12,45"), taken out of the address so a bookmark or a shared link
+   * doesn't carry them.
+   *
+   * @returns {number[]}
+   */
+  function takePeopleFromAddress() {
+    const { hash, pathname, search } = window.location;
+    if (!hash.startsWith("#people=")) return [];
+    window.history.replaceState(null, "", pathname + search);
+    const ids = hash.slice("#people=".length).split(",").filter((id) => /^\d+$/.test(id)).map(Number);
+    return [...new Set(ids)].filter((id) => id > 0);
+  }
 
   // =========================================================
   // Confirmation modal helper
@@ -2340,13 +2370,19 @@ function updateChipAreaVisibility() {
 
   // Opened from the tracker (?batchId=): "Remind pending" opens a Reminder
   // with that campaign's pending people selected; "Add people" opens Add
-  // people. Otherwise start on New invitation.
+  // people. The Scheduler's "Message these people" (3.36.0) opens an
+  // Announcement with them selected: a message about a shift asks for no
+  // answer. Otherwise start on New invitation.
+  const fromScheduler = takePeopleFromAddress();
   const preselectedOpt = preselectedBatch
     ? existingBatchSelect?.querySelector(`option[value="${preselectedBatch.id}"]`)
     : null;
   if (preselectedOpt && existingBatchSelect) {
     existingBatchSelect.value = String(preselectedBatch.id);
     setPurpose(selectPending ? "remind" : "add");
+  } else if (fromScheduler.length) {
+    setPurpose("announce");
+    addPeople(fromScheduler, "From the Scheduler");
   } else {
     setPurpose("invite");
     // Opened with ?draftFrom= (the tracker's "Use as new draft", 3.2.0).
