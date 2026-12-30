@@ -15,7 +15,8 @@ deploying.** It only adds, so the version before it keeps working.
   `routes/todoRoutes.js`, `lib/todos.js`, tables `oversight_todos` and
   `oversight_todo_notes` under row-level security.
 - **Dashboard card** with what is open, overdue and yours, and the next three.
-- **To Lessons Learned** starts a lesson from an item.
+- **To Lessons Learned** starts a lesson from an item. The item stays on the
+  list until it is marked done, and the lesson form says so.
 - **New years:** a panel offers what last year left open and what is done every
   year. Nothing comes over by itself, and past years are read-only.
 - Permissions `todos.view` and `todos.manage` (both Overseer and up).

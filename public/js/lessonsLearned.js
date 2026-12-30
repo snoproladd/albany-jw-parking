@@ -946,6 +946,9 @@
         if (!todo || !meta.activeYear) return;
         openNewModal();
         fromTodo = todo.id;
+        // Submitting copies the item; it doesn't finish it.
+        document.getElementById('ll-new-from-todo').classList.toggle('d-none',
+            todo.year !== meta.activeYear || Boolean(todo.doneAt));
         const yearSel = /** @type {HTMLSelectElement} */ (document.getElementById('ll-new-year'));
         if (!Array.from(yearSel.options).some((o) => Number(o.value) === meta.activeYear)) {
             yearSel.add(new Option(String(meta.activeYear), String(meta.activeYear)), 1);
@@ -974,6 +977,7 @@
         document.getElementById('ll-new-notes').value   = '';
         document.getElementById('ll-new-photos').value  = '';
         document.getElementById('ll-new-dept-other-wrap').classList.add('d-none');
+        document.getElementById('ll-new-from-todo').classList.add('d-none');
         clearError(document.getElementById('ll-new-error'));
         newModal().show();
     }

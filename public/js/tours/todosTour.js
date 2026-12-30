@@ -53,7 +53,7 @@ function buildTodosTour() {
     }, {
         id: "td-finish",
         title: "For next year",
-        text: "Open an item and choose <strong>To Lessons Learned</strong> to start a lesson from it, with its notes filled in. The next few items also show on your dashboard.",
+        text: "Open an item and choose <strong>To Lessons Learned</strong> to start a lesson from it, with its notes filled in. The item stays on this list until you mark it done. The next few items also show on your dashboard.",
     });
 
     steps.forEach((step, i) => {

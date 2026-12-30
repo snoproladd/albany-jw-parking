@@ -27,7 +27,7 @@ export const WHATS_NEW = Object.freeze([
         items: [
             {
                 title: "To-Do List",
-                text: "One list of what your department's oversight has to do this year, with due dates, who is on each item and running notes. The next few also show on your dashboard. Turn an item into a lesson for next year, or tick Do this every year to be offered it again.",
+                text: "One list of what your department's oversight has to do this year, with due dates, who is on each item and running notes. The next few also show on your dashboard. Turn an item into a lesson for next year (it stays on the list until you mark it done), or tick Do this every year to be offered it again.",
                 for: ["todos.view"],
                 link: "/oversight/tools/todos",
             },

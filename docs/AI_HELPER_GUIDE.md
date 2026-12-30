@@ -3089,7 +3089,8 @@ yours, with the next three.
 - **Done:** tick the box. Untick it on the **Done** tab to open it again.
 - **Mine** shows the open items you are on. What is due soonest comes first.
 - **To Lessons Learned** starts a new lesson with the item's text and notes
-  filled in. Nothing is saved until you press **Submit** there.
+  filled in. Nothing is saved until you press **Submit** there. It makes a copy:
+  the item stays on the To-Do List until you mark it done.
 
 Overseers and up can add items and notes, mark things done, and edit, assign or
 delete anyone's items (`todos.manage`). Someone given only `todos.view` can
